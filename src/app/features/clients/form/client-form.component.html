@@ -1,0 +1,66 @@
+<div class="page-header">
+  <h1>{{ editingId() ? 'Modifier' : 'Nouveau' }} client</h1>
+</div>
+
+<form [formGroup]="form" (ngSubmit)="submit()" class="form">
+  <div class="field">
+    <label for="type">Type</label>
+    <select id="type" formControlName="type">
+      <option value="" disabled>Choisir un type</option>
+      @for (type of clientTypes; track type) {
+        <option [value]="type">{{ type }}</option>
+      }
+    </select>
+    @if (form.controls.type.invalid && form.controls.type.touched) {
+      <span class="field-error">Type requis.</span>
+    }
+  </div>
+
+  <div class="field">
+    <label for="nom">Nom</label>
+    <input id="nom" type="text" formControlName="nom" />
+    @if (form.controls.nom.invalid && form.controls.nom.touched) {
+      <span class="field-error">Nom requis.</span>
+    }
+  </div>
+
+  <div class="field">
+    <label for="prenom">Prénom</label>
+    <input id="prenom" type="text" formControlName="prenom" />
+  </div>
+
+  <div class="field">
+    <label for="raisonSociale">Raison sociale (professionnel)</label>
+    <input id="raisonSociale" type="text" formControlName="raisonSociale" />
+  </div>
+
+  <div class="field">
+    <label for="email">Email</label>
+    <input id="email" type="email" formControlName="email" />
+    @if (form.controls.email.invalid && form.controls.email.touched) {
+      <span class="field-error">Email valide requis.</span>
+    }
+  </div>
+
+  <div class="field">
+    <label for="telephone">Téléphone</label>
+    <input id="telephone" type="text" formControlName="telephone" />
+  </div>
+
+  <div class="field">
+    <label for="adresse">Adresse</label>
+    <textarea id="adresse" rows="2" formControlName="adresse"></textarea>
+  </div>
+
+  <div class="field">
+    <label for="siret">SIRET</label>
+    <input id="siret" type="text" formControlName="siret" />
+  </div>
+
+  <div class="form-actions">
+    <a routerLink="/clients" class="btn-secondary">Annuler</a>
+    <button type="submit" class="btn-primary" [disabled]="saving()">
+      {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+    </button>
+  </div>
+</form>

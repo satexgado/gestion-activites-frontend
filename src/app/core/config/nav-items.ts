@@ -1,0 +1,80 @@
+import { AppUserRole, UserRole } from '../models/auth/user-role.enum';
+import { Permission } from '../models/auth/permission.enum';
+
+/** Sidebar / portal navigation item definition. */
+export interface NavItem {
+  label: string;
+  route: string;
+  icon: string;
+  roles?: UserRole[];
+  permissions?: Permission[];
+  children?: NavItem[];
+}
+
+export const BACKOFFICE_NAV_ITEMS: NavItem[] = [
+  {
+    label: 'Tableau de bord',
+    route: '/dashboard',
+    icon: 'fas fa-tachometer-alt',
+    permissions: [Permission.DashboardRead],
+  },
+  {
+    label: 'Clients',
+    route: '/clients',
+    icon: 'fas fa-users',
+    permissions: [Permission.ClientsRead],
+  },
+  {
+    label: 'Véhicules',
+    route: '/vehicles',
+    icon: 'fas fa-car',
+    permissions: [Permission.VehiclesRead],
+  },
+  {
+    label: 'Dossiers actifs',
+    route: '/dossiers',
+    icon: 'fas fa-folder-open',
+    permissions: [Permission.DossiersRead],
+  },
+  {
+    label: 'Finalisés',
+    route: '/dossiers/finalises',
+    icon: 'fas fa-check-circle',
+    permissions: [Permission.DossiersRead],
+  },
+  {
+    label: 'Administration',
+    route: '/admin',
+    icon: 'fas fa-cog',
+    roles: [AppUserRole.Admin],
+    children: [
+      {
+        label: 'Types de documents',
+        route: '/admin/document-types',
+        icon: 'fas fa-file-alt',
+        permissions: [Permission.DocumentTypesManage],
+      },
+      {
+        label: 'Modèles de processus',
+        route: '/admin/process-templates',
+        icon: 'fas fa-project-diagram',
+        permissions: [Permission.ProcessTemplatesManage],
+      },
+    ],
+  },
+];
+
+export const PORTAL_NAV_ITEMS: NavItem[] = [
+  {
+    label: 'Mes dossiers',
+    route: '/portal',
+    icon: 'fas fa-folder-open',
+    permissions: [Permission.PortalRead],
+  },
+  {
+    label: 'Mon profil',
+    route: '/portal/profil',
+    icon: 'fas fa-user',
+    permissions: [Permission.PortalRead],
+  },
+];

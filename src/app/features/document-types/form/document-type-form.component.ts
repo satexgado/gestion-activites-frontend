@@ -1,0 +1,97 @@
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { ReactiveFormsModule, Validators, NonNullableFormBuilder } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { DocumentTypeService } from '../data/document-type.service';
+import { NotificationService } from '../../../core/services/notification.service';
+import { DocumentType } from '../../../core/models/document-type/document-type.model';
+
+@Component({
+  selector: 'app-document-type-form',
+  imports: [ReactiveFormsModule, RouterLink],
+  templateUrl: './document-type-form.component.html',
+  styleUrl: './document-type-form.component.scss',
+})
+export class DocumentTypeFormComponent implements OnInit {
+  private readonly fb = inject(NonNullableFormBuilder);
+  private readonly documentTypeService = inject(DocumentTypeService);
+  private readonly notifications = inject(NotificationService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+
+  protected readonly saving = signal(false);
+  protected readonly editingId = signal<number | null>(null);
+
+  protected readonly form = this.fb.group({
+    code: ['', [Validators.required, Validators.maxLength(50)]],
+    label: ['', [Validators.required, Validators.maxLength(255)]],
+    description: [''],
+    obligatoire: [false],
+    extensionsAutorisees: ['', Validators.required],
+    tailleMaxMo: [5, [Validators.required, Validators.min(1)]],
+    actif: [true],
+  });
+
+  ngOnInit(): void {
+    // React to paramMap rather than reading route.snapshot once: Angular reuses
+    // this component instance when navigating between :id/edit for different
+    // ids (same route config), so a one-time snapshot read would miss the change.
+    this.route.paramMap.subscribe((params) => {
+      const idParam = params.get('id');
+
+      if (!idParam) {
+        this.editingId.set(null);
+        this.form.reset({ code: '', label: '', description: '', obligatoire: false, extensionsAutorisees: '', tailleMaxMo: 5, actif: true });
+        return;
+      }
+
+      const id = Number(idParam);
+      this.editingId.set(id);
+      this.documentTypeService.get(id).subscribe((documentType) => this.patchForm(documentType));
+    });
+  }
+
+  protected submit(): void {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+
+    const raw = this.form.getRawValue();
+    const payload: Partial<DocumentType> = {
+      code: raw.code,
+      label: raw.label,
+      description: raw.description || undefined,
+      obligatoire: raw.obligatoire,
+      extensionsAutorisees: raw.extensionsAutorisees
+        .split(',')
+        .map((ext) => ext.trim())
+        .filter((ext) => ext.length > 0),
+      tailleMaxMo: raw.tailleMaxMo,
+      actif: raw.actif,
+    };
+
+    this.saving.set(true);
+    const id = this.editingId();
+    const request = id ? this.documentTypeService.updateOne(id, payload) : this.documentTypeService.createOne(payload);
+
+    request.subscribe({
+      next: () => {
+        this.notifications.success(id ? 'Type de document modifié.' : 'Type de document créé.');
+        this.router.navigate(['/admin/document-types']);
+      },
+      error: () => this.saving.set(false),
+    });
+  }
+
+  private patchForm(documentType: DocumentType): void {
+    this.form.patchValue({
+      code: documentType.code,
+      label: documentType.label,
+      description: documentType.description ?? '',
+      obligatoire: documentType.obligatoire,
+      extensionsAutorisees: documentType.extensionsAutorisees.join(', '),
+      tailleMaxMo: documentType.tailleMaxMo,
+      actif: documentType.actif,
+    });
+  }
+}

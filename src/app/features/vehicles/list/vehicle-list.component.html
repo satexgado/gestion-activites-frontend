@@ -1,0 +1,40 @@
+<div class="page-header">
+  <h1>Véhicules</h1>
+  <a routerLink="new" class="btn-primary">
+    <i class="fas fa-plus"></i> Nouveau véhicule
+  </a>
+</div>
+
+<form class="toolbar" (ngSubmit)="onSearch(searchInput.value)">
+  <input #searchInput type="search" placeholder="Rechercher une plaque, une marque…" [value]="search()" />
+  <button type="submit"><i class="fas fa-search"></i></button>
+</form>
+
+@if (!loading() && rows().length === 0) {
+  <app-empty-state
+    icon="fas fa-car"
+    title="Aucun véhicule"
+    message="Créez votre premier véhicule pour commencer à suivre ses dossiers."
+  />
+} @else {
+  <app-data-table
+    [columns]="columns"
+    [rows]="rows()"
+    [meta]="meta()"
+    [loading]="loading()"
+    (pageChange)="onPageChange($event)"
+    (sortChange)="onSortChange($event)"
+  >
+    <ng-template #actions let-row>
+      <a [routerLink]="[row.id]" class="icon-btn" title="Voir le détail">
+        <i class="fas fa-eye"></i>
+      </a>
+      <a [routerLink]="[row.id, 'edit']" class="icon-btn" title="Modifier">
+        <i class="fas fa-pen"></i>
+      </a>
+      <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" (click)="deleteVehicle(row)">
+        <i class="fas fa-trash"></i>
+      </button>
+    </ng-template>
+  </app-data-table>
+}

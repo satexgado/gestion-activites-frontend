@@ -1,0 +1,25 @@
+.container {
+  padding: 20px;
+}
+.header-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  .filter {
+    width: 300px;
+  }
+}
+.table-container {
+  position: relative;
+  min-height: 200px;
+}
+.full-width {
+  width: 100%;
+}
+.spinner-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 200px;
+}

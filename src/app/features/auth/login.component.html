@@ -1,0 +1,60 @@
+<div class="app-layout">
+  <div class="login-container">
+    <!-- Section gauche : branding -->
+    <div class="login-brand">
+      <div class="brand-logo justify-content-center">
+        <img src="logocrop.png" width="180" alt="Équipe MAK Services &amp; Solution" class="img-fluid rounded shadow">
+      </div>
+      <div class="brand-tagline">
+        Gérez et suivez en temps réel les dossiers d’immatriculation et cartes grises.
+      </div>
+      <ul class="brand-features">
+        <li><i class="fas fa-chart-line"></i> Suivi en temps réel</li>
+        <li><i class="fas fa-users"></i> Espace client dédié</li>
+        <li><i class="fas fa-file-alt"></i> Dossiers automatisés</li>
+        <li><i class="fas fa-mobile-alt"></i> Accès responsive</li>
+      </ul>
+    </div>
+
+    <!-- Section droite : formulaire de connexion -->
+    <div class="login-form-wrapper">
+      <div class="form-header">
+        <h2>Connexion</h2>
+        <p>Accédez à votre espace de suivi</p>
+      </div>
+
+      <div class="error-message" id="errorMsg">
+        <i class="fas fa-exclamation-triangle"></i>
+        <span>Identifiants incorrects. Veuillez réessayer.</span>
+      </div>
+
+      <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+        <div class="input-group">
+          <label><i class="fas fa-envelope"></i> Email professionnel</label>
+          <input type="email" id="email" placeholder="exemple@autosuivi.fr" type="email" formControlName="email" required
+            autocomplete="email">
+        </div>
+        <div class="input-group">
+          <label><i class="fas fa-lock"></i> Mot de passe</label>
+          <input type="password" id="password" type="password" formControlName="password" placeholder="••••••••" required
+            autocomplete="current-password">
+        </div>
+        <div class="forgot-link">
+          <a href="#">Mot de passe oublié ?</a>
+        </div>
+        <button type="submit" class="btn-login" [disabled]="loading()">
+          <i class="fas fa-arrow-right-to-bracket"></i> {{ loading() ? 'Connexion...' : 'Se connecter' }}
+        </button>
+      </form>
+
+      <div class="demo-credentials">
+        <p><i class="fas fa-info-circle"></i> Démonstration</p>
+        <div><code>superadmin@example.com</code> / <code>password</code></div>
+        <div style="margin-top: 8px;">Ou tout email + n'importe quel mot de passe (simulation)</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+

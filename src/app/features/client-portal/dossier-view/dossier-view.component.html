@@ -1,0 +1,71 @@
+@if (dossier(); as d) {
+  <div class="page-header">
+    <div class="title-block">
+      <h1>{{ d.reference }}</h1>
+      <app-status-badge [status]="d.statut" kind="dossier" />
+    </div>
+  </div>
+
+  <dl class="info-grid">
+    <div class="info-item">
+      <dt>Étape courante</dt>
+      <dd>{{ d.etapeCourante || '-' }}</dd>
+    </div>
+    <div class="info-item">
+      <dt>Créé le</dt>
+      <dd>{{ d.dateCreation | date: 'short' }}</dd>
+    </div>
+    <div class="info-item">
+      <dt>Clôturé le</dt>
+      <dd>{{ d.dateCloture ? (d.dateCloture | date: 'short') : '-' }}</dd>
+    </div>
+  </dl>
+
+  <section class="subsection">
+    <h2>Documents</h2>
+    <div class="document-list">
+      @for (doc of d.documents; track doc.id) {
+        <div class="document-row">
+          <div class="document-info">
+            <span class="document-label">{{ documentTypeLabel(doc.documentTypeId) }}</span>
+            <app-status-badge [status]="doc.statut" kind="document" />
+            @if (doc.fichierUrl) {
+              <a [href]="doc.fichierUrl" target="_blank" rel="noopener" class="document-link">
+                <i class="fas fa-file"></i> Voir le fichier
+              </a>
+            }
+            @if (doc.commentaire) {
+              <span class="document-comment">{{ doc.commentaire }}</span>
+            }
+          </div>
+
+          @if (doc.statut === DocumentStatus.Manquant || doc.statut === DocumentStatus.Rejete) {
+            <div class="document-upload">
+              <app-file-upload [formControl]="fileControlFor(doc.id)" label="Choisir un fichier" />
+              <button
+                type="button"
+                class="btn-secondary"
+                [disabled]="working() || !fileControlFor(doc.id).value"
+                (click)="uploadDocument(doc)"
+              >
+                Téléverser
+              </button>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </section>
+
+  <section class="subsection">
+    <h2>Historique</h2>
+    <ul class="timeline">
+      @for (event of d.historique; track event.id) {
+        <li>
+          <span class="timeline-date">{{ event.createdAt | date: 'short' }}</span>
+          <span class="timeline-label">{{ event.libelle }}</span>
+        </li>
+      }
+    </ul>
+  </section>
+}

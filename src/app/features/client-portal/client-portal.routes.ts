@@ -1,0 +1,25 @@
+import { Routes } from '@angular/router';
+import { permissionGuard } from '../../core/guards/permission.guard';
+import { Permission } from '../../core/models/auth/permission.enum';
+
+/** Mounted under /portal, behind AuthGuard + PortalGuard (see app.routes.ts). */
+export const CLIENT_PORTAL_ROUTES: Routes = [
+  {
+    path: '',
+    loadComponent: () => import('./my-dossiers/my-dossiers.component').then((m) => m.MyDossiersComponent),
+    canActivate: [permissionGuard],
+    data: { title: 'Mes dossiers', permissions: [Permission.PortalRead] },
+  },
+  {
+    path: 'profil',
+    loadComponent: () => import('./profile/profile.component').then((m) => m.ProfileComponent),
+    canActivate: [permissionGuard],
+    data: { title: 'Mon profil', permissions: [Permission.PortalRead] },
+  },
+  {
+    path: ':id',
+    loadComponent: () => import('./dossier-view/dossier-view.component').then((m) => m.DossierViewComponent),
+    canActivate: [permissionGuard],
+    data: { title: 'Dossier', permissions: [Permission.PortalRead] },
+  },
+];

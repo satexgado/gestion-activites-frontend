@@ -1,0 +1,121 @@
+<div class="participants-container">
+  <div class="header">
+    <h1>Gestion des participants</h1>
+    <button mat-raised-button color="primary" routerLink="new">
+      <mat-icon>add</mat-icon> Nouveau participant
+    </button>
+  </div>
+
+  <mat-card class="filters-card">
+    <mat-card-content>
+      <form [formGroup]="filterForm" (ngSubmit)="applyFilter()">
+        <div class="filters-grid">
+          <mat-form-field appearance="outline">
+            <mat-label>Recherche</mat-label>
+            <input matInput formControlName="search" placeholder="Nom, prénom, email...">
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Branche</mat-label>
+            <mat-select formControlName="branche_id">
+              <mat-option [value]="null">Toutes</mat-option>
+              <mat-option *ngFor="let b of branches" [value]="b.id">{{ b.nom }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Sexe</mat-label>
+            <mat-select formControlName="sexe">
+              <mat-option [value]="null">Tous</mat-option>
+              <mat-option value="homme">Homme</mat-option>
+              <mat-option value="femme">Femme</mat-option>
+              <mat-option value="autre">Autre</mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Tranche d'âge</mat-label>
+            <mat-select formControlName="tranche_age">
+              <mat-option [value]="null">Toutes</mat-option>
+              <mat-option value="14-21">14-21 ans</mat-option>
+              <mat-option value="22-40">22-40 ans</mat-option>
+              <mat-option value="41+">41 ans et plus</mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+
+        <div class="filters-actions">
+          <button mat-button type="button" (click)="resetFilter()">Réinitialiser</button>
+          <button mat-raised-button color="primary" type="submit">Filtrer</button>
+        </div>
+      </form>
+    </mat-card-content>
+  </mat-card>
+
+  <div class="loading-spinner" *ngIf="loading">
+    <mat-spinner></mat-spinner>
+  </div>
+
+  <div *ngIf="!loading">
+    <table mat-table [dataSource]="dataSource" matSort class="full-width">
+      <ng-container matColumnDef="nom">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header> Nom </th>
+        <td mat-cell *matCellDef="let p"> {{ p.nom }} </td>
+      </ng-container>
+
+      <ng-container matColumnDef="prenom">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header> Prénom </th>
+        <td mat-cell *matCellDef="let p"> {{ p.prenom }} </td>
+      </ng-container>
+
+      <ng-container matColumnDef="sexe">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header> Sexe </th>
+        <td mat-cell *matCellDef="let p"> 
+          <span *ngIf="p.sexe === 'homme'">Homme</span>
+          <span *ngIf="p.sexe === 'femme'">Femme</span>
+          <span *ngIf="p.sexe === 'autre'">Autre</span>
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="tranche_age">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header> Âge </th>
+        <td mat-cell *matCellDef="let p"> {{ p.tranche_age }} </td>
+      </ng-container>
+
+      <ng-container matColumnDef="email">
+        <th mat-header-cell *matHeaderCellDef> Email </th>
+        <td mat-cell *matCellDef="let p"> {{ p.email }} </td>
+      </ng-container>
+
+      <ng-container matColumnDef="organisation">
+        <th mat-header-cell *matHeaderCellDef> Organisation </th>
+        <td mat-cell *matCellDef="let p"> {{ p.organisation }} </td>
+      </ng-container>
+
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef> Actions </th>
+        <td mat-cell *matCellDef="let p">
+          <button mat-icon-button color="primary" [routerLink]="[p.id]" matTooltip="Voir détails">
+            <mat-icon>visibility</mat-icon>
+          </button>
+          <button mat-icon-button color="accent" [routerLink]="[p.id, 'edit']" matTooltip="Modifier">
+            <mat-icon>edit</mat-icon>
+          </button>
+          <button mat-icon-button color="warn" (click)="deleteParticipant(p.id, p.nom, p.prenom)" matTooltip="Supprimer">
+            <mat-icon>delete</mat-icon>
+          </button>
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+      <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+    </table>
+    <mat-paginator 
+      [length]="total"
+      [pageSize]="filterForm.get('per_page')?.value"
+      [pageSizeOptions]="[10,25,50,100]"
+      (page)="onPageChange()"
+      showFirstLastButtons>
+    </mat-paginator>
+  </div>
+</div>

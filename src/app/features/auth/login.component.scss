@@ -1,0 +1,243 @@
+.app-layout {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+}
+
+/* ========== LAYOUT PRINCIPAL ========== */
+
+.login-container {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  background: white;
+  border-radius: 2rem;
+  overflow: hidden;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+}
+
+/* Partie gauche : présentation */
+.login-brand {
+  flex: 1;
+  // background: linear-gradient(145deg, #0f2b3d 0%, #1a4a6e 100%);
+  color: white;
+  padding: 3rem 2.5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: linear-gradient(rgba(26, 58, 95, 0.8), rgba(26, 58, 95, 0.9)), url('/topographic/vecteezy_topographic-background-and-texture-abstraction-with-place_16828112.jpg') center / cover no-repeat;
+}
+
+.brand-logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 2rem;
+}
+
+.brand-logo i {
+  font-size: 3rem;
+  color: #7bc5e8;
+}
+
+.brand-logo h1 {
+  font-size: 1.8rem;
+  font-weight: 700;
+}
+
+.brand-tagline {
+  font-size: 1rem;
+  opacity: 0.85;
+  margin-bottom: 2rem;
+  line-height: 1.5;
+}
+
+.brand-features {
+  list-style: none;
+  margin-top: 1.5rem;
+}
+
+.brand-features li {
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.95rem;
+}
+
+.brand-features li i {
+  width: 24px;
+  font-size: 1.2rem;
+  color: #7bc5e8;
+}
+
+/* Partie droite : formulaire */
+.login-form-wrapper {
+  flex: 1;
+  padding: 3rem 2.5rem;
+  background: white;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.form-header {
+  margin-bottom: 2rem;
+}
+
+.form-header h2 {
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: #1f5068;
+  margin-bottom: 0.5rem;
+}
+
+.form-header p {
+  color: #5d7e97;
+  font-size: 0.9rem;
+}
+
+.input-group {
+  margin-bottom: 1.5rem;
+}
+
+.input-group label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: #2c5a74;
+}
+
+.input-group input {
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 1rem;
+  border: 1px solid #cbdde6;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.95rem;
+  transition: all 0.2s;
+  background: #fefefe;
+}
+
+.input-group input:focus {
+  outline: none;
+  border-color: #2c7da0;
+  box-shadow: 0 0 0 3px rgba(44, 125, 160, 0.2);
+}
+
+.forgot-link {
+  text-align: right;
+  margin-top: -0.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.forgot-link a {
+  font-size: 0.8rem;
+  color: #2c7da0;
+  text-decoration: none;
+}
+
+.forgot-link a:hover {
+  text-decoration: underline;
+}
+
+.btn-login {
+  width: 100%;
+  background: #1f6e8c;
+  border: none;
+  padding: 14px;
+  border-radius: 2rem;
+  color: white;
+  font-weight: 600;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-family: inherit;
+  margin-bottom: 1.5rem;
+}
+
+.btn-login:hover {
+  background: #0e5775;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+}
+
+.demo-credentials {
+  background: #f0f6fa;
+  padding: 1rem;
+  border-radius: 1rem;
+  text-align: center;
+  font-size: 0.8rem;
+  color: #2c5a74;
+  border: 1px solid #dee9ef;
+}
+
+.demo-credentials p {
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.demo-credentials code {
+  background: #e2eef5;
+  padding: 4px 8px;
+  border-radius: 30px;
+  font-family: monospace;
+  font-size: 0.75rem;
+}
+
+/* Responsive */
+@media (max-width: 850px) {
+  .login-container {
+    flex-direction: column;
+    max-width: 500px;
+  }
+
+  .login-brand {
+    text-align: center;
+    padding: 2rem;
+  }
+
+  .brand-features, .form-header {
+    display: none;
+  }
+
+  .brand-tagline {
+    margin-bottom: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .login-form-wrapper {
+    padding: 2rem 1.5rem;
+  }
+
+  .form-header h2 {
+    font-size: 1.5rem;
+  }
+}
+
+/* Message d'erreur */
+.error-message {
+  background: #ffe6e5;
+  color: #c0392b;
+  padding: 10px;
+  border-radius: 1rem;
+  font-size: 0.8rem;
+  margin-bottom: 1rem;
+  display: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.error-message.show {
+  display: flex;
+}

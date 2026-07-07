@@ -1,0 +1,52 @@
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 3rem 1.5rem;
+  border: 1px dashed #cbd5e1;
+  border-radius: 1rem;
+  background: #fff;
+}
+
+.empty-state__icon {
+  width: 4rem;
+  height: 4rem;
+  border-radius: 50%;
+  background: #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 1rem;
+  color: #64748b;
+  font-size: 1.5rem;
+}
+
+.empty-state__title {
+  margin: 0 0 0.5rem;
+  font-size: 1.125rem;
+  color: #0f172a;
+}
+
+.empty-state__message {
+  margin: 0;
+  max-width: 28rem;
+  color: #64748b;
+  line-height: 1.5;
+}
+
+.empty-state__action {
+  margin-top: 1.25rem;
+  padding: 0.6rem 1.2rem;
+  border: none;
+  border-radius: 0.5rem;
+  background: #1a4a6e;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.empty-state__action:hover {
+  background: #0f2b3d;
+}

@@ -1,0 +1,42 @@
+<div
+  class="file-upload"
+  [class.file-upload--dragover]="dragOver()"
+  [class.file-upload--disabled]="disabled()"
+  [class.file-upload--has-file]="selectedFile()"
+  (drop)="onDrop($event)"
+  (dragover)="onDragOver($event)"
+  (dragleave)="onDragLeave($event)"
+>
+  <input
+    #fileInput
+    type="file"
+    class="file-upload__input"
+    [accept]="accept()"
+    [disabled]="disabled()"
+    (change)="onFileSelected($event)"
+  />
+
+  <div class="file-upload__content" (click)="fileInput.click()">
+    <i class="fas fa-cloud-upload-alt file-upload__icon"></i>
+    <p class="file-upload__label">{{ fileLabel() }}</p>
+    <p class="file-upload__hint">{{ hint() }}</p>
+    @if (selectedFile(); as file) {
+      <p class="file-upload__meta">{{ file.size / 1024 | number: '1.0-0' }} Ko</p>
+    }
+  </div>
+
+  @if (selectedFile()) {
+    <button
+      type="button"
+      class="file-upload__clear"
+      [disabled]="disabled()"
+      (click)="clearFile($event)"
+    >
+      <i class="fas fa-times"></i>
+    </button>
+  }
+</div>
+
+@if (errorMessage()) {
+  <p class="file-upload__error">{{ errorMessage() }}</p>
+}

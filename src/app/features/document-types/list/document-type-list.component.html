@@ -1,0 +1,37 @@
+<div class="page-header">
+  <h1>Types de documents</h1>
+  <a routerLink="new" class="btn-primary">
+    <i class="fas fa-plus"></i> Nouveau type de document
+  </a>
+</div>
+
+<form class="toolbar" (ngSubmit)="onSearch(searchInput.value)">
+  <input #searchInput type="search" placeholder="Rechercher un code ou un libellé…" [value]="search()" />
+  <button type="submit"><i class="fas fa-search"></i></button>
+</form>
+
+@if (!loading() && rows().length === 0) {
+  <app-empty-state
+    icon="fas fa-file-alt"
+    title="Aucun type de document"
+    message="Créez votre premier type de document requis pour les dossiers."
+  />
+} @else {
+  <app-data-table
+    [columns]="columns"
+    [rows]="rows()"
+    [meta]="meta()"
+    [loading]="loading()"
+    (pageChange)="onPageChange($event)"
+    (sortChange)="onSortChange($event)"
+  >
+    <ng-template #actions let-row>
+      <a [routerLink]="[row.id, 'edit']" class="icon-btn" title="Modifier">
+        <i class="fas fa-pen"></i>
+      </a>
+      <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" (click)="deleteDocumentType(row)">
+        <i class="fas fa-trash"></i>
+      </button>
+    </ng-template>
+  </app-data-table>
+}

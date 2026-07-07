@@ -1,0 +1,75 @@
+<div class="app-layout">
+  <aside class="sidebar" [class.open]="isMobile && isSidebarOpen">
+    <div class="sidebar-header">
+      <h2><i class="fas fa-car-side"></i> AutoSuivi</h2>
+      <p>Gestion & suivi de dossiers</p>
+    </div>
+
+    @if (authService.currentUser; as user) {
+      <div class="user-info">
+        <div class="user-avatar">
+          <span>{{ user.name.charAt(0) }}</span>
+        </div>
+        <div class="user-details">
+          <div class="user-name">{{ user.name }}</div>
+          <div class="user-role">{{ user.role }}</div>
+          <div class="user-email">{{ user.email }}</div>
+        </div>
+      </div>
+    }
+
+    <nav class="sidebar-nav">
+      <ul>
+        @for (item of navItems(); track item.route) {
+          <li routerLinkActive="active" [routerLinkActiveOptions]="{ exact: item.route === '/dashboard' }">
+            @if (item.children?.length) {
+              <div class="nav-group">
+                <span class="nav-group__label">
+                  <i [class]="item.icon"></i> {{ item.label }}
+                </span>
+                <ul>
+                  @for (child of visibleChildren(item); track child.route) {
+                    <li routerLinkActive="active">
+                      <a [routerLink]="child.route" (click)="closeSidebar()">
+                        <i [class]="child.icon"></i> {{ child.label }}
+                      </a>
+                    </li>
+                  }
+                </ul>
+              </div>
+            } @else {
+              <a [routerLink]="item.route" (click)="closeSidebar()">
+                <i [class]="item.icon"></i> {{ item.label }}
+              </a>
+            }
+          </li>
+        }
+      </ul>
+    </nav>
+
+    <div class="sidebar-footer">
+      <button type="button" class="logout-btn" (click)="logout()">
+        <i class="fas fa-sign-out-alt"></i> Se déconnecter
+      </button>
+    </div>
+  </aside>
+
+  <div
+    class="sidebar-overlay"
+    [class.active]="isMobile && isSidebarOpen"
+    (click)="closeSidebar()"
+  ></div>
+
+  <main class="main-content">
+    @if (isMobile) {
+      <div class="top-bar">
+        <button type="button" class="menu-toggle" (click)="toggleSidebar()">
+          <i class="fas fa-bars"></i>
+        </button>
+        <div class="mobile-logo"><i class="fas fa-car-side"></i> AutoSuivi Pro</div>
+      </div>
+    }
+
+    <router-outlet />
+  </main>
+</div>

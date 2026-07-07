@@ -1,0 +1,37 @@
+<div class="page-header">
+  <h1>Tableau de bord</h1>
+</div>
+
+@if (summary(); as s) {
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <span class="kpi-value">{{ s.totalDossiers }}</span>
+      <span class="kpi-label">Dossiers</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-value">{{ s.totalClients }}</span>
+      <span class="kpi-label">Clients</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-value">{{ s.totalVehicles }}</span>
+      <span class="kpi-label">Véhicules</span>
+    </div>
+  </div>
+
+  <section class="subsection">
+    <h2>Dossiers par statut</h2>
+    <div class="status-bars">
+      @for (entry of s.dossiersByStatus; track entry.status) {
+        <div class="status-bar-row">
+          <span class="status-bar-label">{{ statusLabel(entry.status) }}</span>
+          <div class="status-bar-track">
+            <div class="status-bar-fill" [style.width.%]="(entry.count / maxCount(s)) * 100"></div>
+          </div>
+          <span class="status-bar-count">{{ entry.count }}</span>
+        </div>
+      }
+    </div>
+  </section>
+} @else if (!loading()) {
+  <p>Impossible de charger le tableau de bord.</p>
+}

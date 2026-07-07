@@ -1,0 +1,123 @@
+@if (dossier(); as d) {
+  <div class="page-header">
+    <div class="title-block">
+      <h1>{{ d.reference }}</h1>
+      <app-status-badge [status]="d.statut" kind="dossier" />
+    </div>
+    <div class="header-actions">
+      @if (d.statut !== 'finalise' && d.statut !== 'annule') {
+        <button type="button" class="btn-primary" [disabled]="working()" (click)="advance()">
+          <i class="fas fa-forward"></i> Avancer à l'étape suivante
+        </button>
+        <button type="button" class="btn-secondary" [disabled]="working()" (click)="assignToMe()">
+          <i class="fas fa-user-check"></i> M'assigner
+        </button>
+        <button type="button" class="btn-secondary" [disabled]="working()" (click)="cancelDossier()">
+          <i class="fas fa-ban"></i> Annuler
+        </button>
+      }
+      <button type="button" class="btn-danger" (click)="deleteDossier()">
+        <i class="fas fa-trash"></i> Supprimer
+      </button>
+    </div>
+  </div>
+
+  <dl class="info-grid">
+    <div class="info-item">
+      <dt>Client</dt>
+      <dd>
+        @if (client(); as c) {
+          <a [routerLink]="['/clients', c.id]">{{ c.nom }} {{ c.prenom }}</a>
+        } @else {
+          -
+        }
+      </dd>
+    </div>
+    <div class="info-item">
+      <dt>Véhicule</dt>
+      <dd>
+        @if (vehicle(); as v) {
+          <a [routerLink]="['/vehicles', v.id]">{{ v.marque }} {{ v.modele }}</a>
+        } @else {
+          -
+        }
+      </dd>
+    </div>
+    <div class="info-item">
+      <dt>Étape courante</dt>
+      <dd>{{ d.etapeCourante || '-' }}</dd>
+    </div>
+    <div class="info-item">
+      <dt>Assigné à</dt>
+      <dd>{{ d.assigneeId ? ('Agent #' + d.assigneeId) : 'Non assigné' }}</dd>
+    </div>
+    <div class="info-item">
+      <dt>Créé le</dt>
+      <dd>{{ d.dateCreation | date: 'short' }}</dd>
+    </div>
+    <div class="info-item">
+      <dt>Clôturé le</dt>
+      <dd>{{ d.dateCloture ? (d.dateCloture | date: 'short') : '-' }}</dd>
+    </div>
+  </dl>
+
+  <section class="subsection">
+    <h2>Documents</h2>
+    <div class="document-list">
+      @for (doc of d.documents; track doc.id) {
+        <div class="document-row">
+          <div class="document-info">
+            <span class="document-label">{{ documentTypeLabel(doc.documentTypeId) }}</span>
+            <app-status-badge [status]="doc.statut" kind="document" />
+            @if (doc.fichierUrl) {
+              <a [href]="doc.fichierUrl" target="_blank" rel="noopener" class="document-link">
+                <i class="fas fa-file"></i> Voir le fichier
+              </a>
+            }
+            @if (doc.commentaire) {
+              <span class="document-comment">{{ doc.commentaire }}</span>
+            }
+          </div>
+
+          @if (doc.statut === DocumentStatus.Manquant || doc.statut === DocumentStatus.Rejete) {
+            <div class="document-upload">
+              <app-file-upload [formControl]="fileControlFor(doc.id)" label="Choisir un fichier" />
+              <button
+                type="button"
+                class="btn-secondary"
+                [disabled]="working() || !fileControlFor(doc.id).value"
+                (click)="uploadDocument(doc)"
+              >
+                Téléverser
+              </button>
+            </div>
+          }
+
+          @if (doc.statut === DocumentStatus.EnAttente) {
+            <div class="document-validate">
+              <button type="button" class="btn-secondary" [disabled]="working()" (click)="validateDocument(doc, DocumentStatus.Valide)">
+                <i class="fas fa-check"></i> Valider
+              </button>
+              <button type="button" class="btn-danger" [disabled]="working()" (click)="validateDocument(doc, DocumentStatus.Rejete)">
+                <i class="fas fa-times"></i> Rejeter
+              </button>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </section>
+
+  <section class="subsection">
+    <h2>Historique</h2>
+    <ul class="timeline">
+      @for (event of d.historique; track event.id) {
+        <li>
+          <span class="timeline-date">{{ event.createdAt | date: 'short' }}</span>
+          <span class="timeline-label">{{ event.libelle }}</span>
+          <span class="timeline-author">{{ event.auteur }}</span>
+        </li>
+      }
+    </ul>
+  </section>
+}

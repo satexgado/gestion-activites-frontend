@@ -1,0 +1,29 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Inter', sans-serif;
+  background: #f4f7fc;
+}
+
+.app-layout {
+  display: flex;
+  min-height: 100vh;
+}
+
+.main-content {
+  flex: 1;
+  overflow-x: auto;
+  padding: 1.5rem;
+  background: #f4f7fc;
+}
+
+/* Ajustement pour mobile : la sidebar étant absolute, le main prend toute la largeur */
+@media (max-width: 768px) {
+  .main-content {
+    padding: 1rem;
+  }
+}

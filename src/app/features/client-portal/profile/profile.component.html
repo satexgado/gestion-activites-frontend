@@ -1,0 +1,34 @@
+<div class="page-header">
+  <h1>Mon profil</h1>
+</div>
+
+@if (client(); as c) {
+  <dl class="info-grid">
+    <div class="info-item">
+      <dt>Nom</dt>
+      <dd>{{ c.nom }} {{ c.prenom }}</dd>
+    </div>
+    <div class="info-item">
+      <dt>Type</dt>
+      <dd>{{ c.type }}</dd>
+    </div>
+    <div class="info-item">
+      <dt>Raison sociale</dt>
+      <dd>{{ c.raisonSociale || '-' }}</dd>
+    </div>
+    <div class="info-item">
+      <dt>Email</dt>
+      <dd>{{ c.email }}</dd>
+    </div>
+    <div class="info-item">
+      <dt>Téléphone</dt>
+      <dd>{{ c.telephone || '-' }}</dd>
+    </div>
+    <div class="info-item">
+      <dt>Adresse</dt>
+      <dd>{{ c.adresse || '-' }}</dd>
+    </div>
+  </dl>
+} @else if (!loading()) {
+  <p>Impossible de charger votre profil.</p>
+}

@@ -1,0 +1,50 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+import { environment } from '../../../../environments/environment';
+import { Dossier, DossierDocument, DocumentStatus } from '../../../core/models/dossier/dossier.model';
+
+/**
+ * Business actions on a dossier — separate from DossierService's plain CRUD
+ * because these have side effects (status transitions, audit events) rather
+ * than being generic field updates, and operate on sub-resource URLs that
+ * don't fit BaseApiService's single-resourcePath shape.
+ */
+@Injectable({ providedIn: 'root' })
+export class DossierWorkflowService {
+  private readonly http = inject(HttpClient);
+  private readonly apiUrl = environment.apiUrl;
+
+  advance(dossierId: number): Observable<Dossier> {
+    return this.http.post<Dossier>(`${this.apiUrl}/dossiers/${dossierId}/advance`, {});
+  }
+
+  assign(dossierId: number, assigneeId: number): Observable<Dossier> {
+    return this.http.post<Dossier>(`${this.apiUrl}/dossiers/${dossierId}/assign`, { assigneeId });
+  }
+
+  cancel(dossierId: number): Observable<Dossier> {
+    return this.http.post<Dossier>(`${this.apiUrl}/dossiers/${dossierId}/cancel`, {});
+  }
+
+  uploadDocument(dossierId: number, documentId: number, file: File): Observable<DossierDocument> {
+    const formData = new FormData();
+    formData.append('fichier', file);
+    return this.http.post<DossierDocument>(
+      `${this.apiUrl}/dossiers/${dossierId}/documents/${documentId}/upload`,
+      formData
+    );
+  }
+
+  validateDocument(
+    dossierId: number,
+    documentId: number,
+    statut: DocumentStatus,
+    commentaire?: string
+  ): Observable<DossierDocument> {
+    return this.http.patch<DossierDocument>(
+      `${this.apiUrl}/dossiers/${dossierId}/documents/${documentId}/validate`,
+      { statut, commentaire }
+    );
+  }
+}

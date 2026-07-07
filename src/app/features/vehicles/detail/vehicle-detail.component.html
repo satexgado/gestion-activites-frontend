@@ -1,0 +1,42 @@
+@if (vehicle(); as v) {
+  <div class="page-header">
+    <h1>{{ v.marque }} {{ v.modele }}</h1>
+    <div class="header-actions">
+      <a [routerLink]="['/vehicles', v.id, 'edit']" class="btn-secondary">
+        <i class="fas fa-pen"></i> Modifier
+      </a>
+      <button type="button" class="btn-danger" (click)="deleteVehicle()">
+        <i class="fas fa-trash"></i> Supprimer
+      </button>
+    </div>
+  </div>
+
+  <dl class="info-grid">
+    <div class="info-item">
+      <dt>Client</dt>
+      <dd>
+        @if (client(); as c) {
+          <a [routerLink]="['/clients', c.id]">{{ c.nom }} {{ c.prenom }}</a>
+        } @else {
+          -
+        }
+      </dd>
+    </div>
+    <div class="info-item">
+      <dt>Type</dt>
+      <dd>{{ v.type }}</dd>
+    </div>
+    <div class="info-item">
+      <dt>Immatriculation</dt>
+      <dd>{{ v.immatriculation || '-' }}</dd>
+    </div>
+    <div class="info-item">
+      <dt>Numéro VIN</dt>
+      <dd>{{ v.vin || '-' }}</dd>
+    </div>
+    <div class="info-item">
+      <dt>Mise en circulation</dt>
+      <dd>{{ v.dateMiseEnCirculation || '-' }}</dd>
+    </div>
+  </dl>
+}

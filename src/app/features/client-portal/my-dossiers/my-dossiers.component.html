@@ -1,0 +1,19 @@
+<div class="page-header">
+  <h1>Mes dossiers</h1>
+</div>
+
+@if (!loading() && rows().length === 0) {
+  <app-empty-state
+    icon="fas fa-folder-open"
+    title="Aucun dossier"
+    message="Vous n'avez pas encore de dossier en cours."
+  />
+} @else {
+  <app-data-table [columns]="columns" [rows]="rows()" [meta]="meta()" [loading]="loading()" (pageChange)="onPageChange($event)">
+    <ng-template #actions let-row>
+      <a [routerLink]="['/portal', row.id]" class="icon-btn" title="Voir le détail">
+        <i class="fas fa-eye"></i>
+      </a>
+    </ng-template>
+  </app-data-table>
+}
