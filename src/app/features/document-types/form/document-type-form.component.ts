@@ -4,10 +4,11 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DocumentTypeService } from '../data/document-type.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { DocumentType } from '../../../core/models/document-type/document-type.model';
+import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 
 @Component({
   selector: 'app-document-type-form',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, DsCardComponent],
   templateUrl: './document-type-form.component.html',
   styleUrl: './document-type-form.component.scss',
 })
@@ -48,6 +49,27 @@ export class DocumentTypeFormComponent implements OnInit {
       this.editingId.set(id);
       this.documentTypeService.get(id).subscribe((documentType) => this.patchForm(documentType));
     });
+  }
+
+  protected extensionsList(): string[] {
+    return this.form.controls.extensionsAutorisees.value
+      .split(',')
+      .map((ext) => ext.trim())
+      .filter((ext) => ext.length > 0);
+  }
+
+  protected addExtension(value: string): void {
+    const ext = value.trim().replace(/^\./, '').toLowerCase();
+    if (!ext || this.extensionsList().includes(ext)) {
+      return;
+    }
+    this.form.controls.extensionsAutorisees.setValue([...this.extensionsList(), ext].join(', '));
+    this.form.controls.extensionsAutorisees.markAsTouched();
+  }
+
+  protected removeExtension(ext: string): void {
+    this.form.controls.extensionsAutorisees.setValue(this.extensionsList().filter((e) => e !== ext).join(', '));
+    this.form.controls.extensionsAutorisees.markAsTouched();
   }
 
   protected submit(): void {

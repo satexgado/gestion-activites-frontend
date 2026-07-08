@@ -1,13 +1,13 @@
 <div class="page-header">
-  <h1>Modèles de processus</h1>
-  <a routerLink="new" class="btn-primary">
-    <i class="fas fa-plus"></i> Nouveau modèle
+  <h1 class="text-3xl">Modèles de processus</h1>
+  <a routerLink="new" class="btn btn--primary">
+    <i class="fas fa-plus"></i> Nouveau
   </a>
 </div>
 
 <form class="toolbar" (ngSubmit)="onSearch(searchInput.value)">
-  <input #searchInput type="search" placeholder="Rechercher un code ou un libellé…" [value]="search()" />
-  <button type="submit"><i class="fas fa-search"></i></button>
+  <i class="fas fa-search"></i>
+  <input #searchInput type="search" class="toolbar__input" placeholder="Rechercher un code ou un libellé…" aria-label="Rechercher un modèle de processus" [value]="search()" />
 </form>
 
 @if (!loading() && rows().length === 0) {
@@ -17,21 +17,35 @@
     message="Créez votre premier modèle pour définir les étapes et documents requis d'un type de dossier."
   />
 } @else {
-  <app-data-table
-    [columns]="columns"
-    [rows]="rows()"
-    [meta]="meta()"
-    [loading]="loading()"
-    (pageChange)="onPageChange($event)"
-    (sortChange)="onSortChange($event)"
-  >
-    <ng-template #actions let-row>
-      <a [routerLink]="[row.id, 'edit']" class="icon-btn" title="Modifier">
-        <i class="fas fa-pen"></i>
-      </a>
-      <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" (click)="deleteProcessTemplate(row)">
-        <i class="fas fa-trash"></i>
-      </button>
-    </ng-template>
-  </app-data-table>
+  <ds-card class="list-card">
+    <ul class="rule-list">
+      @for (template of rows(); track template.id) {
+        <li class="rule-row">
+          <span class="rule-row__icon"><i class="fas fa-project-diagram"></i></span>
+          <div class="rule-row__body">
+            <span class="text-base rule-row__label">{{ template.label }}</span>
+            <span class="text-xs rule-row__meta">{{ template.etapes.length }} étape{{ template.etapes.length > 1 ? 's' : '' }}</span>
+          </div>
+          @if (!template.actif) {
+            <ds-badge variant="danger">Inactif</ds-badge>
+          }
+          <div class="rule-row__actions">
+            <a [routerLink]="[template.id, 'edit']" class="icon-btn" title="Modifier">
+              <i class="fas fa-pen"></i>
+            </a>
+            <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" (click)="deleteProcessTemplate(template)">
+              <i class="fas fa-trash"></i>
+            </button>
+            <a [routerLink]="[template.id, 'edit']" class="icon-btn rule-row__chevron" title="Ouvrir">
+              <i class="fas fa-chevron-right"></i>
+            </a>
+          </div>
+        </li>
+      }
+    </ul>
+  </ds-card>
+
+  @if (meta(); as m) {
+    <ds-pagination [meta]="m" itemLabel="modèles" (pageChange)="onPageChange($event)" />
+  }
 }

@@ -1,202 +1,134 @@
+// .back-link, .detail-layout/.detail-main/.detail-side, .section-card(*),
+// .info-list(*) all live in styles/_primitives.scss — shared with
+// client-detail and vehicle-detail.
+
 .page-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 1rem;
-  margin-bottom: 1.25rem;
+  margin-bottom: var(--space-6);
 }
 
 .title-block {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
 
   h1 {
     margin: 0;
-    font-size: 1.4rem;
-    color: #1f2937;
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-primary);
+  }
+}
+
+.summary-line {
+  margin: 0 0 var(--space-4);
+  color: var(--color-text-secondary);
+
+  a {
+    color: var(--color-accent);
+    font-weight: var(--font-weight-semibold);
+    text-decoration: none;
+
+    &:hover {
+      color: var(--color-accent-hover);
+    }
   }
 }
 
 .header-actions {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--space-2);
   flex-wrap: wrap;
 }
 
-.info-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 1rem;
-  margin: 0 0 1.5rem;
-  padding: 1rem;
-  background: #f9fafb;
-  border-radius: 6px;
+// ---- Stepper ----
+.stepper {
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 
-.info-item {
-  dt {
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-    color: #6b7280;
-    margin-bottom: 0.15rem;
-  }
+.stepper__item {
+  position: relative;
+  display: flex;
+  gap: var(--space-4);
+  padding-bottom: var(--space-6);
 
-  dd {
-    margin: 0;
-    color: #1f2937;
-    font-weight: 500;
+  &:last-child {
+    padding-bottom: 0;
 
-    a {
-      color: #0f3d5c;
+    .stepper__marker::after {
+      display: none;
     }
   }
 }
 
-.subsection {
-  border-top: 1px solid #e5e7eb;
-  padding-top: 1rem;
-  margin-bottom: 1.5rem;
+.stepper__marker {
+  position: relative;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-bold);
+  background: var(--color-sunken);
+  color: var(--color-text-tertiary);
+  z-index: 1;
 
-  h2 {
-    margin: 0 0 0.75rem;
-    font-size: 1rem;
-    color: #1f2937;
+  &::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 2px;
+    height: calc(var(--space-6) + 4px);
+    background: var(--color-border);
   }
 }
 
-.document-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.document-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem;
-  border: 1px solid #e5e7eb;
-  border-radius: 6px;
-  background: #f9fafb;
-}
-
-.document-info {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-  flex: 1;
-  min-width: 200px;
-}
-
-.document-label {
-  font-weight: 600;
-  color: #1f2937;
-}
-
-.document-link {
-  color: #0f3d5c;
-  font-size: 0.85rem;
-}
-
-.document-comment {
-  color: #b91c1c;
-  font-size: 0.85rem;
-  font-style: italic;
-}
-
-.document-upload,
-.document-validate {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.timeline {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-
-  li {
-    display: flex;
-    gap: 0.75rem;
-    padding: 0.5rem 0.75rem;
-    border-left: 2px solid #0f3d5c;
-    background: #f9fafb;
-    font-size: 0.85rem;
-  }
-}
-
-.timeline-date {
-  color: #6b7280;
-  white-space: nowrap;
-}
-
-.timeline-label {
-  color: #1f2937;
-  flex: 1;
-}
-
-.timeline-author {
-  color: #6b7280;
-  font-style: italic;
-}
-
-.btn-primary {
-  background: #0f3d5c;
+.stepper__item--done .stepper__marker {
+  background: var(--color-success);
   color: #fff;
-  border: none;
-  border-radius: 4px;
-  padding: 0.5rem 1rem;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  cursor: pointer;
 
-  &:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
+  &::after {
+    background: var(--color-success);
   }
 }
 
-.btn-secondary {
-  background: #fff;
-  color: #374151;
-  border: 1px solid #d1d5db;
-  border-radius: 4px;
-  padding: 0.5rem 1rem;
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  cursor: pointer;
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-  }
+.stepper__item--current .stepper__marker {
+  background: var(--color-warning);
+  color: #fff;
 }
 
-.btn-danger {
-  background: #fff;
-  color: #b91c1c;
-  border: 1px solid #fca5a5;
-  border-radius: 4px;
-  padding: 0.5rem 1rem;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  cursor: pointer;
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-  }
+.stepper__item--cancelled .stepper__marker {
+  background: var(--color-danger-tint);
+  color: var(--color-danger);
 }
+
+.stepper__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 4px;
+}
+
+.stepper__label {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.stepper__item--upcoming .stepper__label,
+.stepper__item--cancelled .stepper__label {
+  color: var(--color-text-tertiary);
+  font-weight: var(--font-weight-medium);
+}
+
+.stepper__meta {
+  color: var(--color-text-tertiary);
+}
+
+// .document-list/.document-row(*), .history-list/.history-item(*) also live
+// in styles/_primitives.scss — shared with the client portal dossier view.

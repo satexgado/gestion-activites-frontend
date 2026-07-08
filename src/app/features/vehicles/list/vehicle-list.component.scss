@@ -2,68 +2,160 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 1rem;
+  margin-bottom: var(--space-5);
 
   h1 {
     margin: 0;
-    font-size: 1.4rem;
-    color: #1f2937;
+    font-weight: var(--font-weight-extrabold);
+    letter-spacing: -0.02em;
+    color: var(--color-text-primary);
   }
 }
 
 .toolbar {
   display: flex;
-  gap: 0.5rem;
-  margin-bottom: 1rem;
-  max-width: 400px;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 320px;
+  height: 38px;
+  padding: 0 var(--space-3);
+  margin-bottom: var(--space-5);
+  background: var(--color-sunken);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  color: var(--color-text-tertiary);
 
-  input {
-    flex: 1;
-    padding: 0.5rem 0.75rem;
-    border: 1px solid #d1d5db;
-    border-radius: 4px;
-  }
-
-  button {
-    border: 1px solid #d1d5db;
-    background: #fff;
-    border-radius: 4px;
-    padding: 0.5rem 0.75rem;
-    cursor: pointer;
+  &:focus-within {
+    border-color: var(--color-accent);
+    background: var(--color-surface);
+    box-shadow: 0 0 0 3px var(--focus-ring);
   }
 }
 
-.btn-primary {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  background: #0f3d5c;
-  color: #fff;
-  border: none;
-  border-radius: 4px;
-  padding: 0.55rem 1rem;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  border-radius: 4px;
-  color: #374151;
-  text-decoration: none;
+.toolbar__input {
+  flex: 1;
   border: none;
   background: transparent;
-  cursor: pointer;
+  outline: none;
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  color: var(--color-text-primary);
 
-  &:hover {
-    background: #f3f4f6;
+  &::placeholder {
+    color: var(--color-text-tertiary);
+  }
+}
+
+// ---- Card grid ----
+.vehicle-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+@media (max-width: 1100px) {
+  .vehicle-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .vehicle-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+ds-card.vehicle-card {
+  display: block;
+}
+
+.vehicle-card__top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.vehicle-card__type-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  background: var(--color-accent-tint);
+  color: var(--color-accent);
+  flex-shrink: 0;
+}
+
+.vehicle-card__type-label {
+  flex: 1;
+  color: var(--color-text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.vehicle-card__actions {
+  display: flex;
+  gap: 2px;
+}
+
+.vehicle-card__plate {
+  margin: 0 0 var(--space-1);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+}
+
+.vehicle-card__model {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-medium);
+}
+
+.vehicle-card__year {
+  margin: 2px 0 0;
+  color: var(--color-text-tertiary);
+}
+
+.vehicle-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.vehicle-card__owner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--color-text-primary);
+  text-decoration: none;
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
-  &--danger {
-    color: #b91c1c;
+  &:hover span {
+    color: var(--color-accent);
   }
+}
+
+.vehicle-card__dossiers {
+  flex-shrink: 0;
+  color: var(--color-text-tertiary);
+  white-space: nowrap;
+}
+
+// .icon-btn base lives in styles/_primitives.scss — just tightened here for
+// the compact card header (32px is a bit large next to the type label).
+.icon-btn {
+  width: 28px;
+  height: 28px;
 }

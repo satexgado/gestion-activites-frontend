@@ -1,15 +1,18 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { DataTableComponent, EmptyStateComponent, SortChange, TableColumn } from '../../../shared';
+import { EmptyStateComponent } from '../../../shared';
 import { ProcessTemplateService } from '../data/process-template.service';
 import { ProcessTemplate } from '../../../core/models/process-template/process-template.model';
 import { ProcessTemplateFilter } from '../../../core/models/process-template/process-template-filter.model';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
 import { NotificationService } from '../../../core/services/notification.service';
+import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
+import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
+import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/ds-pagination.component';
 
 @Component({
   selector: 'app-process-template-list',
-  imports: [RouterLink, DataTableComponent, EmptyStateComponent],
+  imports: [RouterLink, EmptyStateComponent, DsCardComponent, DsBadgeComponent, DsPaginationComponent],
   templateUrl: './process-template-list.component.html',
   styleUrl: './process-template-list.component.scss',
 })
@@ -24,15 +27,6 @@ export class ProcessTemplateListComponent implements OnInit {
 
   private filter: ProcessTemplateFilter = { page: 1, per_page: 10 };
 
-  protected readonly columns: TableColumn<ProcessTemplate>[] = [
-    { key: 'code', label: 'Code', sortable: true },
-    { key: 'label', label: 'Libellé', sortable: true },
-    { key: 'dossierType', label: 'Type de dossier', sortable: true },
-    { key: 'etapes', label: 'Étapes', value: (row) => String(row.etapes.length) },
-    { key: 'documentsRequis', label: 'Documents requis', value: (row) => String(row.documentsRequis.length) },
-    { key: 'actif', label: 'Statut', value: (row) => (row.actif ? 'Actif' : 'Inactif') },
-  ];
-
   ngOnInit(): void {
     this.load();
   }
@@ -45,11 +39,6 @@ export class ProcessTemplateListComponent implements OnInit {
 
   protected onPageChange(page: number): void {
     this.filter = { ...this.filter, page };
-    this.load();
-  }
-
-  protected onSortChange(change: SortChange): void {
-    this.filter = { ...this.filter, sort: change.sort, direction: change.direction };
     this.load();
   }
 

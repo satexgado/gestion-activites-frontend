@@ -1,9 +1,12 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { PortalProfileService } from '../data/portal-profile.service';
 import { Client } from '../../../core/models/client/client.model';
+import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
+import { DsAvatarComponent } from '../../../design-system/ui/ds-avatar/ds-avatar.component';
 
 @Component({
   selector: 'app-portal-profile',
+  imports: [DsCardComponent, DsAvatarComponent],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss',
 })
@@ -18,5 +21,9 @@ export class ProfileComponent implements OnInit {
       this.client.set(client);
       this.loading.set(false);
     });
+  }
+
+  protected displayName(client: Client): string {
+    return client.raisonSociale ?? `${client.nom} ${client.prenom ?? ''}`.trim();
   }
 }

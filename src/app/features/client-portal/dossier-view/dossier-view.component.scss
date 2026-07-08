@@ -1,142 +1,19 @@
+// .back-link, .section-card(*), .info-list(*), .document-list/.document-row(*),
+// .history-list/.history-item(*) all live in styles/_primitives.scss —
+// shared with the backoffice dossier detail screen.
+
 .page-header {
-  margin-bottom: 1.25rem;
+  margin-bottom: var(--space-5);
 }
 
 .title-block {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--space-3);
 
   h1 {
     margin: 0;
-    font-size: 1.4rem;
-    color: #1f2937;
-  }
-}
-
-.info-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 1rem;
-  margin: 0 0 1.5rem;
-  padding: 1rem;
-  background: #f9fafb;
-  border-radius: 6px;
-}
-
-.info-item {
-  dt {
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-    color: #6b7280;
-    margin-bottom: 0.15rem;
-  }
-
-  dd {
-    margin: 0;
-    color: #1f2937;
-    font-weight: 500;
-  }
-}
-
-.subsection {
-  border-top: 1px solid #e5e7eb;
-  padding-top: 1rem;
-  margin-bottom: 1.5rem;
-
-  h2 {
-    margin: 0 0 0.75rem;
-    font-size: 1rem;
-    color: #1f2937;
-  }
-}
-
-.document-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.document-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem;
-  border: 1px solid #e5e7eb;
-  border-radius: 6px;
-  background: #f9fafb;
-}
-
-.document-info {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-  flex: 1;
-  min-width: 200px;
-}
-
-.document-label {
-  font-weight: 600;
-  color: #1f2937;
-}
-
-.document-link {
-  color: #0f3d5c;
-  font-size: 0.85rem;
-}
-
-.document-comment {
-  color: #b91c1c;
-  font-size: 0.85rem;
-  font-style: italic;
-}
-
-.document-upload {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.timeline {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-
-  li {
-    display: flex;
-    gap: 0.75rem;
-    padding: 0.5rem 0.75rem;
-    border-left: 2px solid #0f3d5c;
-    background: #f9fafb;
-    font-size: 0.85rem;
-  }
-}
-
-.timeline-date {
-  color: #6b7280;
-  white-space: nowrap;
-}
-
-.timeline-label {
-  color: #1f2937;
-}
-
-.btn-secondary {
-  background: #fff;
-  color: #374151;
-  border: 1px solid #d1d5db;
-  border-radius: 4px;
-  padding: 0.5rem 1rem;
-  cursor: pointer;
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-primary);
   }
 }

@@ -15,4 +15,9 @@ export interface Client {
   siret?: string;
   createdAt: string;
   updatedAt: string;
+  /** Present only on list responses (see ClientController@index). */
+  vehiclesCount?: number;
+  dossiersCount?: number;
+  /** Derived: has at least one non-final dossier. Present only on list responses. */
+  actif?: boolean;
 }

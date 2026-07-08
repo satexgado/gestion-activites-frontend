@@ -1,69 +1,94 @@
-<div class="page-header">
-  <h1>{{ editingId() ? 'Modifier' : 'Nouveau' }} véhicule</h1>
+<div class="page-container">
+  <form [formGroup]="form" (ngSubmit)="submit()" class="vehicle-form">
+    <div class="form-sections">
+      <ds-card class="form-section">
+        <div class="form-section__header">
+          <i class="fas fa-user"></i>
+          <h2>Propriétaire</h2>
+        </div>
+
+        <div class="field">
+          <label for="clientId">Client <span class="required">*</span></label>
+          <select id="clientId" class="select" formControlName="clientId">
+            <option [value]="null" disabled>Choisir un client</option>
+            @for (client of clients(); track client.id) {
+              <option [value]="client.id">{{ client.nom }} {{ client.prenom }} ({{ client.email }})</option>
+            }
+          </select>
+          @if (form.controls.clientId.invalid && form.controls.clientId.touched) {
+            <span class="field-error">Client requis.</span>
+          }
+        </div>
+      </ds-card>
+
+      <ds-card class="form-section">
+        <div class="form-section__header">
+          <i class="fas fa-car"></i>
+          <h2>Caractéristiques</h2>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="marque">Marque <span class="required">*</span></label>
+            <input id="marque" type="text" class="input" formControlName="marque" />
+            @if (form.controls.marque.invalid && form.controls.marque.touched) {
+              <span class="field-error">Marque requise.</span>
+            }
+          </div>
+
+          <div class="field">
+            <label for="modele">Modèle <span class="required">*</span></label>
+            <input id="modele" type="text" class="input" formControlName="modele" />
+            @if (form.controls.modele.invalid && form.controls.modele.touched) {
+              <span class="field-error">Modèle requis.</span>
+            }
+          </div>
+
+          <div class="field">
+            <label for="type">Type</label>
+            <select id="type" class="select" formControlName="type">
+              <option value="" disabled>Choisir un type</option>
+              @for (type of vehicleTypes; track type) {
+                <option [value]="type">{{ type }}</option>
+              }
+            </select>
+            @if (form.controls.type.invalid && form.controls.type.touched) {
+              <span class="field-error">Type requis.</span>
+            }
+          </div>
+
+          <div class="field">
+            <label for="dateMiseEnCirculation">Mise en circulation</label>
+            <input id="dateMiseEnCirculation" type="date" class="input" formControlName="dateMiseEnCirculation" />
+          </div>
+        </div>
+      </ds-card>
+
+      <ds-card class="form-section">
+        <div class="form-section__header">
+          <i class="fas fa-hashtag"></i>
+          <h2>Identification</h2>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="immatriculation">Immatriculation</label>
+            <input id="immatriculation" type="text" class="input mono" formControlName="immatriculation" />
+          </div>
+
+          <div class="field">
+            <label for="vin">Numéro VIN</label>
+            <input id="vin" type="text" class="input mono" formControlName="vin" />
+          </div>
+        </div>
+      </ds-card>
+    </div>
+
+    <div class="form-footer">
+      <a routerLink="/vehicles" class="btn btn--secondary">Annuler</a>
+      <button type="submit" class="btn btn--primary" [disabled]="saving()">
+        <i class="fas fa-check"></i> {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+      </button>
+    </div>
+  </form>
 </div>
-
-<form [formGroup]="form" (ngSubmit)="submit()" class="form">
-  <div class="field">
-    <label for="clientId">Client</label>
-    <select id="clientId" formControlName="clientId">
-      <option [value]="null" disabled>Choisir un client</option>
-      @for (client of clients(); track client.id) {
-        <option [value]="client.id">{{ client.nom }} {{ client.prenom }} ({{ client.email }})</option>
-      }
-    </select>
-    @if (form.controls.clientId.invalid && form.controls.clientId.touched) {
-      <span class="field-error">Client requis.</span>
-    }
-  </div>
-
-  <div class="field">
-    <label for="marque">Marque</label>
-    <input id="marque" type="text" formControlName="marque" />
-    @if (form.controls.marque.invalid && form.controls.marque.touched) {
-      <span class="field-error">Marque requise.</span>
-    }
-  </div>
-
-  <div class="field">
-    <label for="modele">Modèle</label>
-    <input id="modele" type="text" formControlName="modele" />
-    @if (form.controls.modele.invalid && form.controls.modele.touched) {
-      <span class="field-error">Modèle requis.</span>
-    }
-  </div>
-
-  <div class="field">
-    <label for="type">Type</label>
-    <select id="type" formControlName="type">
-      <option value="" disabled>Choisir un type</option>
-      @for (type of vehicleTypes; track type) {
-        <option [value]="type">{{ type }}</option>
-      }
-    </select>
-    @if (form.controls.type.invalid && form.controls.type.touched) {
-      <span class="field-error">Type requis.</span>
-    }
-  </div>
-
-  <div class="field">
-    <label for="immatriculation">Immatriculation</label>
-    <input id="immatriculation" type="text" formControlName="immatriculation" />
-  </div>
-
-  <div class="field">
-    <label for="vin">Numéro VIN</label>
-    <input id="vin" type="text" formControlName="vin" />
-  </div>
-
-  <div class="field">
-    <label for="dateMiseEnCirculation">Date de mise en circulation</label>
-    <input id="dateMiseEnCirculation" type="date" formControlName="dateMiseEnCirculation" />
-  </div>
-
-  <div class="form-actions">
-    <a routerLink="/vehicles" class="btn-secondary">Annuler</a>
-    <button type="submit" class="btn-primary" [disabled]="saving()">
-      {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
-    </button>
-  </div>
-</form>

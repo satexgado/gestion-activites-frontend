@@ -1,34 +1,35 @@
-<div class="page-header">
-  <h1>Mon profil</h1>
-</div>
-
 @if (client(); as c) {
-  <dl class="info-grid">
-    <div class="info-item">
-      <dt>Nom</dt>
-      <dd>{{ c.nom }} {{ c.prenom }}</dd>
+  <div class="page-header">
+    <ds-avatar [name]="displayName(c)" size="lg" />
+    <div class="page-header__meta">
+      <h1 class="text-2xl">{{ displayName(c) }}</h1>
+      <p class="text-sm page-header__email">{{ c.email }}</p>
     </div>
-    <div class="info-item">
-      <dt>Type</dt>
-      <dd>{{ c.type }}</dd>
-    </div>
-    <div class="info-item">
-      <dt>Raison sociale</dt>
-      <dd>{{ c.raisonSociale || '-' }}</dd>
-    </div>
-    <div class="info-item">
-      <dt>Email</dt>
-      <dd>{{ c.email }}</dd>
-    </div>
-    <div class="info-item">
-      <dt>Téléphone</dt>
-      <dd>{{ c.telephone || '-' }}</dd>
-    </div>
-    <div class="info-item">
-      <dt>Adresse</dt>
-      <dd>{{ c.adresse || '-' }}</dd>
-    </div>
-  </dl>
+  </div>
+
+  <ds-card class="section-card">
+    <h2 class="text-xl section-card__title">Informations</h2>
+    <dl class="info-list">
+      <div class="info-list__row">
+        <dt class="text-xs">Type</dt>
+        <dd class="text-sm">{{ c.type === 'professionnel' ? 'Professionnel' : 'Particulier' }}</dd>
+      </div>
+      @if (c.raisonSociale) {
+        <div class="info-list__row">
+          <dt class="text-xs">Raison sociale</dt>
+          <dd class="text-sm">{{ c.raisonSociale }}</dd>
+        </div>
+      }
+      <div class="info-list__row">
+        <dt class="text-xs">Téléphone</dt>
+        <dd class="text-sm">{{ c.telephone || '—' }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Adresse</dt>
+        <dd class="text-sm">{{ c.adresse || '—' }}</dd>
+      </div>
+    </dl>
+  </ds-card>
 } @else if (!loading()) {
   <p>Impossible de charger votre profil.</p>
 }

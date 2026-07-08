@@ -1,0 +1,170 @@
+<div class="ds-page" [attr.data-theme]="theme()">
+  <header class="ds-header">
+    <div>
+      <p class="ds-eyebrow">AutoSuivi — Redesign proposal</p>
+      <h1 class="text-3xl">Fondations</h1>
+      <p class="ds-subtitle text-base">
+        Tokens de couleur, typographie, espacement et composants de base. Page isolée, sans
+        rapport avec les écrans réels — servez-vous du bouton ci-contre pour comparer clair/sombre.
+      </p>
+    </div>
+    <button type="button" class="btn btn--secondary" (click)="toggleTheme()">
+      <i class="fas" [class.fa-moon]="theme() === 'light'" [class.fa-sun]="theme() === 'dark'"></i>
+      {{ theme() === 'light' ? 'Mode sombre' : 'Mode clair' }}
+    </button>
+  </header>
+
+  <section class="ds-section">
+    <h2 class="text-xl">Couleur — surfaces</h2>
+    <div class="ds-swatch-grid">
+      @for (swatch of surfaceColors; track swatch.token) {
+        <div class="ds-swatch">
+          <div class="ds-swatch__chip" [style.background]="'var(' + swatch.token + ')'"></div>
+          <div class="ds-swatch__meta">
+            <span class="text-sm ds-swatch__label">{{ swatch.label }}</span>
+            <span class="text-xs mono ds-swatch__token">{{ swatch.token }}</span>
+          </div>
+        </div>
+      }
+    </div>
+  </section>
+
+  <section class="ds-section">
+    <h2 class="text-xl">Couleur — texte</h2>
+    <div class="ds-swatch-grid">
+      @for (swatch of textColors; track swatch.token) {
+        <div class="ds-swatch">
+          <div class="ds-swatch__chip" [style.background]="'var(' + swatch.token + ')'"></div>
+          <div class="ds-swatch__meta">
+            <span class="text-sm ds-swatch__label">{{ swatch.label }}</span>
+            <span class="text-xs mono ds-swatch__token">{{ swatch.token }}</span>
+          </div>
+        </div>
+      }
+    </div>
+  </section>
+
+  <section class="ds-section">
+    <h2 class="text-xl">Couleur — marque</h2>
+    <div class="ds-swatch-grid">
+      @for (swatch of brandColors; track swatch.token) {
+        <div class="ds-swatch">
+          <div class="ds-swatch__chip" [style.background]="'var(' + swatch.token + ')'"></div>
+          <div class="ds-swatch__meta">
+            <span class="text-sm ds-swatch__label">{{ swatch.label }}</span>
+            <span class="text-xs mono ds-swatch__token">{{ swatch.token }}</span>
+          </div>
+        </div>
+      }
+    </div>
+  </section>
+
+  <section class="ds-section">
+    <h2 class="text-xl">Couleur — statuts sémantiques</h2>
+    <div class="ds-swatch-grid">
+      @for (swatch of statusColors; track swatch.token) {
+        <div class="ds-swatch">
+          <div class="ds-swatch__chip" [style.background]="'var(' + swatch.token + ')'"></div>
+          <div class="ds-swatch__meta">
+            <span class="text-sm ds-swatch__label">{{ swatch.label }}</span>
+            <span class="text-xs mono ds-swatch__token">{{ swatch.token }}</span>
+          </div>
+        </div>
+      }
+    </div>
+  </section>
+
+  <section class="ds-section">
+    <h2 class="text-xl">Typographie</h2>
+    <p class="text-base ds-section__desc">
+      <span class="ds-tag">Plus Jakarta Sans</span> pour l'UI (titres et corps),
+      <span class="ds-tag mono">JetBrains Mono</span> pour les identifiants — plaques,
+      numéros de dossier.
+    </p>
+    <div class="ds-type-scale">
+      @for (row of typeScale; track row.class) {
+        <div class="ds-type-row">
+          <span class="ds-type-row__sample" [class]="row.class" [style.font-weight]="row.weight">
+            Carte grise — DA-2024-0182
+          </span>
+          <span class="text-xs mono ds-type-row__meta">{{ row.label }}</span>
+        </div>
+      }
+      <div class="ds-type-row">
+        <span class="mono text-lg">DA-2024-0182 · AB-729-CD</span>
+        <span class="text-xs mono ds-type-row__meta">.mono · JetBrains Mono</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="ds-section">
+    <h2 class="text-xl">Espacement — grille 8pt</h2>
+    <div class="ds-spacing-scale">
+      @for (step of spacingScale; track step) {
+        <div class="ds-spacing-row">
+          <span class="text-xs mono ds-spacing-row__label">{{ step }}px</span>
+          <div class="ds-spacing-row__bar" [style.width.px]="step"></div>
+        </div>
+      }
+    </div>
+  </section>
+
+  <section class="ds-section">
+    <h2 class="text-xl">Composants — Boutons</h2>
+    <div class="ds-row">
+      <button type="button" class="btn btn--primary"><i class="fas fa-plus"></i> Primaire</button>
+      <button type="button" class="btn btn--secondary">Secondaire</button>
+      <button type="button" class="btn btn--ghost">Fantôme</button>
+      <button type="button" class="btn btn--danger"><i class="fas fa-trash"></i> Supprimer</button>
+      <button type="button" class="btn btn--primary" disabled>Désactivé</button>
+    </div>
+  </section>
+
+  <section class="ds-section">
+    <h2 class="text-xl">Composants — Badges de statut</h2>
+    <div class="ds-row">
+      @for (sample of statusSamples; track sample.variant) {
+        <ds-badge [variant]="sample.variant">{{ sample.label }}</ds-badge>
+      }
+    </div>
+  </section>
+
+  <section class="ds-section">
+    <h2 class="text-xl">Composants — Cartes</h2>
+    <div class="ds-row ds-row--cards">
+      <ds-card>
+        <p class="text-sm ds-card-eyebrow">Dossier</p>
+        <p class="text-lg" style="font-weight: 700; margin: 4px 0;">Changement de titulaire</p>
+        <p class="mono text-sm" style="color: var(--color-text-secondary)">DA-2024-0182 · AB-729-CD</p>
+        <ds-badge variant="success" style="margin-top: 12px; display: inline-block;">En cours</ds-badge>
+      </ds-card>
+      <ds-card>
+        <p class="text-sm ds-card-eyebrow">Véhicule</p>
+        <p class="mono text-lg" style="font-weight: 700; margin: 4px 0;">AB-729-CD</p>
+        <p class="text-sm" style="color: var(--color-text-secondary)">Peugeot 308 · 2021 · Diesel</p>
+      </ds-card>
+    </div>
+  </section>
+
+  <section class="ds-section">
+    <h2 class="text-xl">Composants — Champs</h2>
+    <div class="ds-row ds-row--fields">
+      <div class="ds-field">
+        <label class="text-sm ds-field__label" for="ds-demo-input">Rechercher</label>
+        <input id="ds-demo-input" class="input" type="text" placeholder="Nom, email…" />
+      </div>
+      <div class="ds-field">
+        <label class="text-sm ds-field__label" for="ds-demo-select">Statut</label>
+        <select id="ds-demo-select" class="select">
+          <option>Tous les statuts</option>
+          <option>En cours</option>
+          <option>Finalisé</option>
+        </select>
+      </div>
+      <div class="ds-field">
+        <label class="text-sm ds-field__label" for="ds-demo-input-disabled">Champ désactivé</label>
+        <input id="ds-demo-input-disabled" class="input" type="text" value="Non modifiable" disabled />
+      </div>
+    </div>
+  </section>
+</div>

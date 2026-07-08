@@ -1,66 +1,155 @@
-<div class="page-header">
-  <h1>{{ editingId() ? 'Modifier' : 'Nouveau' }} client</h1>
-</div>
+<div class="page-container">
+  <form [formGroup]="form" (ngSubmit)="submit()" class="client-form">
+    <div class="form-sections">
+      <ds-card class="form-section">
+        <div class="form-section__header">
+          <h2>Type de client</h2>
+          <p class="text-sm form-section__hint">Détermine les champs demandés.</p>
+        </div>
 
-<form [formGroup]="form" (ngSubmit)="submit()" class="form">
-  <div class="field">
-    <label for="type">Type</label>
-    <select id="type" formControlName="type">
-      <option value="" disabled>Choisir un type</option>
-      @for (type of clientTypes; track type) {
-        <option [value]="type">{{ type }}</option>
+        <div class="type-selector" role="radiogroup" aria-label="Type de client">
+          <div
+            class="type-option"
+            [class.type-option--selected]="form.controls.type.value === ClientType.Particulier"
+            (click)="form.controls.type.setValue(ClientType.Particulier)"
+          >
+            <input
+              type="radio"
+              formControlName="type"
+              [value]="ClientType.Particulier"
+              class="type-option__input"
+              aria-label="Particulier — Personne physique"
+            />
+            <span class="type-option__icon"><i class="fas fa-user"></i></span>
+            <span class="type-option__body">
+              <span class="type-option__title">Particulier</span>
+              <span class="type-option__subtitle">Personne physique</span>
+            </span>
+            @if (form.controls.type.value === ClientType.Particulier) {
+              <i class="fas fa-check-circle type-option__check"></i>
+            }
+          </div>
+
+          <div
+            class="type-option"
+            [class.type-option--selected]="form.controls.type.value === ClientType.Professionnel"
+            (click)="form.controls.type.setValue(ClientType.Professionnel)"
+          >
+            <input
+              type="radio"
+              formControlName="type"
+              [value]="ClientType.Professionnel"
+              class="type-option__input"
+              aria-label="Professionnel — Entreprise / SIRET"
+            />
+            <span class="type-option__icon"><i class="fas fa-building"></i></span>
+            <span class="type-option__body">
+              <span class="type-option__title">Professionnel</span>
+              <span class="type-option__subtitle">Entreprise / SIRET</span>
+            </span>
+            @if (form.controls.type.value === ClientType.Professionnel) {
+              <i class="fas fa-check-circle type-option__check"></i>
+            }
+          </div>
+        </div>
+        @if (form.controls.type.invalid && form.controls.type.touched) {
+          <span class="field-error">Type requis.</span>
+        }
+      </ds-card>
+
+      <ds-card class="form-section">
+        <div class="form-section__header">
+          <i class="fas fa-id-card"></i>
+          <h2>Identité</h2>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="nom">Nom <span class="required">*</span></label>
+            <input id="nom" type="text" class="input" formControlName="nom" />
+            @if (form.controls.nom.invalid && form.controls.nom.touched) {
+              <span class="field-error">Nom requis.</span>
+            }
+          </div>
+
+          <div class="field">
+            <label for="prenom">Prénom</label>
+            <input id="prenom" type="text" class="input" formControlName="prenom" />
+          </div>
+        </div>
+      </ds-card>
+
+      <ds-card class="form-section">
+        <div class="form-section__header">
+          <i class="fas fa-address-card"></i>
+          <h2>Coordonnées</h2>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="email">Email <span class="required">*</span></label>
+            <input id="email" type="email" class="input" formControlName="email" />
+            @if (form.controls.email.invalid && form.controls.email.touched) {
+              <span class="field-error">Adresse email invalide.</span>
+            }
+          </div>
+
+          <div class="field">
+            <label for="telephone">Téléphone</label>
+            <input id="telephone" type="text" class="input" formControlName="telephone" />
+            <span class="hint">Format libre, mobile ou fixe.</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="adresse">Adresse</label>
+          <textarea id="adresse" class="input" rows="2" formControlName="adresse"></textarea>
+        </div>
+      </ds-card>
+
+      @if (isProfessionnel()) {
+        <ds-card class="form-section">
+          <div class="form-section__header">
+            <i class="fas fa-building"></i>
+            <h2>Professionnel</h2>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label for="raisonSociale">Raison sociale</label>
+              <input id="raisonSociale" type="text" class="input" formControlName="raisonSociale" />
+            </div>
+
+            <div class="field">
+              <label for="siret">SIRET</label>
+              <input id="siret" type="text" class="input" formControlName="siret" />
+            </div>
+          </div>
+        </ds-card>
+      } @else {
+        <div class="professional-placeholder">
+          <div class="professional-placeholder__header">
+            <i class="fas fa-building"></i>
+            <h2>Professionnel</h2>
+            <span class="professional-placeholder__badge">Masqué pour un particulier</span>
+          </div>
+          <p class="text-sm">Raison sociale et SIRET n'apparaissent que pour un client de type « Professionnel ».</p>
+        </div>
       }
-    </select>
-    @if (form.controls.type.invalid && form.controls.type.touched) {
-      <span class="field-error">Type requis.</span>
-    }
-  </div>
+    </div>
 
-  <div class="field">
-    <label for="nom">Nom</label>
-    <input id="nom" type="text" formControlName="nom" />
-    @if (form.controls.nom.invalid && form.controls.nom.touched) {
-      <span class="field-error">Nom requis.</span>
-    }
-  </div>
-
-  <div class="field">
-    <label for="prenom">Prénom</label>
-    <input id="prenom" type="text" formControlName="prenom" />
-  </div>
-
-  <div class="field">
-    <label for="raisonSociale">Raison sociale (professionnel)</label>
-    <input id="raisonSociale" type="text" formControlName="raisonSociale" />
-  </div>
-
-  <div class="field">
-    <label for="email">Email</label>
-    <input id="email" type="email" formControlName="email" />
-    @if (form.controls.email.invalid && form.controls.email.touched) {
-      <span class="field-error">Email valide requis.</span>
-    }
-  </div>
-
-  <div class="field">
-    <label for="telephone">Téléphone</label>
-    <input id="telephone" type="text" formControlName="telephone" />
-  </div>
-
-  <div class="field">
-    <label for="adresse">Adresse</label>
-    <textarea id="adresse" rows="2" formControlName="adresse"></textarea>
-  </div>
-
-  <div class="field">
-    <label for="siret">SIRET</label>
-    <input id="siret" type="text" formControlName="siret" />
-  </div>
-
-  <div class="form-actions">
-    <a routerLink="/clients" class="btn-secondary">Annuler</a>
-    <button type="submit" class="btn-primary" [disabled]="saving()">
-      {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
-    </button>
-  </div>
-</form>
+    <div class="form-footer">
+      @if (form.invalid && form.touched) {
+        <span class="form-footer__error">
+          <i class="fas fa-exclamation-circle"></i> {{ invalidFieldsCount() }} champ{{ invalidFieldsCount() > 1 ? 's' : '' }} à corriger
+        </span>
+      }
+      <div class="form-footer__actions">
+        <a routerLink="/clients" class="btn btn--secondary">Annuler</a>
+        <button type="submit" class="btn btn--primary" [disabled]="saving()">
+          <i class="fas fa-check"></i> {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+        </button>
+      </div>
+    </div>
+  </form>
+</div>

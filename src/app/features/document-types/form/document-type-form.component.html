@@ -1,60 +1,95 @@
-<div class="page-header">
-  <h1>{{ editingId() ? 'Modifier' : 'Nouveau' }} type de document</h1>
+<div class="page-container">
+  <form [formGroup]="form" (ngSubmit)="submit()" class="document-type-form">
+    <ds-card class="form-card">
+      <div class="form-grid">
+        <div class="field">
+          <label for="code">Code</label>
+          <input id="code" type="text" class="input mono" formControlName="code" />
+          @if (form.controls.code.invalid && form.controls.code.touched) {
+            <span class="field-error">Code requis (max 50 caractères).</span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="label">Libellé</label>
+          <input id="label" type="text" class="input" formControlName="label" />
+          @if (form.controls.label.invalid && form.controls.label.touched) {
+            <span class="field-error">Libellé requis.</span>
+          }
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="description">Description</label>
+        <textarea id="description" class="input" rows="3" formControlName="description"></textarea>
+      </div>
+
+      <div class="field">
+        <label id="extensionsLabel">Extensions autorisées</label>
+        <div class="chip-list" role="group" aria-labelledby="extensionsLabel">
+          @for (ext of extensionsList(); track ext) {
+            <span class="chip">
+              <span class="mono">{{ ext }}</span>
+              <button type="button" class="chip__remove" (click)="removeExtension(ext)" [attr.aria-label]="'Retirer ' + ext">
+                <i class="fas fa-times"></i>
+              </button>
+            </span>
+          }
+          <span class="chip-add">
+            <input
+              #extInput
+              type="text"
+              class="chip-add__input"
+              placeholder="ex. pdf"
+              aria-label="Nouvelle extension autorisée"
+              (keydown.enter)="$event.preventDefault(); addExtension(extInput.value); extInput.value = ''"
+            />
+            <button type="button" class="chip-add__btn" (click)="addExtension(extInput.value); extInput.value = ''">
+              <i class="fas fa-plus"></i> ajouter
+            </button>
+          </span>
+        </div>
+        @if (form.controls.extensionsAutorisees.invalid && form.controls.extensionsAutorisees.touched) {
+          <span class="field-error">Au moins une extension requise.</span>
+        }
+      </div>
+
+      <div class="field">
+        <label for="tailleMax">Taille max</label>
+        <div class="input-suffix">
+          <input id="tailleMax" type="number" min="1" class="input" formControlName="tailleMaxMo" />
+          <span class="input-suffix__unit">Mo</span>
+        </div>
+      </div>
+
+      <div class="toggle-row">
+        <div class="toggle-row__body">
+          <span class="toggle-row__title">Obligatoire</span>
+          <span class="toggle-row__subtitle">Requis pour valider un dossier</span>
+        </div>
+        <label class="toggle-switch">
+          <input type="checkbox" formControlName="obligatoire" />
+          <span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span>
+        </label>
+      </div>
+
+      <div class="toggle-row">
+        <div class="toggle-row__body">
+          <span class="toggle-row__title">Actif</span>
+          <span class="toggle-row__subtitle">Proposé lors de l'ajout de pièces</span>
+        </div>
+        <label class="toggle-switch">
+          <input type="checkbox" formControlName="actif" />
+          <span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span>
+        </label>
+      </div>
+    </ds-card>
+
+    <div class="form-footer">
+      <a routerLink="/admin/document-types" class="btn btn--secondary">Annuler</a>
+      <button type="submit" class="btn btn--primary" [disabled]="saving()">
+        <i class="fas fa-check"></i> {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+      </button>
+    </div>
+  </form>
 </div>
-
-<form [formGroup]="form" (ngSubmit)="submit()" class="form">
-  <div class="field">
-    <label for="code">Code</label>
-    <input id="code" type="text" formControlName="code" />
-    @if (form.controls.code.invalid && form.controls.code.touched) {
-      <span class="field-error">Code requis (max 50 caractères).</span>
-    }
-  </div>
-
-  <div class="field">
-    <label for="label">Libellé</label>
-    <input id="label" type="text" formControlName="label" />
-    @if (form.controls.label.invalid && form.controls.label.touched) {
-      <span class="field-error">Libellé requis.</span>
-    }
-  </div>
-
-  <div class="field">
-    <label for="description">Description</label>
-    <textarea id="description" rows="3" formControlName="description"></textarea>
-  </div>
-
-  <div class="field field--checkbox">
-    <label>
-      <input type="checkbox" formControlName="obligatoire" />
-      Document obligatoire
-    </label>
-  </div>
-
-  <div class="field">
-    <label for="extensions">Extensions autorisées (séparées par des virgules)</label>
-    <input id="extensions" type="text" formControlName="extensionsAutorisees" placeholder="pdf, jpg, png" />
-    @if (form.controls.extensionsAutorisees.invalid && form.controls.extensionsAutorisees.touched) {
-      <span class="field-error">Au moins une extension requise.</span>
-    }
-  </div>
-
-  <div class="field">
-    <label for="tailleMax">Taille max (Mo)</label>
-    <input id="tailleMax" type="number" min="1" formControlName="tailleMaxMo" />
-  </div>
-
-  <div class="field field--checkbox">
-    <label>
-      <input type="checkbox" formControlName="actif" />
-      Actif
-    </label>
-  </div>
-
-  <div class="form-actions">
-    <a routerLink="/admin/document-types" class="btn-secondary">Annuler</a>
-    <button type="submit" class="btn-primary" [disabled]="saving()">
-      {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
-    </button>
-  </div>
-</form>

@@ -7,6 +7,14 @@ import { PortalShellComponent } from './core/layout/portal-shell/portal-shell.co
 
 export const routes: Routes = [
   {
+    // Redesign style guide / component reference — no shell, no auth guard.
+    path: 'design-system',
+    loadComponent: () =>
+      import('./design-system/design-system-page/design-system-page.component').then(
+        (m) => m.DesignSystemPageComponent
+      ),
+  },
+  {
     path: 'login',
     resolve: { auth: AuthResolver },
     loadChildren: () => import('./features/auth/auth-module').then((m) => m.AuthModule),

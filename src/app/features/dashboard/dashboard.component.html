@@ -1,37 +1,104 @@
 <div class="page-header">
-  <h1>Tableau de bord</h1>
+  <h1 class="text-3xl">Tableau de bord</h1>
 </div>
 
 @if (summary(); as s) {
   <div class="kpi-grid">
-    <div class="kpi-card">
-      <span class="kpi-value">{{ s.totalDossiers }}</span>
-      <span class="kpi-label">Dossiers</span>
-    </div>
-    <div class="kpi-card">
-      <span class="kpi-value">{{ s.totalClients }}</span>
-      <span class="kpi-label">Clients</span>
-    </div>
-    <div class="kpi-card">
-      <span class="kpi-value">{{ s.totalVehicles }}</span>
-      <span class="kpi-label">Véhicules</span>
-    </div>
+    <ds-card class="kpi-card">
+      <div class="kpi-card__top">
+        <span class="kpi-card__label text-sm">Dossiers actifs</span>
+        <i class="fas fa-folder-open kpi-card__icon"></i>
+      </div>
+      <span class="kpi-card__value text-3xl">{{ s.activeDossiers }}</span>
+      @if (s.dossiersTrendPercent !== null) {
+        <div class="kpi-card__trend text-xs" [class.kpi-card__trend--down]="s.dossiersTrendPercent < 0">
+          <i class="fas" [class.fa-arrow-up]="s.dossiersTrendPercent >= 0" [class.fa-arrow-down]="s.dossiersTrendPercent < 0"></i>
+          {{ s.dossiersTrendPercent >= 0 ? '+' : '' }}{{ s.dossiersTrendPercent }}%
+          <span class="kpi-card__trend-context">vs. mois dernier</span>
+        </div>
+      } @else {
+        <span class="kpi-card__hint text-xs">Pas encore de comparaison disponible</span>
+      }
+    </ds-card>
+
+    <ds-card class="kpi-card">
+      <div class="kpi-card__top">
+        <span class="kpi-card__label text-sm">Clients</span>
+        <i class="fas fa-users kpi-card__icon"></i>
+      </div>
+      <span class="kpi-card__value text-3xl">{{ s.totalClients }}</span>
+      <div class="kpi-card__trend text-xs">
+        <i class="fas fa-arrow-up"></i>
+        {{ s.newClientsThisMonth }}
+        <span class="kpi-card__trend-context">nouveaux ce mois</span>
+      </div>
+    </ds-card>
+
+    <ds-card class="kpi-card">
+      <div class="kpi-card__top">
+        <span class="kpi-card__label text-sm">Véhicules</span>
+        <i class="fas fa-car kpi-card__icon"></i>
+      </div>
+      <span class="kpi-card__value text-3xl">{{ s.totalVehicles }}</span>
+      <span class="kpi-card__hint text-xs">enregistrés, tous propriétaires</span>
+    </ds-card>
   </div>
 
-  <section class="subsection">
-    <h2>Dossiers par statut</h2>
-    <div class="status-bars">
+  <ds-card class="section-card">
+    <h2 class="text-xl section-card__title">Dossiers par statut</h2>
+
+    <div class="segmented-bar">
       @for (entry of s.dossiersByStatus; track entry.status) {
-        <div class="status-bar-row">
-          <span class="status-bar-label">{{ statusLabel(entry.status) }}</span>
-          <div class="status-bar-track">
-            <div class="status-bar-fill" [style.width.%]="(entry.count / maxCount(s)) * 100"></div>
-          </div>
-          <span class="status-bar-count">{{ entry.count }}</span>
-        </div>
+        @if (entry.count > 0) {
+          <div
+            class="segmented-bar__segment"
+            [class]="'segmented-bar__segment--' + statusVariant(entry.status)"
+            [style.width.%]="(entry.count / totalCount(s)) * 100"
+            [title]="statusLabel(entry.status) + ' : ' + entry.count"
+          ></div>
+        }
       }
     </div>
-  </section>
+
+    <ul class="status-legend">
+      @for (entry of s.dossiersByStatus; track entry.status) {
+        <li class="status-legend__item">
+          <ds-badge [variant]="statusVariant(entry.status)">{{ statusLabel(entry.status) }}</ds-badge>
+          <span class="text-sm status-legend__count">{{ entry.count }}</span>
+        </li>
+      }
+    </ul>
+  </ds-card>
+
+  <ds-card class="section-card">
+    <div class="section-card__header">
+      <h2 class="text-xl section-card__title">À traiter en priorité</h2>
+      <a routerLink="/dossiers" class="text-sm section-card__link">Tout voir</a>
+    </div>
+
+    @if (s.priorityDossiers.length) {
+      <ul class="priority-list">
+        @for (dossier of s.priorityDossiers; track dossier.id) {
+          <li class="priority-item">
+            <div class="priority-item__main">
+              <span class="text-base priority-item__title">
+                {{ processTemplateLabel(dossier.processTemplateId) }} · {{ clientName(dossier.clientId) }}
+              </span>
+              <span class="mono text-sm priority-item__ref">
+                {{ dossier.reference }} · {{ vehiclePlate(dossier.vehicleId) }}
+              </span>
+            </div>
+            <div class="priority-item__meta">
+              <ds-badge [variant]="statusVariant(dossier.statut)">{{ statusLabel(dossier.statut) }}</ds-badge>
+              <span class="text-xs priority-item__age">il y a {{ daysSince(dossier.dateCreation) }}j</span>
+            </div>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="text-sm section-card__empty">Aucun dossier en attente d'action pour le moment.</p>
+    }
+  </ds-card>
 } @else if (!loading()) {
   <p>Impossible de charger le tableau de bord.</p>
 }

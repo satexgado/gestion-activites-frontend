@@ -1,61 +1,108 @@
 @if (client(); as c) {
+  <a routerLink="/clients" class="back-link text-sm">
+    <i class="fas fa-arrow-left"></i> Clients / Détail
+  </a>
+
   <div class="page-header">
-    <h1>{{ c.nom }} {{ c.prenom }}</h1>
+    <div class="title-block">
+      <ds-avatar [name]="displayName(c)" size="lg" />
+      <div class="title-block__meta">
+        <h1 class="text-2xl">{{ displayName(c) }}</h1>
+        <p class="text-sm title-block__email">{{ c.email }}</p>
+      </div>
+      @if (c.actif !== undefined) {
+        <ds-badge [variant]="c.actif ? 'success' : 'neutral'">{{ c.actif ? 'Actif' : 'Inactif' }}</ds-badge>
+      }
+    </div>
     <div class="header-actions">
-      <a [routerLink]="['/clients', c.id, 'edit']" class="btn-secondary">
+      <a [routerLink]="['/clients', c.id, 'edit']" class="btn btn--secondary">
         <i class="fas fa-pen"></i> Modifier
       </a>
-      <button type="button" class="btn-danger" (click)="deleteClient()">
+      <button type="button" class="btn btn--danger" (click)="deleteClient()">
         <i class="fas fa-trash"></i> Supprimer
       </button>
     </div>
   </div>
 
-  <dl class="info-grid">
-    <div class="info-item">
-      <dt>Type</dt>
-      <dd>{{ c.type }}</dd>
-    </div>
-    <div class="info-item">
-      <dt>Raison sociale</dt>
-      <dd>{{ c.raisonSociale || '-' }}</dd>
-    </div>
-    <div class="info-item">
-      <dt>Email</dt>
-      <dd>{{ c.email }}</dd>
-    </div>
-    <div class="info-item">
-      <dt>Téléphone</dt>
-      <dd>{{ c.telephone || '-' }}</dd>
-    </div>
-    <div class="info-item">
-      <dt>Adresse</dt>
-      <dd>{{ c.adresse || '-' }}</dd>
-    </div>
-    <div class="info-item">
-      <dt>SIRET</dt>
-      <dd>{{ c.siret || '-' }}</dd>
-    </div>
-  </dl>
+  <div class="detail-layout">
+    <div class="detail-main">
+      <ds-card class="section-card">
+        <h2 class="text-xl section-card__title">Informations</h2>
+        <dl class="info-list">
+          <div class="info-list__row">
+            <dt class="text-xs">Type</dt>
+            <dd class="text-sm">{{ c.type === 'professionnel' ? 'Professionnel' : 'Particulier' }}</dd>
+          </div>
+          @if (c.raisonSociale) {
+            <div class="info-list__row">
+              <dt class="text-xs">Raison sociale</dt>
+              <dd class="text-sm">{{ c.raisonSociale }}</dd>
+            </div>
+          }
+          <div class="info-list__row">
+            <dt class="text-xs">Téléphone</dt>
+            <dd class="text-sm">{{ c.telephone || '—' }}</dd>
+          </div>
+          <div class="info-list__row">
+            <dt class="text-xs">Adresse</dt>
+            <dd class="text-sm">{{ c.adresse || '—' }}</dd>
+          </div>
+          @if (c.siret) {
+            <div class="info-list__row">
+              <dt class="text-xs">SIRET</dt>
+              <dd class="text-sm mono">{{ c.siret }}</dd>
+            </div>
+          }
+        </dl>
+      </ds-card>
 
-  <section class="subsection">
-    <div class="subsection-header">
-      <h2>Véhicules</h2>
-      <a [routerLink]="['/vehicles', 'new']" [queryParams]="{ clientId: c.id }" class="btn-secondary">
-        <i class="fas fa-plus"></i> Ajouter un véhicule
-      </a>
-    </div>
-
-    @if (!vehiclesLoading() && vehicles().length === 0) {
-      <app-empty-state icon="fas fa-car" title="Aucun véhicule" message="Ce client n'a pas encore de véhicule enregistré." />
-    } @else {
-      <app-data-table [columns]="vehicleColumns" [rows]="vehicles()" [loading]="vehiclesLoading()">
-        <ng-template #actions let-row>
-          <a [routerLink]="['/vehicles', row.id]" class="icon-btn" title="Voir le détail">
-            <i class="fas fa-eye"></i>
+      <ds-card class="section-card">
+        <div class="section-card__header">
+          <h2 class="text-xl section-card__title">Véhicules</h2>
+          <a [routerLink]="['/vehicles', 'new']" [queryParams]="{ clientId: c.id }" class="text-sm section-card__link">
+            <i class="fas fa-plus"></i> Ajouter
           </a>
-        </ng-template>
-      </app-data-table>
-    }
-  </section>
+        </div>
+
+        @if (!vehiclesLoading() && vehicles().length === 0) {
+          <app-empty-state icon="fas fa-car" title="Aucun véhicule" message="Ce client n'a pas encore de véhicule enregistré." />
+        } @else {
+          <ul class="rule-list">
+            @for (vehicle of vehicles(); track vehicle.id) {
+              <li class="rule-row">
+                <span class="rule-row__icon"><i [class]="typeIcon(vehicle.type)"></i></span>
+                <div class="rule-row__body">
+                  <span class="text-base mono rule-row__label">{{ vehicle.immatriculation ?? 'Sans plaque' }}</span>
+                  <span class="text-xs rule-row__meta">{{ vehicle.marque }} {{ vehicle.modele }} · {{ typeLabel(vehicle.type) }}</span>
+                </div>
+                <div class="rule-row__actions">
+                  <a [routerLink]="['/vehicles', vehicle.id]" class="icon-btn" title="Voir le détail">
+                    <i class="fas fa-eye"></i>
+                  </a>
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      </ds-card>
+    </div>
+
+    <div class="detail-side">
+      <ds-card class="section-card">
+        <h2 class="text-xl section-card__title">En bref</h2>
+        <div class="stat-tiles">
+          <div class="stat-tile">
+            <span class="text-2xl stat-tile__value">{{ c.vehiclesCount ?? '—' }}</span>
+            <span class="text-xs stat-tile__label">Véhicules</span>
+          </div>
+          <div class="stat-tile">
+            <span class="text-2xl stat-tile__value">{{ c.dossiersCount ?? '—' }}</span>
+            <span class="text-xs stat-tile__label">Dossiers</span>
+          </div>
+        </div>
+      </ds-card>
+    </div>
+  </div>
+} @else if (!loading()) {
+  <p>Client introuvable.</p>
 }

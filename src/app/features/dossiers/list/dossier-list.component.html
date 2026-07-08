@@ -1,37 +1,100 @@
 <div class="page-header">
-  <h1>{{ title() }}</h1>
-  <a routerLink="/dossiers/new" class="btn-primary">
+  <h1 class="text-3xl">{{ title() }}</h1>
+  <a routerLink="/dossiers/new" class="btn btn--primary">
     <i class="fas fa-plus"></i> Nouveau dossier
   </a>
 </div>
 
-<form class="toolbar" (ngSubmit)="onSearch(searchInput.value)">
-  <input #searchInput type="search" placeholder="Rechercher une référence…" [value]="search()" />
-  <button type="submit"><i class="fas fa-search"></i></button>
-</form>
+<ds-card class="list-card">
+  <form class="toolbar" (ngSubmit)="onSearch(searchInput.value)">
+    <i class="fas fa-search"></i>
+    <input #searchInput type="search" class="toolbar__search-input" placeholder="Rechercher une référence…" aria-label="Rechercher un dossier" [value]="search()" />
+  </form>
 
-@if (!loading() && rows().length === 0) {
-  <app-empty-state
-    icon="fas fa-folder-open"
-    title="Aucun dossier"
-    message="Créez votre premier dossier pour suivre une démarche administrative."
-  />
-} @else {
-  <app-data-table
-    [columns]="columns"
-    [rows]="rows()"
-    [meta]="meta()"
-    [loading]="loading()"
-    (pageChange)="onPageChange($event)"
-    (sortChange)="onSortChange($event)"
-  >
-    <ng-template #actions let-row>
-      <a [routerLink]="['/dossiers', row.id]" class="icon-btn" title="Voir le détail">
-        <i class="fas fa-eye"></i>
-      </a>
-      <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" (click)="deleteDossier(row)">
-        <i class="fas fa-trash"></i>
-      </button>
-    </ng-template>
-  </app-data-table>
-}
+  @if (!loading() && rows().length === 0) {
+    <app-empty-state
+      icon="fas fa-folder-open"
+      title="Aucun dossier"
+      message="Créez votre premier dossier pour suivre une démarche administrative."
+    />
+  } @else {
+    <!-- Desktop table -->
+    <div class="dossiers-table">
+      <table>
+        <thead>
+          <tr>
+            <th class="sortable" (click)="toggleSort('reference')">
+              Référence
+              @if (sort() === 'reference') {
+                <i class="fas" [class.fa-sort-up]="direction() === 'asc'" [class.fa-sort-down]="direction() === 'desc'"></i>
+              }
+            </th>
+            <th>Client</th>
+            <th>Véhicule</th>
+            <th>Statut</th>
+            <th>Étape</th>
+            <th class="sortable" (click)="toggleSort('dateCreation')">
+              Créé le
+              @if (sort() === 'dateCreation') {
+                <i class="fas" [class.fa-sort-up]="direction() === 'asc'" [class.fa-sort-down]="direction() === 'desc'"></i>
+              }
+            </th>
+            <th class="actions-col"></th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (loading()) {
+            <tr>
+              <td colspan="7" class="state-row">Chargement…</td>
+            </tr>
+          } @else {
+            @for (dossier of rows(); track dossier.id) {
+              <tr>
+                <td class="mono text-sm">{{ dossier.reference }}</td>
+                <td class="text-sm">{{ dossier.clientName }}</td>
+                <td class="text-sm">{{ dossier.vehicleLabel }}</td>
+                <td><ds-badge [variant]="statusVariant(dossier.statut)">{{ statusLabel(dossier.statut) }}</ds-badge></td>
+                <td class="text-sm">{{ dossier.etapeCourante }}</td>
+                <td class="text-sm">{{ dossier.dateCreation | date: 'd MMM y' }}</td>
+                <td class="actions-col">
+                  <a [routerLink]="['/dossiers', dossier.id]" class="icon-btn" title="Voir le détail">
+                    <i class="fas fa-eye"></i>
+                  </a>
+                  <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" (click)="deleteDossier(dossier)">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Mobile stacked cards -->
+    <ul class="dossiers-cards">
+      @for (dossier of rows(); track dossier.id) {
+        <li class="dossier-card">
+          <div class="dossier-card__top">
+            <span class="text-base mono dossier-card__ref">{{ dossier.reference }}</span>
+            <ds-badge [variant]="statusVariant(dossier.statut)">{{ statusLabel(dossier.statut) }}</ds-badge>
+          </div>
+          <p class="text-sm dossier-card__meta">{{ dossier.clientName }} · {{ dossier.vehicleLabel }}</p>
+          <div class="dossier-card__footer">
+            <span class="text-xs dossier-card__date">{{ dossier.dateCreation | date: 'd MMM y' }}</span>
+            <div class="dossier-card__actions">
+              <a [routerLink]="['/dossiers', dossier.id]" class="icon-btn" title="Voir le détail"><i class="fas fa-eye"></i></a>
+              <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" (click)="deleteDossier(dossier)">
+                <i class="fas fa-trash"></i>
+              </button>
+            </div>
+          </div>
+        </li>
+      }
+    </ul>
+
+    @if (meta(); as m) {
+      <ds-pagination [meta]="m" itemLabel="dossiers" (pageChange)="onPageChange($event)" />
+    }
+  }
+</ds-card>

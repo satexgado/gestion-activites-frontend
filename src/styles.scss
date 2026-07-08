@@ -6,6 +6,13 @@
 // custom components at https://material.angular.dev/guide/theming
 @use '@angular/material' as mat;
 
+// AutoSuivi redesign tokens (Fondations, step 1) — defines unused CSS custom
+// properties + utility classes only. Nothing existing reads them yet, so
+// this has zero visual effect until real screens are migrated to consume
+// them in a later step.
+@import 'styles/tokens';
+@import 'styles/primitives';
+
 html {
   height: 100%;
   @include mat.theme((

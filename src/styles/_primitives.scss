@@ -1,0 +1,568 @@
+// Base reusable primitives — AutoSuivi redesign (Fondations, step 1).
+//
+// Button, Input and Select stay plain CSS classes on native elements (not
+// Angular components) so they drop straight into existing reactive-forms
+// templates later (formControlName on a native <select>/<input>) without a
+// ControlValueAccessor wrapper. Badge and Card are worth real components —
+// see src/app/design-system/ui — because they carry real logic/slots.
+//
+// Not imported by any existing screen yet — additive only, see styles.scss.
+
+// ---- Type scale utilities ----
+.text-xs { font-size: var(--text-xs); line-height: var(--text-xs-lh); }
+.text-sm { font-size: var(--text-sm); line-height: var(--text-sm-lh); }
+.text-base { font-size: var(--text-base); line-height: var(--text-base-lh); }
+.text-lg { font-size: var(--text-lg); line-height: var(--text-lg-lh); }
+.text-xl { font-size: var(--text-xl); line-height: var(--text-xl-lh); }
+.text-2xl { font-size: var(--text-2xl); line-height: var(--text-2xl-lh); }
+.text-3xl { font-size: var(--text-3xl); line-height: var(--text-3xl-lh); }
+
+// Monospace for identifiers: plate numbers, dossier references (DA-2024-0182, AB-729-CD).
+.mono {
+  font-family: var(--font-mono);
+  font-feature-settings: 'tnum' 1;
+}
+
+// ---- Button ----
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: 38px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-md);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease;
+
+  &:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--focus-ring);
+  }
+}
+
+.btn--primary {
+  background: var(--color-accent);
+  color: #fff;
+
+  &:hover:not(:disabled) {
+    background: var(--color-accent-hover);
+  }
+}
+
+.btn--secondary {
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  border-color: var(--color-border-strong);
+
+  &:hover:not(:disabled) {
+    background: var(--color-sunken);
+  }
+}
+
+.btn--ghost {
+  background: transparent;
+  color: var(--color-text-primary);
+
+  &:hover:not(:disabled) {
+    background: var(--color-sunken);
+  }
+}
+
+.btn--danger {
+  background: var(--color-surface);
+  color: var(--color-danger);
+  border-color: var(--color-danger-tint);
+
+  &:hover:not(:disabled) {
+    background: var(--color-danger-tint);
+  }
+}
+
+// ---- Input & Select ----
+.input,
+.select {
+  display: block;
+  width: 100%;
+  height: 38px;
+  padding: 0 var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  color: var(--color-text-primary);
+  transition: border-color .15s ease, box-shadow .15s ease;
+
+  &::placeholder {
+    color: var(--color-text-tertiary);
+  }
+
+  &:focus {
+    outline: none;
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 3px var(--focus-ring);
+  }
+
+  &:disabled {
+    background: var(--color-sunken);
+    color: var(--color-text-tertiary);
+    cursor: not-allowed;
+  }
+}
+
+.select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%234A5C72' stroke-width='1.5' fill='none' fill-rule='evenodd'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: var(--space-8);
+}
+
+// ---- Icon button — row-level actions (view/edit/delete) across list screens ----
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-sunken);
+    color: var(--color-text-primary);
+  }
+
+  &--danger:hover {
+    background: var(--color-danger-tint);
+    color: var(--color-danger);
+  }
+
+  // Borderless buttons render browser default focus rings inconsistently —
+  // give keyboard focus the same visible treatment as .btn/.input.
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--focus-ring);
+  }
+}
+
+// ---- Rule list — simple icon + label + badge(s) + actions row, used by the
+// Administration screens (document types, process templates) and any future
+// "list of configuration rules" screen. ----
+.rule-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.rule-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.rule-row__icon {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-accent-tint);
+  color: var(--color-accent);
+}
+
+.rule-row__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rule-row__label {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.rule-row__code,
+.rule-row__meta {
+  color: var(--color-text-tertiary);
+}
+
+.rule-row__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-shrink: 0;
+}
+
+// ---- Detail page shell — back link, header, two-column layout, section
+// cards, key/value info list. Shared by every "/{resource}/:id" screen
+// (dossier, client, vehicle detail). ----
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-tertiary);
+  text-decoration: none;
+  margin-bottom: var(--space-4);
+
+  &:hover {
+    color: var(--color-text-primary);
+  }
+}
+
+.detail-layout {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.detail-main,
+.detail-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .detail-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+ds-card.section-card {
+  display: block;
+}
+
+.section-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-4);
+
+  .section-card__title {
+    margin-bottom: 0;
+  }
+}
+
+.section-card__title {
+  margin: 0 0 var(--space-4) 0;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+  letter-spacing: -0.01em;
+}
+
+.section-card__link {
+  color: var(--color-accent);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--color-accent-hover);
+  }
+}
+
+.info-list {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.info-list__row {
+  dt {
+    color: var(--color-text-tertiary);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 2px;
+  }
+
+  dd {
+    margin: 0;
+    color: var(--color-text-primary);
+    font-weight: var(--font-weight-medium);
+  }
+}
+
+// Horizontal variant — info bar spanning full card width (client portal
+// dossier view), instead of the default vertical stack (detail-page sidebar).
+.info-list--grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--space-4);
+}
+
+// ---- Stat tiles — small "N — label" pair, used in detail-page side panels. ----
+.stat-tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.stat-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--space-4);
+  background: var(--color-surface-2);
+  border-radius: var(--radius-md);
+}
+
+.stat-tile__value {
+  font-weight: var(--font-weight-extrabold);
+  color: var(--color-text-primary);
+}
+
+.stat-tile__label {
+  color: var(--color-text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-top: 2px;
+}
+
+// ---- Form — shared by every create/edit screen (client, vehicle, dossier,
+// document type, process template forms). ----
+.form {
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+
+  label {
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-secondary);
+  }
+}
+
+.field--checkbox label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+}
+
+.field-error {
+  color: var(--color-danger);
+  font-size: var(--text-xs);
+}
+
+.hint {
+  color: var(--color-text-tertiary);
+  font-size: var(--text-xs);
+  margin: 0;
+}
+
+.form-actions {
+  display: flex;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+// ---- Form subsections with repeatable rows (process-template steps/requirements) ----
+.subsection {
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-4);
+}
+
+.subsection-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-3);
+
+  h2 {
+    margin: 0;
+    font-size: var(--text-base);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-primary);
+  }
+}
+
+.repeatable-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.repeatable-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+
+  .input,
+  .select {
+    height: 34px;
+  }
+}
+
+.row-index {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-tertiary);
+  min-width: 20px;
+}
+
+.row-actions {
+  display: flex;
+  gap: var(--space-1);
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.inline-checkbox {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+// ---- Document list — dossier attachments, shared by the backoffice dossier
+// detail screen and the client portal dossier view. ----
+.document-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.document-row {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.document-row__icon {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-sunken);
+  color: var(--color-text-tertiary);
+  font-size: var(--text-xs);
+}
+
+.document-row__icon--done {
+  background: var(--color-success);
+  color: #fff;
+}
+
+.document-row__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.document-row__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.document-row__label {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.document-row__link {
+  color: var(--color-accent);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--color-accent-hover);
+  }
+}
+
+.document-row__comment {
+  color: var(--color-danger);
+  font-style: italic;
+}
+
+.document-row__action {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-top: var(--space-1);
+}
+
+// ---- History timeline — dossier event log, shared by the backoffice
+// dossier detail screen and the client portal dossier view. ----
+.history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.history-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--color-border);
+}
+
+.history-item__date {
+  color: var(--color-text-tertiary);
+}
+
+.history-item__label {
+  color: var(--color-text-primary);
+}
+
+.history-item__author {
+  color: var(--color-text-tertiary);
+  font-style: italic;
+}

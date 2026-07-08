@@ -9,10 +9,11 @@ import { NotificationService } from '../../../core/services/notification.service
 import { Client } from '../../../core/models/client/client.model';
 import { Vehicle } from '../../../core/models/vehicle/vehicle.model';
 import { ProcessTemplate } from '../../../core/models/process-template/process-template.model';
+import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 
 @Component({
   selector: 'app-dossier-form',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, DsCardComponent],
   templateUrl: './dossier-form.component.html',
   styleUrl: './dossier-form.component.scss',
 })

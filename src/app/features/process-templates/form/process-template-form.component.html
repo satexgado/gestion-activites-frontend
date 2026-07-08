@@ -1,127 +1,135 @@
+<a routerLink="/admin/process-templates" class="back-link text-sm">
+  <i class="fas fa-arrow-left"></i> Modèles de processus / {{ editingId() ? 'Modifier' : 'Nouveau' }}
+</a>
+
 <div class="page-header">
-  <h1>{{ editingId() ? 'Modifier' : 'Nouveau' }} modèle de processus</h1>
+  <h1 class="text-3xl">{{ editingId() ? 'Modifier' : 'Nouveau' }} modèle de processus</h1>
 </div>
 
-<form [formGroup]="form" (ngSubmit)="submit()" class="form">
-  <div class="field">
-    <label for="code">Code</label>
-    <input id="code" type="text" formControlName="code" />
-    @if (form.controls.code.invalid && form.controls.code.touched) {
-      <span class="field-error">Code requis (max 50 caractères).</span>
-    }
-  </div>
-
-  <div class="field">
-    <label for="label">Libellé</label>
-    <input id="label" type="text" formControlName="label" />
-    @if (form.controls.label.invalid && form.controls.label.touched) {
-      <span class="field-error">Libellé requis.</span>
-    }
-  </div>
-
-  <div class="field">
-    <label for="dossierType">Type de dossier</label>
-    <select id="dossierType" formControlName="dossierType">
-      <option value="" disabled>Choisir un type</option>
-      @for (type of dossierTypes; track type) {
-        <option [value]="type">{{ type }}</option>
+<ds-card class="form-card">
+  <form [formGroup]="form" (ngSubmit)="submit()" class="form">
+    <div class="field">
+      <label for="code">Code</label>
+      <input id="code" type="text" class="input" formControlName="code" />
+      @if (form.controls.code.invalid && form.controls.code.touched) {
+        <span class="field-error">Code requis (max 50 caractères).</span>
       }
-    </select>
-    @if (form.controls.dossierType.invalid && form.controls.dossierType.touched) {
-      <span class="field-error">Type de dossier requis.</span>
-    }
-  </div>
+    </div>
 
-  <div class="field field--checkbox">
-    <label>
-      <input type="checkbox" formControlName="actif" />
-      Actif
-    </label>
-  </div>
+    <div class="field">
+      <label for="label">Libellé</label>
+      <input id="label" type="text" class="input" formControlName="label" />
+      @if (form.controls.label.invalid && form.controls.label.touched) {
+        <span class="field-error">Libellé requis.</span>
+      }
+    </div>
 
-  <section class="subsection">
-    <div class="subsection-header">
-      <h2>Étapes</h2>
-      <button type="button" class="btn-secondary" (click)="addEtape()">
-        <i class="fas fa-plus"></i> Ajouter une étape
+    <div class="field">
+      <label for="dossierType">Type de dossier</label>
+      <select id="dossierType" class="select" formControlName="dossierType">
+        <option value="" disabled>Choisir un type</option>
+        @for (type of dossierTypes; track type) {
+          <option [value]="type">{{ type }}</option>
+        }
+      </select>
+      @if (form.controls.dossierType.invalid && form.controls.dossierType.touched) {
+        <span class="field-error">Type de dossier requis.</span>
+      }
+    </div>
+
+    <div class="field field--checkbox">
+      <label>
+        <input type="checkbox" formControlName="actif" />
+        Actif
+      </label>
+    </div>
+
+    <section class="subsection">
+      <div class="subsection-header">
+        <h2>Étapes</h2>
+        <button type="button" class="btn btn--secondary" (click)="addEtape()">
+          <i class="fas fa-plus"></i> Ajouter une étape
+        </button>
+      </div>
+
+      @if (etapesArray.length === 0) {
+        <p class="field-error">Au moins une étape est requise.</p>
+      }
+
+      <div formArrayName="etapes" class="repeatable-list">
+        @for (etapeGroup of etapesArray.controls; track $index; let i = $index) {
+          <div [formGroupName]="i" class="repeatable-row">
+            <span class="row-index">{{ i + 1 }}</span>
+            <input type="text" class="input" formControlName="code" placeholder="Code étape" [attr.aria-label]="'Code de l\'étape ' + (i + 1)" />
+            <input type="text" class="input" formControlName="label" placeholder="Libellé" [attr.aria-label]="'Libellé de l\'étape ' + (i + 1)" />
+            <input type="text" class="input" formControlName="description" placeholder="Description (optionnel)" [attr.aria-label]="'Description de l\'étape ' + (i + 1)" />
+            <input type="number" min="0" class="input" formControlName="delaiJours" placeholder="Délai (jours)" [attr.aria-label]="'Délai en jours de l\'étape ' + (i + 1)" />
+            <div class="row-actions">
+              <button type="button" class="icon-btn" title="Monter" [attr.aria-label]="'Monter l\'étape ' + (i + 1)" (click)="moveEtapeUp(i)" [disabled]="i === 0">
+                <i class="fas fa-arrow-up"></i>
+              </button>
+              <button
+                type="button"
+                class="icon-btn"
+                title="Descendre"
+                [attr.aria-label]="'Descendre l\'étape ' + (i + 1)"
+                (click)="moveEtapeDown(i)"
+                [disabled]="i === etapesArray.length - 1"
+              >
+                <i class="fas fa-arrow-down"></i>
+              </button>
+              <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" [attr.aria-label]="'Supprimer l\'étape ' + (i + 1)" (click)="removeEtape(i)">
+                <i class="fas fa-trash"></i>
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    </section>
+
+    <section class="subsection">
+      <div class="subsection-header">
+        <h2>Documents requis</h2>
+        <button type="button" class="btn btn--secondary" (click)="addDocumentRequirement()">
+          <i class="fas fa-plus"></i> Ajouter un document requis
+        </button>
+      </div>
+
+      <div formArrayName="documentsRequis" class="repeatable-list">
+        @for (reqGroup of documentsRequisArray.controls; track $index; let i = $index) {
+          <div [formGroupName]="i" class="repeatable-row">
+            <select class="select" formControlName="documentTypeId" [attr.aria-label]="'Type de document requis ' + (i + 1)">
+              <option [value]="null" disabled>Choisir un type de document</option>
+              @for (docType of documentTypes(); track docType.id) {
+                <option [value]="docType.id">{{ docType.label }}</option>
+              }
+            </select>
+            <input type="text" class="input" formControlName="etapeCode" placeholder="Code étape liée (optionnel)" [attr.aria-label]="'Code étape liée pour le document requis ' + (i + 1)" />
+            <label class="inline-checkbox">
+              <input type="checkbox" formControlName="obligatoire" />
+              Obligatoire
+            </label>
+            <div class="row-actions">
+              <button
+                type="button"
+                class="icon-btn icon-btn--danger"
+                title="Supprimer"
+                [attr.aria-label]="'Supprimer le document requis ' + (i + 1)"
+                (click)="removeDocumentRequirement(i)"
+              >
+                <i class="fas fa-trash"></i>
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    </section>
+
+    <div class="form-actions">
+      <a routerLink="/admin/process-templates" class="btn btn--secondary">Annuler</a>
+      <button type="submit" class="btn btn--primary" [disabled]="saving()">
+        {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
       </button>
     </div>
-
-    @if (etapesArray.length === 0) {
-      <p class="hint">Au moins une étape est requise.</p>
-    }
-
-    <div formArrayName="etapes" class="repeatable-list">
-      @for (etapeGroup of etapesArray.controls; track $index; let i = $index) {
-        <div [formGroupName]="i" class="repeatable-row">
-          <span class="row-index">{{ i + 1 }}</span>
-          <input type="text" formControlName="code" placeholder="Code étape" />
-          <input type="text" formControlName="label" placeholder="Libellé" />
-          <input type="text" formControlName="description" placeholder="Description (optionnel)" />
-          <input type="number" min="0" formControlName="delaiJours" placeholder="Délai (jours)" />
-          <div class="row-actions">
-            <button type="button" class="icon-btn" title="Monter" (click)="moveEtapeUp(i)" [disabled]="i === 0">
-              <i class="fas fa-arrow-up"></i>
-            </button>
-            <button
-              type="button"
-              class="icon-btn"
-              title="Descendre"
-              (click)="moveEtapeDown(i)"
-              [disabled]="i === etapesArray.length - 1"
-            >
-              <i class="fas fa-arrow-down"></i>
-            </button>
-            <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" (click)="removeEtape(i)">
-              <i class="fas fa-trash"></i>
-            </button>
-          </div>
-        </div>
-      }
-    </div>
-  </section>
-
-  <section class="subsection">
-    <div class="subsection-header">
-      <h2>Documents requis</h2>
-      <button type="button" class="btn-secondary" (click)="addDocumentRequirement()">
-        <i class="fas fa-plus"></i> Ajouter un document requis
-      </button>
-    </div>
-
-    <div formArrayName="documentsRequis" class="repeatable-list">
-      @for (reqGroup of documentsRequisArray.controls; track $index; let i = $index) {
-        <div [formGroupName]="i" class="repeatable-row">
-          <select formControlName="documentTypeId">
-            <option [value]="null" disabled>Choisir un type de document</option>
-            @for (docType of documentTypes(); track docType.id) {
-              <option [value]="docType.id">{{ docType.label }}</option>
-            }
-          </select>
-          <input type="text" formControlName="etapeCode" placeholder="Code étape liée (optionnel)" />
-          <label class="inline-checkbox">
-            <input type="checkbox" formControlName="obligatoire" />
-            Obligatoire
-          </label>
-          <div class="row-actions">
-            <button
-              type="button"
-              class="icon-btn icon-btn--danger"
-              title="Supprimer"
-              (click)="removeDocumentRequirement(i)"
-            >
-              <i class="fas fa-trash"></i>
-            </button>
-          </div>
-        </div>
-      }
-    </div>
-  </section>
-
-  <div class="form-actions">
-    <a routerLink="/admin/process-templates" class="btn-secondary">Annuler</a>
-    <button type="submit" class="btn-primary" [disabled]="saving()">
-      {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
-    </button>
-  </div>
-</form>
+  </form>
+</ds-card>

@@ -1,13 +1,13 @@
 <div class="page-header">
-  <h1>Types de documents</h1>
-  <a routerLink="new" class="btn-primary">
-    <i class="fas fa-plus"></i> Nouveau type de document
+  <h1 class="text-3xl">Types de documents</h1>
+  <a routerLink="new" class="btn btn--primary">
+    <i class="fas fa-plus"></i> Nouveau
   </a>
 </div>
 
 <form class="toolbar" (ngSubmit)="onSearch(searchInput.value)">
-  <input #searchInput type="search" placeholder="Rechercher un code ou un libellé…" [value]="search()" />
-  <button type="submit"><i class="fas fa-search"></i></button>
+  <i class="fas fa-search"></i>
+  <input #searchInput type="search" class="toolbar__input" placeholder="Rechercher un code ou un libellé…" aria-label="Rechercher un type de document" [value]="search()" />
 </form>
 
 @if (!loading() && rows().length === 0) {
@@ -17,21 +17,35 @@
     message="Créez votre premier type de document requis pour les dossiers."
   />
 } @else {
-  <app-data-table
-    [columns]="columns"
-    [rows]="rows()"
-    [meta]="meta()"
-    [loading]="loading()"
-    (pageChange)="onPageChange($event)"
-    (sortChange)="onSortChange($event)"
-  >
-    <ng-template #actions let-row>
-      <a [routerLink]="[row.id, 'edit']" class="icon-btn" title="Modifier">
-        <i class="fas fa-pen"></i>
-      </a>
-      <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" (click)="deleteDocumentType(row)">
-        <i class="fas fa-trash"></i>
-      </button>
-    </ng-template>
-  </app-data-table>
+  <ds-card class="list-card">
+    <ul class="rule-list">
+      @for (documentType of rows(); track documentType.id) {
+        <li class="rule-row">
+          <span class="rule-row__icon"><i class="far fa-file-alt"></i></span>
+          <div class="rule-row__body">
+            <span class="text-base rule-row__label">{{ documentType.label }}</span>
+            <span class="text-xs mono rule-row__code">{{ documentType.code }}</span>
+          </div>
+          <ds-badge [variant]="documentType.obligatoire ? 'warning' : 'neutral'">
+            {{ documentType.obligatoire ? 'Obligatoire' : 'Optionnel' }}
+          </ds-badge>
+          @if (!documentType.actif) {
+            <ds-badge variant="danger">Inactif</ds-badge>
+          }
+          <div class="rule-row__actions">
+            <a [routerLink]="[documentType.id, 'edit']" class="icon-btn" title="Modifier">
+              <i class="fas fa-pen"></i>
+            </a>
+            <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" (click)="deleteDocumentType(documentType)">
+              <i class="fas fa-trash"></i>
+            </button>
+          </div>
+        </li>
+      }
+    </ul>
+  </ds-card>
+
+  @if (meta(); as m) {
+    <ds-pagination [meta]="m" itemLabel="types de documents" (pageChange)="onPageChange($event)" />
+  }
 }

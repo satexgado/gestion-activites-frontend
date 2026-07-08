@@ -2,22 +2,30 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { StatusBadgeComponent, FileUploadComponent, FileUploadValue } from '../../../shared';
+import { FileUploadComponent, FileUploadValue } from '../../../shared';
 import { DossierService } from '../data/dossier.service';
 import { DossierWorkflowService } from '../data/dossier-workflow.service';
 import { ClientService } from '../../clients/data/client.service';
 import { VehicleService } from '../../vehicles/data/vehicle.service';
 import { DocumentTypeService } from '../../document-types/data/document-type.service';
+import { ProcessTemplateService } from '../../process-templates/data/process-template.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { Dossier, DossierDocument, DocumentStatus } from '../../../core/models/dossier/dossier.model';
 import { Client } from '../../../core/models/client/client.model';
 import { Vehicle } from '../../../core/models/vehicle/vehicle.model';
 import { DocumentType } from '../../../core/models/document-type/document-type.model';
+import { ProcessStep, ProcessTemplate } from '../../../core/models/process-template/process-template.model';
+import { DOSSIER_STATUS_LABELS, DOCUMENT_STATUS_LABELS } from '../../../core/config/route-data.types';
+import { dossierStatusVariant, documentStatusVariant } from '../../../core/utils/status-variant.util';
+import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
+import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
+
+export type StepState = 'done' | 'current' | 'upcoming' | 'cancelled';
 
 @Component({
   selector: 'app-dossier-detail',
-  imports: [RouterLink, StatusBadgeComponent, FileUploadComponent, ReactiveFormsModule, DatePipe],
+  imports: [RouterLink, ReactiveFormsModule, DatePipe, FileUploadComponent, DsCardComponent, DsBadgeComponent],
   templateUrl: './dossier-detail.component.html',
   styleUrl: './dossier-detail.component.scss',
 })
@@ -29,14 +37,18 @@ export class DossierDetailComponent implements OnInit {
   private readonly clientService = inject(ClientService);
   private readonly vehicleService = inject(VehicleService);
   private readonly documentTypeService = inject(DocumentTypeService);
+  private readonly processTemplateService = inject(ProcessTemplateService);
   private readonly authService = inject(AuthService);
   private readonly notifications = inject(NotificationService);
 
   protected readonly DocumentStatus = DocumentStatus;
+  protected readonly statusVariant = dossierStatusVariant;
+  protected readonly documentStatusVariant = documentStatusVariant;
 
   protected readonly dossier = signal<Dossier | null>(null);
   protected readonly client = signal<Client | null>(null);
   protected readonly vehicle = signal<Vehicle | null>(null);
+  protected readonly processTemplate = signal<ProcessTemplate | null>(null);
   protected readonly documentTypes = signal<Map<number, DocumentType>>(new Map());
   protected readonly loading = signal(true);
   protected readonly working = signal(false);
@@ -54,12 +66,57 @@ export class DossierDetailComponent implements OnInit {
     });
   }
 
+  protected statusLabel(status: string): string {
+    return DOSSIER_STATUS_LABELS[status as keyof typeof DOSSIER_STATUS_LABELS]?.label ?? status;
+  }
+
+  protected documentStatusLabel(status: string): string {
+    return DOCUMENT_STATUS_LABELS[status as keyof typeof DOCUMENT_STATUS_LABELS]?.label ?? status;
+  }
+
   protected documentTypeLabel(documentTypeId: number): string {
     return this.documentTypes().get(documentTypeId)?.label ?? `#${documentTypeId}`;
   }
 
   protected fileControlFor(documentId: number): FormControl<FileUploadValue | null> {
     return this.fileControls.get(documentId)!;
+  }
+
+  /** Step state for the process tracker — derived from etapeCourante's position in the template, not stored separately. */
+  protected stepState(step: ProcessStep, index: number): StepState {
+    const dossier = this.dossier();
+    const template = this.processTemplate();
+    if (!dossier || !template) {
+      return 'upcoming';
+    }
+    const currentIndex = template.etapes.findIndex((s) => s.code === dossier.etapeCourante);
+
+    if (dossier.statut === 'annule') {
+      return index <= currentIndex ? 'done' : 'cancelled';
+    }
+    if (dossier.statut === 'finalise') {
+      return 'done';
+    }
+    if (index < currentIndex) {
+      return 'done';
+    }
+    if (index === currentIndex) {
+      return 'current';
+    }
+    return 'upcoming';
+  }
+
+/** Reached-on event for a step: the creation event for the first step, otherwise the matching "etape" event, if the dossier has already reached it. */
+  protected stepEvent(step: ProcessStep, index: number): { createdAt: string; auteur: string } | null {
+    const dossier = this.dossier();
+    if (!dossier) {
+      return null;
+    }
+    if (index === 0) {
+      const creation = dossier.historique.find((e) => e.type === 'creation');
+      return creation ?? { createdAt: dossier.dateCreation, auteur: '' };
+    }
+    return [...dossier.historique].reverse().find((e) => e.type === 'etape' && e.libelle.includes(step.label)) ?? null;
   }
 
   protected advance(): void {
@@ -168,6 +225,7 @@ export class DossierDetailComponent implements OnInit {
       this.setupFileControls(dossier.documents);
       this.clientService.get(dossier.clientId).subscribe((c) => this.client.set(c));
       this.vehicleService.get(dossier.vehicleId).subscribe((v) => this.vehicle.set(v));
+      this.processTemplateService.get(dossier.processTemplateId).subscribe((pt) => this.processTemplate.set(pt));
     });
   }
 

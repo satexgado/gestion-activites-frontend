@@ -1,15 +1,18 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { DataTableComponent, EmptyStateComponent, SortChange, TableColumn } from '../../../shared';
+import { EmptyStateComponent } from '../../../shared';
 import { DocumentTypeService } from '../data/document-type.service';
 import { DocumentType } from '../../../core/models/document-type/document-type.model';
 import { DocumentTypeFilter } from '../../../core/models/document-type/document-type-filter.model';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
 import { NotificationService } from '../../../core/services/notification.service';
+import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
+import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
+import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/ds-pagination.component';
 
 @Component({
   selector: 'app-document-type-list',
-  imports: [RouterLink, DataTableComponent, EmptyStateComponent],
+  imports: [RouterLink, EmptyStateComponent, DsCardComponent, DsBadgeComponent, DsPaginationComponent],
   templateUrl: './document-type-list.component.html',
   styleUrl: './document-type-list.component.scss',
 })
@@ -24,15 +27,6 @@ export class DocumentTypeListComponent implements OnInit {
 
   private filter: DocumentTypeFilter = { page: 1, per_page: 10 };
 
-  protected readonly columns: TableColumn<DocumentType>[] = [
-    { key: 'code', label: 'Code', sortable: true },
-    { key: 'label', label: 'Libellé', sortable: true },
-    { key: 'obligatoire', label: 'Obligatoire', value: (row) => (row.obligatoire ? 'Oui' : 'Non') },
-    { key: 'extensionsAutorisees', label: 'Extensions', value: (row) => row.extensionsAutorisees.join(', ') },
-    { key: 'tailleMaxMo', label: 'Taille max (Mo)', sortable: true },
-    { key: 'actif', label: 'Statut', value: (row) => (row.actif ? 'Actif' : 'Inactif') },
-  ];
-
   ngOnInit(): void {
     this.load();
   }
@@ -45,11 +39,6 @@ export class DocumentTypeListComponent implements OnInit {
 
   protected onPageChange(page: number): void {
     this.filter = { ...this.filter, page };
-    this.load();
-  }
-
-  protected onSortChange(change: SortChange): void {
-    this.filter = { ...this.filter, sort: change.sort, direction: change.direction };
     this.load();
   }
 

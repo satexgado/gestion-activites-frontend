@@ -1,40 +1,133 @@
 <div class="page-header">
-  <h1>Clients</h1>
-  <a routerLink="new" class="btn-primary">
+  <h1 class="text-3xl">Clients</h1>
+  <a routerLink="new" class="btn btn--primary">
     <i class="fas fa-plus"></i> Nouveau client
   </a>
 </div>
 
-<form class="toolbar" (ngSubmit)="onSearch(searchInput.value)">
-  <input #searchInput type="search" placeholder="Rechercher un nom ou un email…" [value]="search()" />
-  <button type="submit"><i class="fas fa-search"></i></button>
-</form>
+<ds-card class="list-card">
+  <div class="toolbar">
+    <form class="toolbar__search" (ngSubmit)="onSearch(searchInput.value)">
+      <i class="fas fa-search"></i>
+      <input #searchInput type="search" class="toolbar__search-input" placeholder="Rechercher un nom ou un email…" aria-label="Rechercher un client" [value]="search()" />
+    </form>
+    <button type="button" class="btn btn--secondary" title="Filtres (à venir)">
+      <i class="fas fa-sliders"></i> Filtres
+    </button>
+  </div>
 
-@if (!loading() && rows().length === 0) {
-  <app-empty-state
-    icon="fas fa-users"
-    title="Aucun client"
-    message="Créez votre premier client pour commencer à suivre ses véhicules et dossiers."
-  />
-} @else {
-  <app-data-table
-    [columns]="columns"
-    [rows]="rows()"
-    [meta]="meta()"
-    [loading]="loading()"
-    (pageChange)="onPageChange($event)"
-    (sortChange)="onSortChange($event)"
-  >
-    <ng-template #actions let-row>
-      <a [routerLink]="[row.id]" class="icon-btn" title="Voir le détail">
-        <i class="fas fa-eye"></i>
-      </a>
-      <a [routerLink]="[row.id, 'edit']" class="icon-btn" title="Modifier">
-        <i class="fas fa-pen"></i>
-      </a>
-      <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" (click)="deleteClient(row)">
-        <i class="fas fa-trash"></i>
-      </button>
-    </ng-template>
-  </app-data-table>
-}
+  @if (!loading() && rows().length === 0) {
+    <app-empty-state
+      icon="fas fa-users"
+      title="Aucun client"
+      message="Créez votre premier client pour commencer à suivre ses véhicules et dossiers."
+    />
+  } @else {
+    <!-- Desktop table -->
+    <div class="clients-table">
+      <table>
+        <thead>
+          <tr>
+            <th class="sortable" (click)="toggleSort()">
+              Client
+              @if (sort() === 'nom') {
+                <i class="fas" [class.fa-sort-up]="direction() === 'asc'" [class.fa-sort-down]="direction() === 'desc'"></i>
+              }
+            </th>
+            <th>Téléphone</th>
+            <th class="text-center-col">Véhic.</th>
+            <th class="text-center-col">Dossiers</th>
+            <th>Statut</th>
+            <th class="actions-col"></th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (loading()) {
+            <tr>
+              <td colspan="6" class="state-row">Chargement…</td>
+            </tr>
+          } @else {
+            @for (client of rows(); track client.id) {
+              <tr>
+                <td>
+                  <div class="client-identity">
+                    <ds-avatar [name]="displayName(client)" />
+                    <div class="client-identity__meta">
+                      <span class="text-sm client-identity__name">{{ displayName(client) }}</span>
+                      <span class="text-xs client-identity__email">{{ client.email }}</span>
+                    </div>
+                  </div>
+                </td>
+                <td class="text-sm">{{ client.telephone ?? '—' }}</td>
+                <td class="text-sm text-center-col">{{ client.vehiclesCount ?? '—' }}</td>
+                <td class="text-sm text-center-col">{{ client.dossiersCount ?? '—' }}</td>
+                <td>
+                  @if (client.actif !== undefined) {
+                    <ds-badge [variant]="client.actif ? 'success' : 'neutral'">{{ client.actif ? 'Actif' : 'Inactif' }}</ds-badge>
+                  }
+                </td>
+                <td class="actions-col">
+                  <a [routerLink]="[client.id]" class="icon-btn" title="Voir le détail">
+                    <i class="fas fa-eye"></i>
+                  </a>
+                  <a [routerLink]="[client.id, 'edit']" class="icon-btn" title="Modifier">
+                    <i class="fas fa-pen"></i>
+                  </a>
+                  <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" (click)="deleteClient(client)">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Mobile stacked cards -->
+    <ul class="clients-cards">
+      @for (client of rows(); track client.id) {
+        <li class="client-card">
+          <div class="client-card__header">
+            <ds-avatar [name]="displayName(client)" size="lg" />
+            <div class="client-card__identity">
+              <span class="text-base client-card__name">{{ displayName(client) }}</span>
+              <span class="text-sm client-card__email">{{ client.email }}</span>
+            </div>
+            @if (client.actif !== undefined) {
+              <ds-badge [variant]="client.actif ? 'success' : 'neutral'">{{ client.actif ? 'Actif' : 'Inactif' }}</ds-badge>
+            }
+          </div>
+
+          <div class="client-card__tiles">
+            <div class="client-card__tile">
+              <span class="text-lg client-card__tile-value">{{ client.vehiclesCount ?? '—' }}</span>
+              <span class="text-xs client-card__tile-label">Véhicules</span>
+            </div>
+            <div class="client-card__tile">
+              <span class="text-lg client-card__tile-value">{{ client.dossiersCount ?? '—' }}</span>
+              <span class="text-xs client-card__tile-label">Dossiers</span>
+            </div>
+          </div>
+
+          <div class="client-card__footer">
+            @if (client.telephone) {
+              <span class="text-sm client-card__phone"><i class="fas fa-phone"></i> {{ client.telephone }}</span>
+            }
+            <div class="client-card__actions">
+              <a [routerLink]="[client.id]" class="icon-btn" title="Voir le détail"><i class="fas fa-eye"></i></a>
+              <a [routerLink]="[client.id, 'edit']" class="icon-btn" title="Modifier"><i class="fas fa-pen"></i></a>
+              <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" (click)="deleteClient(client)">
+                <i class="fas fa-trash"></i>
+              </button>
+            </div>
+          </div>
+        </li>
+      }
+    </ul>
+
+    @if (meta(); as m) {
+      <ds-pagination [meta]="m" itemLabel="clients" (pageChange)="onPageChange($event)" />
+    }
+  }
+</ds-card>

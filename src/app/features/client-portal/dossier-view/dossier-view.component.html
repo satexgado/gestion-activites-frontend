@@ -1,71 +1,79 @@
 @if (dossier(); as d) {
+  <a routerLink="/portal" class="back-link text-sm">
+    <i class="fas fa-arrow-left"></i> Mes dossiers / {{ d.reference }}
+  </a>
+
   <div class="page-header">
     <div class="title-block">
-      <h1>{{ d.reference }}</h1>
-      <app-status-badge [status]="d.statut" kind="dossier" />
+      <h1 class="mono text-2xl">{{ d.reference }}</h1>
+      <ds-badge [variant]="statusVariant(d.statut)">{{ statusLabel(d.statut) }}</ds-badge>
     </div>
   </div>
 
-  <dl class="info-grid">
-    <div class="info-item">
-      <dt>Étape courante</dt>
-      <dd>{{ d.etapeCourante || '-' }}</dd>
-    </div>
-    <div class="info-item">
-      <dt>Créé le</dt>
-      <dd>{{ d.dateCreation | date: 'short' }}</dd>
-    </div>
-    <div class="info-item">
-      <dt>Clôturé le</dt>
-      <dd>{{ d.dateCloture ? (d.dateCloture | date: 'short') : '-' }}</dd>
-    </div>
-  </dl>
+  <ds-card class="section-card">
+    <dl class="info-list info-list--grid">
+      <div class="info-list__row">
+        <dt class="text-xs">Étape courante</dt>
+        <dd class="text-sm">{{ d.etapeCourante || '-' }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Créé le</dt>
+        <dd class="text-sm">{{ d.dateCreation | date: 'short' }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Clôturé le</dt>
+        <dd class="text-sm">{{ d.dateCloture ? (d.dateCloture | date: 'short') : '-' }}</dd>
+      </div>
+    </dl>
+  </ds-card>
 
-  <section class="subsection">
-    <h2>Documents</h2>
-    <div class="document-list">
+  <ds-card class="section-card">
+    <h2 class="text-xl section-card__title">Documents</h2>
+    <ul class="document-list">
       @for (doc of d.documents; track doc.id) {
-        <div class="document-row">
-          <div class="document-info">
-            <span class="document-label">{{ documentTypeLabel(doc.documentTypeId) }}</span>
-            <app-status-badge [status]="doc.statut" kind="document" />
+        <li class="document-row">
+          <div class="document-row__body">
+            <div class="document-row__top">
+              <span class="text-base document-row__label">{{ doc.documentTypeLabel ?? ('#' + doc.documentTypeId) }}</span>
+              <ds-badge [variant]="documentStatusVariant(doc.statut)">{{ documentStatusLabel(doc.statut) }}</ds-badge>
+            </div>
             @if (doc.fichierUrl) {
-              <a [href]="doc.fichierUrl" target="_blank" rel="noopener" class="document-link">
-                <i class="fas fa-file"></i> Voir le fichier
+              <a [href]="doc.fichierUrl" target="_blank" rel="noopener" class="text-sm document-row__link">
+                <i class="far fa-file-pdf"></i> Voir le fichier
               </a>
             }
             @if (doc.commentaire) {
-              <span class="document-comment">{{ doc.commentaire }}</span>
+              <span class="text-sm document-row__comment">{{ doc.commentaire }}</span>
             }
           </div>
 
           @if (doc.statut === DocumentStatus.Manquant || doc.statut === DocumentStatus.Rejete) {
-            <div class="document-upload">
+            <div class="document-row__action">
               <app-file-upload [formControl]="fileControlFor(doc.id)" label="Choisir un fichier" />
               <button
                 type="button"
-                class="btn-secondary"
+                class="btn btn--secondary"
                 [disabled]="working() || !fileControlFor(doc.id).value"
                 (click)="uploadDocument(doc)"
               >
-                Téléverser
+                <i class="fas fa-plus"></i> Téléverser
               </button>
             </div>
           }
-        </div>
-      }
-    </div>
-  </section>
-
-  <section class="subsection">
-    <h2>Historique</h2>
-    <ul class="timeline">
-      @for (event of d.historique; track event.id) {
-        <li>
-          <span class="timeline-date">{{ event.createdAt | date: 'short' }}</span>
-          <span class="timeline-label">{{ event.libelle }}</span>
         </li>
       }
     </ul>
-  </section>
+  </ds-card>
+
+  <ds-card class="section-card">
+    <h2 class="text-xl section-card__title">Historique</h2>
+    <ul class="history-list">
+      @for (event of d.historique; track event.id) {
+        <li class="history-item">
+          <span class="text-xs history-item__date">{{ event.createdAt | date: 'short' }}</span>
+          <span class="text-sm history-item__label">{{ event.libelle }}</span>
+        </li>
+      }
+    </ul>
+  </ds-card>
 }

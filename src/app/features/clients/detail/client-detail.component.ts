@@ -1,15 +1,19 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { DataTableComponent, EmptyStateComponent, TableColumn } from '../../../shared';
+import { EmptyStateComponent } from '../../../shared';
 import { ClientService } from '../data/client.service';
 import { VehicleService } from '../../vehicles/data/vehicle.service';
 import { Client } from '../../../core/models/client/client.model';
 import { Vehicle } from '../../../core/models/vehicle/vehicle.model';
 import { NotificationService } from '../../../core/services/notification.service';
+import { vehicleTypeIcon, vehicleTypeLabel } from '../../../core/utils/vehicle-type.util';
+import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
+import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
+import { DsAvatarComponent } from '../../../design-system/ui/ds-avatar/ds-avatar.component';
 
 @Component({
   selector: 'app-client-detail',
-  imports: [RouterLink, DataTableComponent, EmptyStateComponent],
+  imports: [RouterLink, EmptyStateComponent, DsCardComponent, DsBadgeComponent, DsAvatarComponent],
   templateUrl: './client-detail.component.html',
   styleUrl: './client-detail.component.scss',
 })
@@ -25,12 +29,8 @@ export class ClientDetailComponent implements OnInit {
   protected readonly loading = signal(true);
   protected readonly vehiclesLoading = signal(true);
 
-  protected readonly vehicleColumns: TableColumn<Vehicle>[] = [
-    { key: 'immatriculation', label: 'Immatriculation', value: (row) => row.immatriculation ?? '-' },
-    { key: 'marque', label: 'Marque' },
-    { key: 'modele', label: 'Modèle' },
-    { key: 'type', label: 'Type' },
-  ];
+  protected readonly typeIcon = vehicleTypeIcon;
+  protected readonly typeLabel = vehicleTypeLabel;
 
   ngOnInit(): void {
     this.route.paramMap.subscribe((params) => {
@@ -40,12 +40,16 @@ export class ClientDetailComponent implements OnInit {
     });
   }
 
+  protected displayName(client: Client): string {
+    return client.raisonSociale ?? `${client.nom} ${client.prenom ?? ''}`.trim();
+  }
+
   protected deleteClient(): void {
     const client = this.client();
     if (!client) {
       return;
     }
-    if (!window.confirm(`Supprimer le client "${client.nom}" ?`)) {
+    if (!window.confirm(`Supprimer le client "${this.displayName(client)}" ?`)) {
       return;
     }
     this.clientService.delete(client.id).subscribe(() => {

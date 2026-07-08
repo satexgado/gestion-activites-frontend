@@ -1,42 +1,94 @@
 @if (vehicle(); as v) {
+  <a routerLink="/vehicles" class="back-link text-sm">
+    <i class="fas fa-arrow-left"></i> Véhicules / Détail
+  </a>
+
   <div class="page-header">
-    <h1>{{ v.marque }} {{ v.modele }}</h1>
+    <div class="title-block">
+      <span class="title-block__icon"><i [class]="typeIcon(v.type)"></i></span>
+      <div class="title-block__meta">
+        <h1 class="mono text-2xl">{{ v.immatriculation ?? 'Sans plaque' }}</h1>
+        <p class="text-sm title-block__sub">{{ v.marque }} {{ v.modele }} · {{ typeLabel(v.type) }}</p>
+      </div>
+    </div>
     <div class="header-actions">
-      <a [routerLink]="['/vehicles', v.id, 'edit']" class="btn-secondary">
+      <a [routerLink]="['/vehicles', v.id, 'edit']" class="btn btn--secondary">
         <i class="fas fa-pen"></i> Modifier
       </a>
-      <button type="button" class="btn-danger" (click)="deleteVehicle()">
+      <button type="button" class="btn btn--danger" (click)="deleteVehicle()">
         <i class="fas fa-trash"></i> Supprimer
       </button>
     </div>
   </div>
 
-  <dl class="info-grid">
-    <div class="info-item">
-      <dt>Client</dt>
-      <dd>
-        @if (client(); as c) {
-          <a [routerLink]="['/clients', c.id]">{{ c.nom }} {{ c.prenom }}</a>
+  <div class="detail-layout">
+    <div class="detail-main">
+      <ds-card class="section-card">
+        <h2 class="text-xl section-card__title">Informations</h2>
+        <dl class="info-list">
+          <div class="info-list__row">
+            <dt class="text-xs">Propriétaire</dt>
+            <dd class="text-sm">
+              @if (client(); as c) {
+                <a [routerLink]="['/clients', c.id]">{{ c.nom }} {{ c.prenom }}</a>
+              } @else {
+                —
+              }
+            </dd>
+          </div>
+          <div class="info-list__row">
+            <dt class="text-xs">Type</dt>
+            <dd class="text-sm">{{ typeLabel(v.type) }}</dd>
+          </div>
+          <div class="info-list__row">
+            <dt class="text-xs">Numéro VIN</dt>
+            <dd class="text-sm mono">{{ v.vin || '—' }}</dd>
+          </div>
+          <div class="info-list__row">
+            <dt class="text-xs">Mise en circulation</dt>
+            <dd class="text-sm">{{ v.dateMiseEnCirculation ? (v.dateMiseEnCirculation | date: 'd MMMM y') : '—' }}</dd>
+          </div>
+        </dl>
+      </ds-card>
+
+      <ds-card class="section-card">
+        <h2 class="text-xl section-card__title">Dossiers</h2>
+        @if (!dossiersLoading() && dossiers().length === 0) {
+          <app-empty-state icon="fas fa-folder-open" title="Aucun dossier" message="Ce véhicule n'a pas encore de dossier." />
         } @else {
-          -
+          <ul class="rule-list">
+            @for (dossier of dossiers(); track dossier.id) {
+              <li class="rule-row">
+                <span class="rule-row__icon"><i class="fas fa-folder-open"></i></span>
+                <div class="rule-row__body">
+                  <span class="text-base mono rule-row__label">{{ dossier.reference }}</span>
+                  <span class="text-xs rule-row__meta">{{ dossier.processTemplate?.label ?? 'Dossier' }}</span>
+                </div>
+                <ds-badge [variant]="statusVariant(dossier.statut)">{{ statusLabel(dossier.statut) }}</ds-badge>
+                <div class="rule-row__actions">
+                  <a [routerLink]="['/dossiers', dossier.id]" class="icon-btn" title="Voir le détail">
+                    <i class="fas fa-eye"></i>
+                  </a>
+                </div>
+              </li>
+            }
+          </ul>
         }
-      </dd>
+      </ds-card>
     </div>
-    <div class="info-item">
-      <dt>Type</dt>
-      <dd>{{ v.type }}</dd>
+
+    <div class="detail-side">
+      <ds-card class="section-card">
+        <h2 class="text-xl section-card__title">En bref</h2>
+        <div class="stat-tiles">
+          <div class="stat-tile">
+            <span class="text-2xl stat-tile__value">{{ v.dossiersCount ?? '—' }}</span>
+            <span class="text-xs stat-tile__label">Dossiers</span>
+          </div>
+        </div>
+      </ds-card>
     </div>
-    <div class="info-item">
-      <dt>Immatriculation</dt>
-      <dd>{{ v.immatriculation || '-' }}</dd>
-    </div>
-    <div class="info-item">
-      <dt>Numéro VIN</dt>
-      <dd>{{ v.vin || '-' }}</dd>
-    </div>
-    <div class="info-item">
-      <dt>Mise en circulation</dt>
-      <dd>{{ v.dateMiseEnCirculation || '-' }}</dd>
-    </div>
-  </dl>
+  </div>
+} @else if (!loading()) {
+  <p>Véhicule introuvable.</p>
 }

@@ -6,10 +6,11 @@ import { ClientService } from '../../clients/data/client.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { Vehicle, VehicleType } from '../../../core/models/vehicle/vehicle.model';
 import { Client } from '../../../core/models/client/client.model';
+import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 
 @Component({
   selector: 'app-vehicle-form',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, DsCardComponent],
   templateUrl: './vehicle-form.component.html',
   styleUrl: './vehicle-form.component.scss',
 })

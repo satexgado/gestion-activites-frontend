@@ -1,45 +1,50 @@
-<div class="app-layout">
-  <aside class="sidebar" [class.open]="isMobile && isSidebarOpen">
-    <div class="sidebar-header">
-      <h2><i class="fas fa-car-side"></i> AutoSuivi</h2>
-      <p>Gestion & suivi de dossiers</p>
+<div class="shell" [attr.data-theme]="themeService.theme()">
+  <aside class="sidebar" [class.sidebar--collapsed]="collapsed() && !isMobile()" [class.sidebar--open]="isMobile() && mobileOpen()">
+    <div class="sidebar__header">
+      <span class="sidebar__logo"><i class="fas fa-car-side"></i></span>
+      @if (!collapsed() || isMobile()) {
+        <div class="sidebar__brand">
+          <span class="sidebar__brand-title">AutoSuivi</span>
+          <span class="sidebar__brand-sub">Gestion &amp; suivi de dossiers</span>
+        </div>
+      }
     </div>
 
-    @if (authService.currentUser; as user) {
-      <div class="user-info">
-        <div class="user-avatar">
-          <span>{{ user.name.charAt(0) }}</span>
-        </div>
-        <div class="user-details">
-          <div class="user-name">{{ user.name }}</div>
-          <div class="user-role">{{ user.role }}</div>
-          <div class="user-email">{{ user.email }}</div>
-        </div>
-      </div>
-    }
-
-    <nav class="sidebar-nav">
+    <nav class="sidebar__nav">
       <ul>
         @for (item of navItems(); track item.route) {
-          <li routerLinkActive="active" [routerLinkActiveOptions]="{ exact: item.route === '/dashboard' }">
+          <li>
             @if (item.children?.length) {
-              <div class="nav-group">
-                <span class="nav-group__label">
-                  <i [class]="item.icon"></i> {{ item.label }}
-                </span>
-                <ul>
+              <span class="sidebar__group-label" [title]="item.label">
+                <i class="sidebar__icon" [class]="item.icon"></i>
+                @if (!collapsed() || isMobile()) {
+                  <span>{{ item.label }}</span>
+                }
+              </span>
+              @if (!collapsed() || isMobile()) {
+                <ul class="sidebar__sublist">
                   @for (child of visibleChildren(item); track child.route) {
-                    <li routerLinkActive="active">
-                      <a [routerLink]="child.route" (click)="closeSidebar()">
-                        <i [class]="child.icon"></i> {{ child.label }}
+                    <li>
+                      <a [routerLink]="child.route" routerLinkActive="active" (click)="closeMobileMenu()" [title]="child.label">
+                        <i class="sidebar__icon" [class]="child.icon"></i>
+                        <span>{{ child.label }}</span>
                       </a>
                     </li>
                   }
                 </ul>
-              </div>
+              }
             } @else {
-              <a [routerLink]="item.route" (click)="closeSidebar()">
-                <i [class]="item.icon"></i> {{ item.label }}
+              <a
+                [routerLink]="item.route"
+                routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: item.route === '/dashboard' || item.route === '/dossiers' }"
+                (click)="closeMobileMenu()"
+                [title]="item.label"
+              >
+                <i class="sidebar__icon" [class]="item.icon"></i>
+                @if (!collapsed() || isMobile()) {
+                  <span>{{ item.label }}</span>
+                }
               </a>
             }
           </li>
@@ -47,29 +52,77 @@
       </ul>
     </nav>
 
-    <div class="sidebar-footer">
-      <button type="button" class="logout-btn" (click)="logout()">
-        <i class="fas fa-sign-out-alt"></i> Se déconnecter
+    <div class="sidebar__footer">
+      @if (currentUser; as user) {
+        <div class="sidebar__user" [title]="user.name">
+          <span class="sidebar__avatar">{{ user.name.charAt(0) }}</span>
+          @if (!collapsed() || isMobile()) {
+            <div class="sidebar__user-meta">
+              <span class="sidebar__user-name">{{ user.name }}</span>
+              <span class="sidebar__user-role">{{ user.role }}</span>
+            </div>
+          }
+        </div>
+      }
+      <button type="button" class="sidebar__logout" (click)="logout()" title="Se déconnecter">
+        <i class="fas fa-sign-out-alt"></i>
+        @if (!collapsed() || isMobile()) {
+          <span>Se déconnecter</span>
+        }
       </button>
     </div>
   </aside>
 
-  <div
-    class="sidebar-overlay"
-    [class.active]="isMobile && isSidebarOpen"
-    (click)="closeSidebar()"
-  ></div>
+  <div class="sidebar__overlay" [class.sidebar__overlay--active]="isMobile() && mobileOpen()" (click)="closeMobileMenu()"></div>
 
-  <main class="main-content">
-    @if (isMobile) {
-      <div class="top-bar">
-        <button type="button" class="menu-toggle" (click)="toggleSidebar()">
-          <i class="fas fa-bars"></i>
-        </button>
-        <div class="mobile-logo"><i class="fas fa-car-side"></i> AutoSuivi Pro</div>
+  <div class="shell__main">
+    <header class="topbar">
+      <button type="button" class="topbar__icon-btn topbar__menu-toggle" (click)="isMobile() ? toggleMobileMenu() : toggleCollapsed()" title="Replier / déplier">
+        <i class="fas fa-bars"></i>
+      </button>
+
+      <nav class="topbar__breadcrumb text-sm" aria-label="Fil d'Ariane">
+        <span>Accueil</span>
+        <i class="fas fa-chevron-right"></i>
+        <span class="topbar__breadcrumb-current">{{ breadcrumb() }}</span>
+      </nav>
+
+      <div class="topbar__search">
+        <i class="fas fa-search"></i>
+        <input type="text" placeholder="Rechercher un dossier, un client…" />
       </div>
-    }
 
-    <router-outlet />
-  </main>
+      <div class="topbar__actions">
+        <button type="button" class="topbar__icon-btn" (click)="themeService.toggle()" [title]="themeService.theme() === 'light' ? 'Mode sombre' : 'Mode clair'">
+          <i class="fas" [class.fa-moon]="themeService.theme() === 'light'" [class.fa-sun]="themeService.theme() === 'dark'"></i>
+        </button>
+        <button type="button" class="topbar__icon-btn" title="Notifications">
+          <i class="far fa-bell"></i>
+        </button>
+
+        @if (currentUser; as user) {
+          <div class="topbar__user">
+            <button type="button" class="topbar__user-btn" (click)="toggleUserMenu()">
+              <span class="topbar__avatar">{{ user.name.charAt(0) }}</span>
+            </button>
+            @if (userMenuOpen()) {
+              <div class="topbar__user-menu">
+                <div class="topbar__user-menu-header">
+                  <span class="text-sm topbar__user-menu-name">{{ user.name }}</span>
+                  <span class="text-xs topbar__user-menu-email">{{ user.email }}</span>
+                </div>
+                <button type="button" class="topbar__user-menu-item" (click)="logout()">
+                  <i class="fas fa-sign-out-alt"></i> Se déconnecter
+                </button>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </header>
+
+    <main class="shell__content">
+      <router-outlet />
+    </main>
+  </div>
 </div>

@@ -15,4 +15,6 @@ export interface Vehicle {
   type: VehicleType;
   createdAt: string;
   updatedAt: string;
+  /** Present only on list responses (see VehicleController@index). */
+  dossiersCount?: number;
 }

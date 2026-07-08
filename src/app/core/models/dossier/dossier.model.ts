@@ -20,6 +20,8 @@ export interface DossierDocument {
   id: number;
   dossierId: number;
   documentTypeId: number;
+  /** Present only when documents.documentType is eager-loaded server-side (portal endpoints). */
+  documentTypeLabel?: string;
   fichierUrl?: string;
   statut: DocumentStatus;
   commentaire?: string;
@@ -32,6 +34,19 @@ export interface DossierEvent {
   libelle: string;
   auteur: string;
   createdAt: string;
+}
+
+export interface DossierVehicleSummary {
+  id: number;
+  marque: string;
+  modele: string;
+  immatriculation?: string;
+}
+
+export interface DossierProcessTemplateSummary {
+  id: number;
+  label: string;
+  etapes: { code: string; label: string; ordre: number; delai_jours?: number }[];
 }
 
 export interface Dossier {
@@ -47,11 +62,15 @@ export interface Dossier {
   dateCloture?: string;
   documents: DossierDocument[];
   historique: DossierEvent[];
+  /** Present only when eager-loaded server-side (portal endpoints — the `client` role can't resolve these itself). */
+  vehicle?: DossierVehicleSummary;
+  processTemplate?: DossierProcessTemplateSummary;
 }
 
 export interface DossierFilter extends BaseFilter {
   status?: DossierStatus | 'active' | 'completed';
-  clientId?: number;
-  vehicleId?: number;
-  assigneeId?: number;
+  /** snake_case to match query-param convention (see VehicleFilter.client_id) — DossierController reads $request->query('client_id') etc. */
+  client_id?: number;
+  vehicle_id?: number;
+  assignee_id?: number;
 }

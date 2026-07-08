@@ -4,10 +4,11 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ClientService } from '../data/client.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { Client, ClientType } from '../../../core/models/client/client.model';
+import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 
 @Component({
   selector: 'app-client-form',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, DsCardComponent],
   templateUrl: './client-form.component.html',
   styleUrl: './client-form.component.scss',
 })
@@ -21,6 +22,8 @@ export class ClientFormComponent implements OnInit {
   protected readonly saving = signal(false);
   protected readonly editingId = signal<number | null>(null);
   protected readonly clientTypes = Object.values(ClientType);
+  protected readonly ClientType = ClientType;
+  protected readonly isProfessionnel = signal(false);
 
   protected readonly form = this.fb.group({
     type: this.fb.control<ClientType | ''>('', Validators.required),
@@ -34,6 +37,10 @@ export class ClientFormComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.form.controls.type.valueChanges.subscribe((type) => {
+      this.isProfessionnel.set(type === ClientType.Professionnel);
+    });
+
     this.route.paramMap.subscribe((params) => {
       const idParam = params.get('id');
 
@@ -47,6 +54,10 @@ export class ClientFormComponent implements OnInit {
       this.editingId.set(id);
       this.clientService.get(id).subscribe((client) => this.patchForm(client));
     });
+  }
+
+  protected invalidFieldsCount(): number {
+    return Object.values(this.form.controls).filter((control) => control.invalid).length;
   }
 
   protected submit(): void {

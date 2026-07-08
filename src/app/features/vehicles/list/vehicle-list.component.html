@@ -1,13 +1,13 @@
 <div class="page-header">
-  <h1>Véhicules</h1>
-  <a routerLink="new" class="btn-primary">
+  <h1 class="text-3xl">Véhicules</h1>
+  <a routerLink="new" class="btn btn--primary">
     <i class="fas fa-plus"></i> Nouveau véhicule
   </a>
 </div>
 
 <form class="toolbar" (ngSubmit)="onSearch(searchInput.value)">
-  <input #searchInput type="search" placeholder="Rechercher une plaque, une marque…" [value]="search()" />
-  <button type="submit"><i class="fas fa-search"></i></button>
+  <i class="fas fa-search"></i>
+  <input #searchInput type="search" class="toolbar__input" placeholder="Plaque, marque…" aria-label="Rechercher un véhicule" [value]="search()" />
 </form>
 
 @if (!loading() && rows().length === 0) {
@@ -17,24 +17,41 @@
     message="Créez votre premier véhicule pour commencer à suivre ses dossiers."
   />
 } @else {
-  <app-data-table
-    [columns]="columns"
-    [rows]="rows()"
-    [meta]="meta()"
-    [loading]="loading()"
-    (pageChange)="onPageChange($event)"
-    (sortChange)="onSortChange($event)"
-  >
-    <ng-template #actions let-row>
-      <a [routerLink]="[row.id]" class="icon-btn" title="Voir le détail">
-        <i class="fas fa-eye"></i>
-      </a>
-      <a [routerLink]="[row.id, 'edit']" class="icon-btn" title="Modifier">
-        <i class="fas fa-pen"></i>
-      </a>
-      <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" (click)="deleteVehicle(row)">
-        <i class="fas fa-trash"></i>
-      </button>
-    </ng-template>
-  </app-data-table>
+  <div class="vehicle-grid">
+    @for (vehicle of rows(); track vehicle.id) {
+      <ds-card class="vehicle-card">
+        <div class="vehicle-card__top">
+          <span class="vehicle-card__type-icon"><i [class]="typeIcon(vehicle.type)"></i></span>
+          <span class="text-xs vehicle-card__type-label">{{ typeLabel(vehicle.type) }}</span>
+          <div class="vehicle-card__actions">
+            <a [routerLink]="[vehicle.id]" class="icon-btn" title="Voir le détail"><i class="fas fa-eye"></i></a>
+            <a [routerLink]="[vehicle.id, 'edit']" class="icon-btn" title="Modifier"><i class="fas fa-pen"></i></a>
+            <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" (click)="deleteVehicle(vehicle)">
+              <i class="fas fa-trash"></i>
+            </button>
+          </div>
+        </div>
+
+        <p class="mono text-2xl vehicle-card__plate">{{ vehicle.immatriculation ?? 'Sans plaque' }}</p>
+        <p class="text-base vehicle-card__model">{{ vehicle.marque }} {{ vehicle.modele }}</p>
+        @if (year(vehicle.dateMiseEnCirculation); as y) {
+          <p class="text-sm vehicle-card__year">{{ y }}</p>
+        }
+
+        <div class="vehicle-card__footer">
+          <a [routerLink]="['/clients', vehicle.clientId]" class="vehicle-card__owner">
+            <ds-avatar [name]="vehicle.ownerName" size="sm" />
+            <span class="text-sm">{{ vehicle.ownerName }}</span>
+          </a>
+          <span class="text-xs vehicle-card__dossiers">
+            {{ vehicle.dossiersCount ?? 0 }} dossier{{ (vehicle.dossiersCount ?? 0) > 1 ? 's' : '' }}
+          </span>
+        </div>
+      </ds-card>
+    }
+  </div>
+
+  @if (meta(); as m) {
+    <ds-pagination [meta]="m" itemLabel="véhicules" (pageChange)="onPageChange($event)" />
+  }
 }

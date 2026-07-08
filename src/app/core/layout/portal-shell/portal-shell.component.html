@@ -1,28 +1,66 @@
-<div class="portal-layout">
-  <header class="portal-header">
-    <div class="portal-brand">
-      <i class="fas fa-car-side"></i> AutoSuivi — Espace client
+<div class="shell" [attr.data-theme]="themeService.theme()">
+  <aside class="sidebar" [class.sidebar--open]="isMobile() && mobileOpen()">
+    <div class="sidebar__header">
+      <span class="sidebar__logo"><i class="fas fa-car-side"></i></span>
+      <div class="sidebar__brand">
+        <span class="sidebar__brand-title">AutoSuivi</span>
+        <span class="sidebar__brand-sub">Espace client</span>
+      </div>
     </div>
 
-    @if (currentUser; as user) {
-      <div class="portal-user">
-        <span class="portal-user__name">{{ user.name }}</span>
-        <button type="button" class="logout-btn" (click)="logout()">
-          <i class="fas fa-sign-out-alt"></i> Se déconnecter
+    <nav class="sidebar__nav">
+      <ul>
+        @for (item of navItems; track item.route) {
+          <li>
+            <a
+              [routerLink]="item.route"
+              routerLinkActive="active"
+              [routerLinkActiveOptions]="{ exact: item.route === '/portal' }"
+              (click)="closeMobileMenu()"
+            >
+              <i class="sidebar__icon" [class]="item.icon"></i>
+              <span>{{ item.label }}</span>
+            </a>
+          </li>
+        }
+      </ul>
+    </nav>
+
+    <div class="sidebar__footer">
+      @if (currentUser; as user) {
+        <div class="sidebar__user">
+          <span class="sidebar__avatar">{{ user.name.charAt(0) }}</span>
+          <div class="sidebar__user-meta">
+            <span class="sidebar__user-name">{{ user.name }}</span>
+            <span class="sidebar__user-role">Client</span>
+          </div>
+        </div>
+      }
+      <button type="button" class="sidebar__theme-toggle" (click)="themeService.toggle()">
+        <i class="fas" [class.fa-moon]="themeService.theme() === 'light'" [class.fa-sun]="themeService.theme() === 'dark'"></i>
+        {{ themeService.theme() === 'light' ? 'Mode sombre' : 'Mode clair' }}
+      </button>
+      <button type="button" class="sidebar__logout" (click)="logout()">
+        <i class="fas fa-sign-out-alt"></i>
+        <span>Se déconnecter</span>
+      </button>
+    </div>
+  </aside>
+
+  <div class="sidebar__overlay" [class.sidebar__overlay--active]="isMobile() && mobileOpen()" (click)="closeMobileMenu()"></div>
+
+  <div class="shell__main">
+    @if (isMobile()) {
+      <header class="mobile-topbar">
+        <button type="button" class="mobile-topbar__toggle" (click)="toggleMobileMenu()">
+          <i class="fas fa-bars"></i>
         </button>
-      </div>
+        <span class="mobile-topbar__brand"><i class="fas fa-car-side"></i> AutoSuivi</span>
+      </header>
     }
-  </header>
 
-  <nav class="portal-nav">
-    @for (item of navItems(); track item.route) {
-      <a [routerLink]="item.route" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: item.route === '/portal' }">
-        <i [class]="item.icon"></i> {{ item.label }}
-      </a>
-    }
-  </nav>
-
-  <main class="portal-content">
-    <router-outlet />
-  </main>
+    <main class="shell__content">
+      <router-outlet />
+    </main>
+  </div>
 </div>

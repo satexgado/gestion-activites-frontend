@@ -11,10 +11,11 @@ import {
   TemplateDocumentRequirement,
 } from '../../../core/models/process-template/process-template.model';
 import { DocumentType } from '../../../core/models/document-type/document-type.model';
+import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 
 @Component({
   selector: 'app-process-template-form',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, DsCardComponent],
   templateUrl: './process-template-form.component.html',
   styleUrl: './process-template-form.component.scss',
 })

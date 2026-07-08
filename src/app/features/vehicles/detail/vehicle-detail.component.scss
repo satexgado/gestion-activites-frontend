@@ -1,72 +1,55 @@
+// .back-link, .detail-layout/.detail-main/.detail-side, .section-card(*),
+// .info-list(*), .rule-list/.rule-row(*), .stat-tiles/.stat-tile(*), .icon-btn
+// all live in styles/_primitives.scss — shared with dossier-detail and
+// client-detail.
+
 .page-header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  margin-bottom: 1.25rem;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
 
-  h1 {
-    margin: 0;
-    font-size: 1.4rem;
-    color: #1f2937;
-  }
+.title-block {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.title-block__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-md);
+  background: var(--color-accent-tint);
+  color: var(--color-accent);
+  font-size: var(--text-xl);
+  flex-shrink: 0;
+}
+
+.title-block__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.title-block h1 {
+  margin: 0;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+}
+
+.title-block__sub {
+  margin: 0;
+  color: var(--color-text-tertiary);
 }
 
 .header-actions {
   display: flex;
-  gap: 0.5rem;
-}
-
-.info-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 1rem;
-  margin: 0;
-  padding: 1rem;
-  background: #f9fafb;
-  border-radius: 6px;
-}
-
-.info-item {
-  dt {
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-    color: #6b7280;
-    margin-bottom: 0.15rem;
-  }
-
-  dd {
-    margin: 0;
-    color: #1f2937;
-    font-weight: 500;
-
-    a {
-      color: #0f3d5c;
-    }
-  }
-}
-
-.btn-secondary {
-  background: #fff;
-  color: #374151;
-  border: 1px solid #d1d5db;
-  border-radius: 4px;
-  padding: 0.5rem 1rem;
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  cursor: pointer;
-}
-
-.btn-danger {
-  background: #fff;
-  color: #b91c1c;
-  border: 1px solid #fca5a5;
-  border-radius: 4px;
-  padding: 0.5rem 1rem;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  cursor: pointer;
+  gap: var(--space-2);
+  flex-wrap: wrap;
 }

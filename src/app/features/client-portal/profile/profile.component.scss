@@ -1,35 +1,25 @@
+// .section-card(*), .info-list(*) live in styles/_primitives.scss.
+
 .page-header {
-  margin-bottom: 1.25rem;
-
-  h1 {
-    margin: 0;
-    font-size: 1.4rem;
-    color: #1f2937;
-  }
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-6);
 }
 
-.info-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 1rem;
+.page-header__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.page-header h1 {
   margin: 0;
-  padding: 1rem;
-  background: #f9fafb;
-  border-radius: 6px;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
 }
 
-.info-item {
-  dt {
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-    color: #6b7280;
-    margin-bottom: 0.15rem;
-  }
-
-  dd {
-    margin: 0;
-    color: #1f2937;
-    font-weight: 500;
-  }
+.page-header__email {
+  margin: 0;
+  color: var(--color-text-tertiary);
 }

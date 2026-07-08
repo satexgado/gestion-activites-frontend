@@ -1,48 +1,50 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
-import { StatusBadgeComponent, FileUploadComponent, FileUploadValue } from '../../../shared';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { FileUploadComponent, FileUploadValue } from '../../../shared';
 import { PortalDossierService } from '../data/portal-dossier.service';
-import { DocumentTypeService } from '../../document-types/data/document-type.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { Dossier, DossierDocument, DocumentStatus } from '../../../core/models/dossier/dossier.model';
-import { DocumentType } from '../../../core/models/document-type/document-type.model';
+import { DOSSIER_STATUS_LABELS, DOCUMENT_STATUS_LABELS } from '../../../core/config/route-data.types';
+import { dossierStatusVariant, documentStatusVariant } from '../../../core/utils/status-variant.util';
+import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
+import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
 
 @Component({
   selector: 'app-portal-dossier-view',
-  imports: [StatusBadgeComponent, FileUploadComponent, ReactiveFormsModule, DatePipe],
+  imports: [FileUploadComponent, ReactiveFormsModule, DatePipe, RouterLink, DsCardComponent, DsBadgeComponent],
   templateUrl: './dossier-view.component.html',
   styleUrl: './dossier-view.component.scss',
 })
 export class DossierViewComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly portalDossierService = inject(PortalDossierService);
-  private readonly documentTypeService = inject(DocumentTypeService);
   private readonly notifications = inject(NotificationService);
 
   protected readonly DocumentStatus = DocumentStatus;
+  protected readonly statusVariant = dossierStatusVariant;
+  protected readonly documentStatusVariant = documentStatusVariant;
 
   protected readonly dossier = signal<Dossier | null>(null);
-  protected readonly documentTypes = signal<Map<number, DocumentType>>(new Map());
   protected readonly loading = signal(true);
   protected readonly working = signal(false);
 
   protected readonly fileControls = new Map<number, FormControl<FileUploadValue | null>>();
 
   ngOnInit(): void {
-    this.documentTypeService.list({ per_page: 100 }).subscribe((response) => {
-      this.documentTypes.set(new Map(response.data.map((dt) => [dt.id, dt])));
-    });
-
     this.route.paramMap.subscribe((params) => {
       const id = Number(params.get('id'));
       this.load(id);
     });
   }
 
-  protected documentTypeLabel(documentTypeId: number): string {
-    return this.documentTypes().get(documentTypeId)?.label ?? `#${documentTypeId}`;
+  protected statusLabel(status: string): string {
+    return DOSSIER_STATUS_LABELS[status as keyof typeof DOSSIER_STATUS_LABELS]?.label ?? status;
+  }
+
+  protected documentStatusLabel(status: string): string {
+    return DOCUMENT_STATUS_LABELS[status as keyof typeof DOCUMENT_STATUS_LABELS]?.label ?? status;
   }
 
   protected fileControlFor(documentId: number): FormControl<FileUploadValue | null> {

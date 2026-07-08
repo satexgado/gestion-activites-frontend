@@ -1,31 +1,56 @@
-import { Component, computed, inject } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Component, HostListener, computed, inject, signal } from '@angular/core';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet, ActivatedRoute } from '@angular/router';
+import { filter } from 'rxjs/operators';
 import { AuthService } from '../../services/auth.service';
+import { ThemeService } from '../../services/theme.service';
 import { BACKOFFICE_NAV_ITEMS, NavItem } from '../../config/nav-items';
-import { Permission } from '../../models/auth/permission.enum';
+import { AppRouteData } from '../../config/route-data.types';
 
+/**
+ * AutoSuivi back-office shell (redesign) — dark persistent sidebar
+ * collapsible to an icon-only rail, plus a persistent desktop top bar
+ * (breadcrumb, search, user menu). Wraps every backoffice route. The legacy
+ * JCI-activities shell (features/layout/sidebar) is a separate component
+ * tree entirely and is unaffected by this one.
+ */
 @Component({
   selector: 'app-backoffice-shell',
+  standalone: true,
   imports: [RouterOutlet, RouterLink, RouterLinkActive],
   templateUrl: './backoffice-shell.component.html',
   styleUrl: './backoffice-shell.component.scss',
 })
 export class BackofficeShellComponent {
   protected readonly authService = inject(AuthService);
+  protected readonly themeService = inject(ThemeService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   protected readonly currentUser = this.authService.currentUser;
-  protected isSidebarOpen = false;
-  protected isMobile = false;
 
-  protected readonly navItems = computed(() =>
-    BACKOFFICE_NAV_ITEMS.filter((item) => this.canSeeNavItem(item))
-  );
+  protected readonly collapsed = signal(false);
+  protected readonly isMobile = signal(this.computeIsMobile());
+  protected readonly mobileOpen = signal(false);
+  protected readonly userMenuOpen = signal(false);
 
-  ngOnInit(): void {
-    this.checkScreenWidth();
-    this.authService.currentUser$.subscribe(() => {
-      // Trigger nav recomputation when user loads.
+  protected readonly breadcrumb = signal(this.computeBreadcrumb());
+
+  protected readonly navItems = computed(() => BACKOFFICE_NAV_ITEMS.filter((item) => this.canSeeNavItem(item)));
+
+  constructor() {
+    this.router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe(() => {
+      this.breadcrumb.set(this.computeBreadcrumb());
+      this.mobileOpen.set(false);
     });
+  }
+
+  @HostListener('window:resize')
+  protected onResize(): void {
+    const mobile = this.computeIsMobile();
+    this.isMobile.set(mobile);
+    if (!mobile) {
+      this.mobileOpen.set(false);
+    }
   }
 
   protected canSeeNavItem(item: NavItem): boolean {
@@ -45,29 +70,38 @@ export class BackofficeShellComponent {
     return (item.children ?? []).filter((child) => this.canSeeNavItem(child));
   }
 
-  protected checkScreenWidth(): void {
-    this.isMobile = window.innerWidth <= 768;
-    if (!this.isMobile) {
-      this.isSidebarOpen = false;
-    }
+  protected toggleCollapsed(): void {
+    this.collapsed.update((v) => !v);
   }
 
-  protected toggleSidebar(): void {
-    if (this.isMobile) {
-      this.isSidebarOpen = !this.isSidebarOpen;
-    }
+  protected toggleMobileMenu(): void {
+    this.mobileOpen.update((v) => !v);
   }
 
-  protected closeSidebar(): void {
-    if (this.isMobile) {
-      this.isSidebarOpen = false;
-    }
+  protected closeMobileMenu(): void {
+    this.mobileOpen.set(false);
+  }
+
+  protected toggleUserMenu(): void {
+    this.userMenuOpen.update((v) => !v);
   }
 
   protected logout(): void {
     this.authService.logout().subscribe(() => {
       window.location.href = '/login';
     });
-    this.closeSidebar();
+  }
+
+  private computeIsMobile(): boolean {
+    return typeof window !== 'undefined' && window.innerWidth <= 768;
+  }
+
+  private computeBreadcrumb(): string {
+    let deepest = this.route.snapshot;
+    while (deepest.firstChild) {
+      deepest = deepest.firstChild;
+    }
+    const title = (deepest.data as AppRouteData)?.title;
+    return title ?? 'Tableau de bord';
   }
 }

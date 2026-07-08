@@ -1,15 +1,19 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { DataTableComponent, EmptyStateComponent, SortChange, TableColumn } from '../../../shared';
+import { EmptyStateComponent } from '../../../shared';
 import { ClientService } from '../data/client.service';
 import { Client } from '../../../core/models/client/client.model';
 import { ClientFilter } from '../../../core/models/client/client-filter.model';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
 import { NotificationService } from '../../../core/services/notification.service';
+import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
+import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
+import { DsAvatarComponent } from '../../../design-system/ui/ds-avatar/ds-avatar.component';
+import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/ds-pagination.component';
 
 @Component({
   selector: 'app-client-list',
-  imports: [RouterLink, DataTableComponent, EmptyStateComponent],
+  imports: [RouterLink, EmptyStateComponent, DsCardComponent, DsBadgeComponent, DsAvatarComponent, DsPaginationComponent],
   templateUrl: './client-list.component.html',
   styleUrl: './client-list.component.scss',
 })
@@ -21,17 +25,10 @@ export class ClientListComponent implements OnInit {
   protected readonly meta = signal<PaginationMeta | null>(null);
   protected readonly loading = signal(false);
   protected readonly search = signal('');
+  protected readonly sort = signal<string | null>(null);
+  protected readonly direction = signal<'asc' | 'desc'>('asc');
 
   private filter: ClientFilter = { page: 1, per_page: 10 };
-
-  protected readonly columns: TableColumn<Client>[] = [
-    { key: 'type', label: 'Type', sortable: true },
-    { key: 'nom', label: 'Nom', sortable: true },
-    { key: 'prenom', label: 'Prénom', value: (row) => row.prenom ?? '-' },
-    { key: 'raisonSociale', label: 'Raison sociale', value: (row) => row.raisonSociale ?? '-' },
-    { key: 'email', label: 'Email', sortable: true },
-    { key: 'telephone', label: 'Téléphone', value: (row) => row.telephone ?? '-' },
-  ];
 
   ngOnInit(): void {
     this.load();
@@ -48,13 +45,20 @@ export class ClientListComponent implements OnInit {
     this.load();
   }
 
-  protected onSortChange(change: SortChange): void {
-    this.filter = { ...this.filter, sort: change.sort, direction: change.direction };
+  protected toggleSort(): void {
+    const nextDirection = this.sort() === 'nom' && this.direction() === 'asc' ? 'desc' : 'asc';
+    this.sort.set('nom');
+    this.direction.set(nextDirection);
+    this.filter = { ...this.filter, sort: 'nom', direction: nextDirection };
     this.load();
   }
 
+  protected displayName(client: Client): string {
+    return client.raisonSociale ?? `${client.nom} ${client.prenom ?? ''}`.trim();
+  }
+
   protected deleteClient(client: Client): void {
-    if (!window.confirm(`Supprimer le client "${client.nom}" ?`)) {
+    if (!window.confirm(`Supprimer le client "${this.displayName(client)}" ?`)) {
       return;
     }
     this.clientService.delete(client.id).subscribe(() => {
