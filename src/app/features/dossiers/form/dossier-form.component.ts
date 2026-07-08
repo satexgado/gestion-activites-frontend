@@ -5,15 +5,24 @@ import { DossierService } from '../data/dossier.service';
 import { ClientService } from '../../clients/data/client.service';
 import { VehicleService } from '../../vehicles/data/vehicle.service';
 import { ProcessTemplateService } from '../../process-templates/data/process-template.service';
+import { DocumentTypeService } from '../../document-types/data/document-type.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { Client } from '../../../core/models/client/client.model';
 import { Vehicle } from '../../../core/models/vehicle/vehicle.model';
-import { ProcessTemplate } from '../../../core/models/process-template/process-template.model';
+import { DocumentType } from '../../../core/models/document-type/document-type.model';
+import { DossierType, ProcessTemplate } from '../../../core/models/process-template/process-template.model';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
+import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
+
+const DOSSIER_TYPE_LABELS: Record<DossierType, string> = {
+  [DossierType.CarteGrise]: 'Carte grise',
+  [DossierType.Immatriculation]: 'Immatriculation',
+  [DossierType.ChangementTitulaire]: 'Changement de titulaire',
+};
 
 @Component({
   selector: 'app-dossier-form',
-  imports: [ReactiveFormsModule, RouterLink, DsCardComponent],
+  imports: [ReactiveFormsModule, RouterLink, DsCardComponent, DsBadgeComponent],
   templateUrl: './dossier-form.component.html',
   styleUrl: './dossier-form.component.scss',
 })
@@ -23,6 +32,7 @@ export class DossierFormComponent implements OnInit {
   private readonly clientService = inject(ClientService);
   private readonly vehicleService = inject(VehicleService);
   private readonly processTemplateService = inject(ProcessTemplateService);
+  private readonly documentTypeService = inject(DocumentTypeService);
   private readonly notifications = inject(NotificationService);
   private readonly router = inject(Router);
 
@@ -31,6 +41,8 @@ export class DossierFormComponent implements OnInit {
   protected readonly vehicles = signal<Vehicle[]>([]);
   protected readonly vehiclesLoading = signal(false);
   protected readonly processTemplates = signal<ProcessTemplate[]>([]);
+  protected readonly documentTypes = signal<DocumentType[]>([]);
+  protected readonly selectedTemplate = signal<ProcessTemplate | null>(null);
 
   protected readonly form = this.fb.group({
     clientId: this.fb.control<number | null>(null, Validators.required),
@@ -41,6 +53,7 @@ export class DossierFormComponent implements OnInit {
   ngOnInit(): void {
     this.clientService.list({ per_page: 100 }).subscribe((response) => this.clients.set(response.data));
     this.processTemplateService.list({ per_page: 100 }).subscribe((response) => this.processTemplates.set(response.data));
+    this.documentTypeService.list({ per_page: 100 }).subscribe((response) => this.documentTypes.set(response.data));
 
     this.form.controls.clientId.valueChanges.subscribe((clientId) => {
       this.form.controls.vehicleId.setValue(null);
@@ -58,6 +71,25 @@ export class DossierFormComponent implements OnInit {
           });
       }
     });
+
+    this.form.controls.processTemplateId.valueChanges.subscribe((id) => {
+      // Native <select> change events hand back the option's DOM value as a string
+      // (e.g. "3"), not the numeric FormControl value — coerce before comparing.
+      const numericId = id === null ? null : Number(id);
+      this.selectedTemplate.set(this.processTemplates().find((t) => t.id === numericId) ?? null);
+    });
+  }
+
+  protected dossierTypeLabel(type: DossierType): string {
+    return DOSSIER_TYPE_LABELS[type] ?? type;
+  }
+
+  protected documentTypeLabel(documentTypeId: number): string {
+    return this.documentTypes().find((d) => d.id === documentTypeId)?.label ?? `#${documentTypeId}`;
+  }
+
+  protected totalDelaiJours(template: ProcessTemplate): number {
+    return template.etapes.reduce((sum, e) => sum + (e.delaiJours ?? 0), 0);
   }
 
   protected submit(): void {

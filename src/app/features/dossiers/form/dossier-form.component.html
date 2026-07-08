@@ -1,22 +1,28 @@
 <div class="page-container">
-  <ds-card class="form-card">
-    <form [formGroup]="form" (ngSubmit)="submit()" class="form">
-      <div class="field">
-        <label for="clientId">Client</label>
-        <select id="clientId" class="select" formControlName="clientId">
+
+  <form [formGroup]="form" (ngSubmit)="submit()" class="dossier-form-layout">
+    <ds-card class="info-card">
+      <div class="section-header">
+        <i class="fas fa-tasks"></i>
+        <h2 class="text-xl">Informations du dossier</h2>
+      </div>
+
+      <div class="field numbered-field">
+        <label for="clientId"><span class="numbered-field__badge">1</span> Client <span class="required">*</span></label>
+        <select id="clientId" class="select select--lg" formControlName="clientId">
           <option [value]="null" disabled>Choisir un client</option>
           @for (client of clients(); track client.id) {
-            <option [value]="client.id">{{ client.nom }} {{ client.prenom }} ({{ client.email }})</option>
+            <option [value]="client.id">{{ client.nom }} {{ client.prenom }} · {{ client.email }}</option>
           }
         </select>
         @if (form.controls.clientId.invalid && form.controls.clientId.touched) {
-          <span class="field-error">Client requis.</span>
+          <span class="field-error" role="alert">Client requis.</span>
         }
       </div>
 
-      <div class="field">
-        <label for="vehicleId">Véhicule</label>
-        <select id="vehicleId" class="select" formControlName="vehicleId" [disabled]="!form.controls.clientId.value || vehiclesLoading()">
+      <div class="field numbered-field">
+        <label for="vehicleId"><span class="numbered-field__badge">2</span> Véhicule <span class="required">*</span></label>
+        <select id="vehicleId" class="select select--lg" formControlName="vehicleId" [disabled]="!form.controls.clientId.value || vehiclesLoading()">
           @if (!form.controls.clientId.value) {
             <option [value]="null" disabled>Choisissez d'abord un client</option>
           } @else if (vehiclesLoading()) {
@@ -25,36 +31,94 @@
             <option [value]="null" disabled>Choisir un véhicule</option>
           }
           @for (vehicle of vehicles(); track vehicle.id) {
-            <option [value]="vehicle.id">{{ vehicle.marque }} {{ vehicle.modele }} ({{ vehicle.immatriculation || 'sans plaque' }})</option>
+            <option [value]="vehicle.id">{{ vehicle.marque }} {{ vehicle.modele }} · {{ vehicle.immatriculation || 'sans plaque' }}</option>
           }
         </select>
         @if (form.controls.clientId.value && !vehiclesLoading() && !vehicles().length) {
           <span class="hint">Ce client n'a aucun véhicule enregistré.</span>
         }
         @if (form.controls.vehicleId.invalid && form.controls.vehicleId.touched) {
-          <span class="field-error">Véhicule requis.</span>
+          <span class="field-error" role="alert">Véhicule requis.</span>
         }
       </div>
 
-      <div class="field">
-        <label for="processTemplateId">Modèle de processus</label>
-        <select id="processTemplateId" class="select" formControlName="processTemplateId">
+      <div class="field numbered-field">
+        <label for="processTemplateId"><span class="numbered-field__badge">3</span> Modèle de processus <span class="required">*</span></label>
+        <select id="processTemplateId" class="select select--lg" formControlName="processTemplateId">
           <option [value]="null" disabled>Choisir un modèle</option>
           @for (template of processTemplates(); track template.id) {
-            <option [value]="template.id">{{ template.label }} ({{ template.dossierType }})</option>
+            <option [value]="template.id">{{ template.label }} · {{ dossierTypeLabel(template.dossierType) }}</option>
           }
         </select>
         @if (form.controls.processTemplateId.invalid && form.controls.processTemplateId.touched) {
-          <span class="field-error">Modèle de processus requis.</span>
+          <span class="field-error" role="alert">Modèle de processus requis.</span>
         }
       </div>
 
-      <div class="form-actions">
-        <a routerLink="/dossiers" class="btn btn--secondary">Annuler</a>
-        <button type="submit" class="btn btn--primary" [disabled]="saving()">
-          {{ saving() ? 'Création…' : 'Créer le dossier' }}
-        </button>
-      </div>
-    </form>
-  </ds-card>
+      <p class="text-xs info-card__hint">L'aperçu à droite se met à jour selon le modèle choisi.</p>
+    </ds-card>
+
+    <ds-card class="preview-card">
+      @if (selectedTemplate(); as template) {
+        <div class="preview-card__header">
+          <div class="preview-card__header-title">
+            <i class="fas fa-eye"></i>
+            <div>
+              <span class="text-base">Aperçu du processus</span>
+              <span class="text-xs preview-card__header-subtitle mono">{{ template.label }} · {{ template.code }}</span>
+            </div>
+          </div>
+          <span class="preview-card__day-badge">~{{ totalDelaiJours(template) }} j</span>
+        </div>
+
+        <div class="preview-card__body">
+          <div class="section-header section-header--compact">
+            <h3 class="text-base">Étapes</h3>
+            <span class="section-count">{{ template.etapes.length }}</span>
+          </div>
+
+          <ol class="preview-steps">
+            @for (etape of template.etapes; track etape.code; let i = $index) {
+              <li class="preview-step">
+                <span class="preview-step__marker">{{ i + 1 }}</span>
+                <div class="preview-step__body">
+                  <span class="text-sm preview-step__label">{{ etape.label }}</span>
+                  <span class="text-xs preview-step__meta mono">
+                    {{ etape.code }} @if (etape.delaiJours) { · +{{ etape.delaiJours }} j }
+                  </span>
+                </div>
+              </li>
+            }
+          </ol>
+
+          <div class="section-header section-header--compact">
+            <h3 class="text-base">Documents à réunir</h3>
+            <span class="section-count">{{ template.documentsRequis.length }}</span>
+          </div>
+
+          <ul class="preview-docs">
+            @for (doc of template.documentsRequis; track doc.documentTypeId) {
+              <li class="preview-doc">
+                <i class="far fa-file-alt"></i>
+                <span class="text-sm preview-doc__label">{{ documentTypeLabel(doc.documentTypeId) }}</span>
+                <ds-badge [variant]="doc.obligatoire ? 'danger' : 'neutral'">{{ doc.obligatoire ? 'Obligatoire' : 'Optionnel' }}</ds-badge>
+              </li>
+            }
+          </ul>
+        </div>
+      } @else {
+        <div class="preview-empty">
+          <i class="fas fa-sitemap"></i>
+          <p class="text-sm">Sélectionnez un modèle pour prévisualiser les étapes</p>
+        </div>
+      }
+    </ds-card>
+
+    <div class="form-footer">
+      <a routerLink="/dossiers" class="btn btn--secondary">Annuler</a>
+      <button type="submit" class="btn btn--primary" [disabled]="saving()">
+        {{ saving() ? 'Création…' : 'Créer le dossier' }}
+      </button>
+    </div>
+  </form>
 </div>

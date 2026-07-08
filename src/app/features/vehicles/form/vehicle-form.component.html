@@ -16,7 +16,7 @@
             }
           </select>
           @if (form.controls.clientId.invalid && form.controls.clientId.touched) {
-            <span class="field-error">Client requis.</span>
+            <span class="field-error" role="alert">Client requis.</span>
           }
         </div>
       </ds-card>
@@ -32,7 +32,7 @@
             <label for="marque">Marque <span class="required">*</span></label>
             <input id="marque" type="text" class="input" formControlName="marque" />
             @if (form.controls.marque.invalid && form.controls.marque.touched) {
-              <span class="field-error">Marque requise.</span>
+              <span class="field-error" role="alert">Marque requise.</span>
             }
           </div>
 
@@ -40,7 +40,7 @@
             <label for="modele">Modèle <span class="required">*</span></label>
             <input id="modele" type="text" class="input" formControlName="modele" />
             @if (form.controls.modele.invalid && form.controls.modele.touched) {
-              <span class="field-error">Modèle requis.</span>
+              <span class="field-error" role="alert">Modèle requis.</span>
             }
           </div>
 
@@ -53,7 +53,7 @@
               }
             </select>
             @if (form.controls.type.invalid && form.controls.type.touched) {
-              <span class="field-error">Type requis.</span>
+              <span class="field-error" role="alert">Type requis.</span>
             }
           </div>
 

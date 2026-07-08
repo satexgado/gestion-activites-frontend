@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormArray, FormGroup, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
 import { ProcessTemplateService } from '../data/process-template.service';
 import { DocumentTypeService } from '../../document-types/data/document-type.service';
 import { NotificationService } from '../../../core/services/notification.service';
@@ -13,9 +14,15 @@ import {
 import { DocumentType } from '../../../core/models/document-type/document-type.model';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 
+const DOSSIER_TYPE_LABELS: Record<DossierType, string> = {
+  [DossierType.CarteGrise]: 'Carte grise',
+  [DossierType.Immatriculation]: 'Immatriculation',
+  [DossierType.ChangementTitulaire]: 'Changement de titulaire',
+};
+
 @Component({
   selector: 'app-process-template-form',
-  imports: [ReactiveFormsModule, RouterLink, DsCardComponent],
+  imports: [ReactiveFormsModule, RouterLink, DsCardComponent, CdkDropList, CdkDrag, CdkDragHandle],
   templateUrl: './process-template-form.component.html',
   styleUrl: './process-template-form.component.scss',
 })
@@ -68,6 +75,14 @@ export class ProcessTemplateFormComponent implements OnInit {
     return this.form.controls.documentsRequis;
   }
 
+  protected dossierTypeLabel(type: DossierType): string {
+    return DOSSIER_TYPE_LABELS[type] ?? type;
+  }
+
+  protected toggleActif(): void {
+    this.form.controls.actif.setValue(!this.form.controls.actif.value);
+  }
+
   protected addEtape(): void {
     this.etapesArray.push(this.buildEtapeGroup());
   }
@@ -94,12 +109,29 @@ export class ProcessTemplateFormComponent implements OnInit {
     this.etapesArray.insert(index + 1, control);
   }
 
+  /** Drag-reorder: same remove-then-insert approach as moveEtapeUp/moveEtapeDown, just triggered by a drop event instead of a button click. */
+  protected onEtapeDrop(event: CdkDragDrop<FormGroup[]>): void {
+    if (event.previousIndex === event.currentIndex) {
+      return;
+    }
+    const control = this.etapesArray.at(event.previousIndex);
+    this.etapesArray.removeAt(event.previousIndex);
+    this.etapesArray.insert(event.currentIndex, control);
+  }
+
   protected addDocumentRequirement(): void {
     this.documentsRequisArray.push(this.buildRequirementGroup());
   }
 
   protected removeDocumentRequirement(index: number): void {
     this.documentsRequisArray.removeAt(index);
+  }
+
+  /** Explicit toggle (rather than relying on native label-click-forwards-to-hidden-checkbox
+   * behavior, which is inconsistent) so the badge is reliably clickable anywhere on its surface. */
+  protected toggleObligatoire(index: number): void {
+    const control = this.documentsRequisArray.at(index).controls['obligatoire'];
+    control.setValue(!control.value);
   }
 
   protected submit(): void {

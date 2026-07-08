@@ -53,7 +53,7 @@
           </div>
         </div>
         @if (form.controls.type.invalid && form.controls.type.touched) {
-          <span class="field-error">Type requis.</span>
+          <span class="field-error" role="alert">Type requis.</span>
         }
       </ds-card>
 
@@ -68,7 +68,7 @@
             <label for="nom">Nom <span class="required">*</span></label>
             <input id="nom" type="text" class="input" formControlName="nom" />
             @if (form.controls.nom.invalid && form.controls.nom.touched) {
-              <span class="field-error">Nom requis.</span>
+              <span class="field-error" role="alert">Nom requis.</span>
             }
           </div>
 
@@ -90,7 +90,7 @@
             <label for="email">Email <span class="required">*</span></label>
             <input id="email" type="email" class="input" formControlName="email" />
             @if (form.controls.email.invalid && form.controls.email.touched) {
-              <span class="field-error">Adresse email invalide.</span>
+              <span class="field-error" role="alert">Adresse email invalide.</span>
             }
           </div>
 
@@ -122,7 +122,7 @@
 
             <div class="field">
               <label for="siret">SIRET</label>
-              <input id="siret" type="text" class="input" formControlName="siret" />
+              <input id="siret" type="text" class="input mono" formControlName="siret" />
             </div>
           </div>
         </ds-card>
@@ -140,7 +140,7 @@
 
     <div class="form-footer">
       @if (form.invalid && form.touched) {
-        <span class="form-footer__error">
+        <span class="form-footer__error" role="alert">
           <i class="fas fa-exclamation-circle"></i> {{ invalidFieldsCount() }} champ{{ invalidFieldsCount() > 1 ? 's' : '' }} à corriger
         </span>
       }

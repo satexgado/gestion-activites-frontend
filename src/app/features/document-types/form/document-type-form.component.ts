@@ -72,6 +72,16 @@ export class DocumentTypeFormComponent implements OnInit {
     this.form.controls.extensionsAutorisees.markAsTouched();
   }
 
+  /** Explicit toggle (rather than relying on native label-click-forwards-to-hidden-checkbox
+   * behavior, which is inconsistent) so each switch is reliably clickable anywhere on its surface. */
+  protected toggleObligatoire(): void {
+    this.form.controls.obligatoire.setValue(!this.form.controls.obligatoire.value);
+  }
+
+  protected toggleActif(): void {
+    this.form.controls.actif.setValue(!this.form.controls.actif.value);
+  }
+
   protected submit(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();

@@ -3,18 +3,18 @@
     <ds-card class="form-card">
       <div class="form-grid">
         <div class="field">
-          <label for="code">Code</label>
+          <label for="code">Code <span class="required">*</span></label>
           <input id="code" type="text" class="input mono" formControlName="code" />
           @if (form.controls.code.invalid && form.controls.code.touched) {
-            <span class="field-error">Code requis (max 50 caractères).</span>
+            <span class="field-error" role="alert">Code requis (max 50 caractères).</span>
           }
         </div>
 
         <div class="field">
-          <label for="label">Libellé</label>
+          <label for="label">Libellé <span class="required">*</span></label>
           <input id="label" type="text" class="input" formControlName="label" />
           @if (form.controls.label.invalid && form.controls.label.touched) {
-            <span class="field-error">Libellé requis.</span>
+            <span class="field-error" role="alert">Libellé requis.</span>
           }
         </div>
       </div>
@@ -25,7 +25,7 @@
       </div>
 
       <div class="field">
-        <label id="extensionsLabel">Extensions autorisées</label>
+        <label id="extensionsLabel">Extensions autorisées <span class="required">*</span></label>
         <div class="chip-list" role="group" aria-labelledby="extensionsLabel">
           @for (ext of extensionsList(); track ext) {
             <span class="chip">
@@ -50,12 +50,12 @@
           </span>
         </div>
         @if (form.controls.extensionsAutorisees.invalid && form.controls.extensionsAutorisees.touched) {
-          <span class="field-error">Au moins une extension requise.</span>
+          <span class="field-error" role="alert">Au moins une extension requise.</span>
         }
       </div>
 
       <div class="field">
-        <label for="tailleMax">Taille max</label>
+        <label for="tailleMax">Taille max <span class="required">*</span></label>
         <div class="input-suffix">
           <input id="tailleMax" type="number" min="1" class="input" formControlName="tailleMaxMo" />
           <span class="input-suffix__unit">Mo</span>
@@ -67,10 +67,10 @@
           <span class="toggle-row__title">Obligatoire</span>
           <span class="toggle-row__subtitle">Requis pour valider un dossier</span>
         </div>
-        <label class="toggle-switch">
-          <input type="checkbox" formControlName="obligatoire" />
+        <div class="toggle-switch" (click)="toggleObligatoire()">
+          <input type="checkbox" formControlName="obligatoire" aria-label="Obligatoire" />
           <span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span>
-        </label>
+        </div>
       </div>
 
       <div class="toggle-row">
@@ -78,10 +78,10 @@
           <span class="toggle-row__title">Actif</span>
           <span class="toggle-row__subtitle">Proposé lors de l'ajout de pièces</span>
         </div>
-        <label class="toggle-switch">
-          <input type="checkbox" formControlName="actif" />
+        <div class="toggle-switch" (click)="toggleActif()">
+          <input type="checkbox" formControlName="actif" aria-label="Actif" />
           <span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span>
-        </label>
+        </div>
       </div>
     </ds-card>
 

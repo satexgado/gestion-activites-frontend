@@ -50,6 +50,10 @@ ds-card.form-card {
   }
 }
 
+.required {
+  color: var(--color-danger);
+}
+
 // ---- Extensions — chip list ----
 .chip-list {
   display: flex;
@@ -106,6 +110,7 @@ ds-card.form-card {
 .chip-add__input {
   width: 84px;
   border: none;
+  border-radius: var(--radius-sm);
   background: transparent;
   font-size: var(--text-sm);
   color: var(--color-text-primary);
@@ -113,6 +118,7 @@ ds-card.form-card {
 
   &:focus {
     outline: none;
+    box-shadow: 0 0 0 3px var(--focus-ring);
   }
 
   &::placeholder {

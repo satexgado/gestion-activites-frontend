@@ -200,3 +200,39 @@ ds-card.section-card {
   color: var(--color-text-tertiary);
   white-space: nowrap;
 }
+
+// ---- Loading skeleton ----
+// Mirrors the real layout 1:1 (same grid, same card/section shapes) so the
+// page doesn't jump or reflow once real data replaces it.
+@keyframes skeleton-shimmer {
+  from { background-position: -200% 0; }
+  to { background-position: 200% 0; }
+}
+
+.skeleton {
+  display: block;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, var(--color-sunken) 25%, var(--color-border) 50%, var(--color-sunken) 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.6s ease-in-out infinite;
+}
+
+.skeleton--text {
+  height: 14px;
+}
+
+.skeleton--label { width: 90px; margin-bottom: 2px; }
+.skeleton--icon { width: 20px; height: 20px; border-radius: 50%; }
+.skeleton--value { width: 64px; height: 30px; margin-bottom: var(--space-2); }
+.skeleton--hint { width: 150px; }
+.skeleton--title { width: 190px; height: 18px; margin-bottom: var(--space-4); }
+.skeleton--chip { width: 76px; }
+.skeleton--row-title { width: 65%; max-width: 260px; }
+.skeleton--row-ref { width: 45%; max-width: 180px; }
+.skeleton--badge { width: 84px; }
+
+.skeleton--bar {
+  height: 14px;
+  border-radius: var(--radius-full);
+  margin-bottom: var(--space-4);
+}

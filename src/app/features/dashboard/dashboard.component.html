@@ -2,7 +2,47 @@
   <h1 class="text-3xl">Tableau de bord</h1>
 </div>
 
-@if (summary(); as s) {
+@if (loading()) {
+  <div class="kpi-grid">
+    @for (i of [1, 2, 3]; track i) {
+      <ds-card class="kpi-card">
+        <div class="kpi-card__top">
+          <span class="skeleton skeleton--text skeleton--label"></span>
+          <span class="skeleton skeleton--icon"></span>
+        </div>
+        <span class="skeleton skeleton--text skeleton--value"></span>
+        <span class="skeleton skeleton--text skeleton--hint"></span>
+      </ds-card>
+    }
+  </div>
+
+  <ds-card class="section-card">
+    <span class="skeleton skeleton--text skeleton--title"></span>
+    <span class="skeleton skeleton--bar"></span>
+    <div class="status-legend">
+      @for (i of [1, 2, 3, 4]; track i) {
+        <span class="skeleton skeleton--text skeleton--chip"></span>
+      }
+    </div>
+  </ds-card>
+
+  <ds-card class="section-card">
+    <span class="skeleton skeleton--text skeleton--title"></span>
+    <ul class="priority-list">
+      @for (i of [1, 2, 3]; track i) {
+        <li class="priority-item">
+          <div class="priority-item__main">
+            <span class="skeleton skeleton--text skeleton--row-title"></span>
+            <span class="skeleton skeleton--text skeleton--row-ref"></span>
+          </div>
+          <div class="priority-item__meta">
+            <span class="skeleton skeleton--text skeleton--badge"></span>
+          </div>
+        </li>
+      }
+    </ul>
+  </ds-card>
+} @else if (summary(); as s) {
   <div class="kpi-grid">
     <ds-card class="kpi-card">
       <div class="kpi-card__top">
@@ -99,6 +139,6 @@
       <p class="text-sm section-card__empty">Aucun dossier en attente d'action pour le moment.</p>
     }
   </ds-card>
-} @else if (!loading()) {
+} @else {
   <p>Impossible de charger le tableau de bord.</p>
 }
