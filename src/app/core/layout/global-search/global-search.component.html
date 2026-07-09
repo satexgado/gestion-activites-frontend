@@ -1,0 +1,68 @@
+<div class="global-search">
+  <i class="fas fa-search"></i>
+  <input
+    type="search"
+    placeholder="Rechercher un dossier, un client, un véhicule…"
+    aria-label="Recherche globale"
+    [value]="query()"
+    (input)="onInput($any($event.target).value)"
+    (focus)="onFocus()"
+  />
+
+  @if (open() && query().trim().length >= 2) {
+    <div class="global-search__panel">
+      @if (loading()) {
+        <div class="global-search__state">
+          <i class="fas fa-circle-notch fa-spin"></i> Recherche…
+        </div>
+      } @else if (!hasResults()) {
+        <div class="global-search__state">Aucun résultat pour « {{ query() }} ».</div>
+      } @else {
+        @if (results().clients.length) {
+          <div class="global-search__group">
+            <span class="global-search__group-title">Clients</span>
+            @for (client of results().clients; track client.id) {
+              <button type="button" class="global-search__result" (click)="navigateTo(['/clients', client.id])">
+                <i class="fas fa-user global-search__result-icon"></i>
+                <span class="global-search__result-body">
+                  <span class="global-search__result-title">{{ clientLabel(client) }}</span>
+                  <span class="global-search__result-meta">{{ client.email }}</span>
+                </span>
+              </button>
+            }
+          </div>
+        }
+
+        @if (results().vehicles.length) {
+          <div class="global-search__group">
+            <span class="global-search__group-title">Véhicules</span>
+            @for (vehicle of results().vehicles; track vehicle.id) {
+              <button type="button" class="global-search__result" (click)="navigateTo(['/vehicles', vehicle.id])">
+                <i class="fas fa-car global-search__result-icon"></i>
+                <span class="global-search__result-body">
+                  <span class="global-search__result-title">{{ vehicleLabel(vehicle) }}</span>
+                  <span class="global-search__result-meta mono">{{ vehicle.immatriculation || 'sans plaque' }}</span>
+                </span>
+              </button>
+            }
+          </div>
+        }
+
+        @if (results().dossiers.length) {
+          <div class="global-search__group">
+            <span class="global-search__group-title">Dossiers</span>
+            @for (dossier of results().dossiers; track dossier.id) {
+              <button type="button" class="global-search__result" (click)="navigateTo(['/dossiers', dossier.id])">
+                <i class="fas fa-folder-open global-search__result-icon"></i>
+                <span class="global-search__result-body">
+                  <span class="global-search__result-title mono">{{ dossier.reference }}</span>
+                </span>
+                <ds-badge [variant]="statusVariant(dossier.statut)">{{ dossierStatusLabel(dossier.statut) }}</ds-badge>
+              </button>
+            }
+          </div>
+        }
+      }
+    </div>
+  }
+</div>

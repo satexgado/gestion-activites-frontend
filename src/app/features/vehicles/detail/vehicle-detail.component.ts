@@ -7,7 +7,9 @@ import { DossierService } from '../../dossiers/data/dossier.service';
 import { Vehicle } from '../../../core/models/vehicle/vehicle.model';
 import { Client } from '../../../core/models/client/client.model';
 import { Dossier } from '../../../core/models/dossier/dossier.model';
+import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { Permission } from '../../../core/models/auth/permission.enum';
 import { vehicleTypeIcon, vehicleTypeLabel } from '../../../core/utils/vehicle-type.util';
 import { DOSSIER_STATUS_LABELS } from '../../../core/config/route-data.types';
 import { dossierStatusVariant } from '../../../core/utils/status-variant.util';
@@ -28,6 +30,8 @@ export class VehicleDetailComponent implements OnInit {
   private readonly clientService = inject(ClientService);
   private readonly dossierService = inject(DossierService);
   private readonly notifications = inject(NotificationService);
+  protected readonly authService = inject(AuthService);
+  protected readonly Permission = Permission;
 
   protected readonly vehicle = signal<Vehicle | null>(null);
   protected readonly client = signal<Client | null>(null);

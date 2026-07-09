@@ -49,6 +49,10 @@ export const routes: Routes = [
         loadChildren: () => import('./features/dossiers/dossiers.routes').then((m) => m.DOSSIERS_ROUTES),
       },
       {
+        path: 'profile',
+        loadChildren: () => import('./features/profile/profile.routes').then((m) => m.PROFILE_ROUTES),
+      },
+      {
         path: 'admin/document-types',
         loadChildren: () =>
           import('./features/document-types/document-types.routes').then((m) => m.DOCUMENT_TYPES_ROUTES),
@@ -59,6 +63,26 @@ export const routes: Routes = [
           import('./features/process-templates/process-templates.routes').then(
             (m) => m.PROCESS_TEMPLATES_ROUTES
           ),
+      },
+      {
+        path: 'admin/users',
+        loadChildren: () => import('./features/admin/users/users.routes').then((m) => m.ADMIN_USERS_ROUTES),
+      },
+      {
+        path: 'admin/roles',
+        loadChildren: () => import('./features/admin/roles/roles.routes').then((m) => m.ADMIN_ROLES_ROUTES),
+      },
+      {
+        path: 'admin/dossier-assignments',
+        loadChildren: () =>
+          import('./features/admin/dossier-assignments/dossier-assignments.routes').then(
+            (m) => m.ADMIN_DOSSIER_ASSIGNMENTS_ROUTES
+          ),
+      },
+      {
+        path: 'admin/activity-log',
+        loadChildren: () =>
+          import('./features/admin/activity-log/activity-log.routes').then((m) => m.ADMIN_ACTIVITY_LOG_ROUTES),
       },
     ],
   },

@@ -1,0 +1,100 @@
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { forkJoin } from 'rxjs';
+import { EmptyStateComponent, PreviewDrawerComponent } from '../../../../shared';
+import { RoleService } from '../data/role.service';
+import { PermissionCatalogService } from '../data/permission-catalog.service';
+import { AdminUserService } from '../../users/data/admin-user.service';
+import { Role } from '../../../../core/models/admin/role.model';
+import { PermissionCatalogItem } from '../../../../core/models/admin/permission-catalog-item.model';
+import { AdminUser } from '../../../../core/models/admin/admin-user.model';
+import { NotificationService } from '../../../../core/services/notification.service';
+import { groupPermissionsByCatalog, PermissionGroup } from '../../../../core/utils/permission-group.util';
+import { DsCardComponent } from '../../../../design-system/ui/ds-card/ds-card.component';
+import { DsBadgeComponent } from '../../../../design-system/ui/ds-badge/ds-badge.component';
+import { DsAvatarComponent } from '../../../../design-system/ui/ds-avatar/ds-avatar.component';
+
+@Component({
+  selector: 'app-role-list',
+  imports: [RouterLink, EmptyStateComponent, PreviewDrawerComponent, DsCardComponent, DsBadgeComponent, DsAvatarComponent],
+  templateUrl: './role-list.component.html',
+  styleUrl: './role-list.component.scss',
+})
+export class RoleListComponent implements OnInit {
+  private readonly roleService = inject(RoleService);
+  private readonly permissionCatalogService = inject(PermissionCatalogService);
+  private readonly userService = inject(AdminUserService);
+  private readonly notifications = inject(NotificationService);
+
+  protected readonly rows = signal<Role[]>([]);
+  protected readonly loading = signal(false);
+
+  private permissionCatalog: PermissionCatalogItem[] = [];
+
+  protected readonly previewOpen = signal(false);
+  protected readonly previewLoading = signal(false);
+  protected readonly previewRole = signal<Role | null>(null);
+  protected readonly previewPermissionGroups = signal<PermissionGroup[]>([]);
+  protected readonly previewUsers = signal<AdminUser[]>([]);
+
+  ngOnInit(): void {
+    this.load();
+    this.permissionCatalogService.list().subscribe((response) => {
+      this.permissionCatalog = response.data;
+    });
+  }
+
+  protected openRolePreview(role: Role): void {
+    this.previewOpen.set(true);
+    this.previewLoading.set(true);
+    this.previewRole.set(role);
+    this.previewPermissionGroups.set([]);
+    this.previewUsers.set([]);
+
+    forkJoin({
+      detail: this.roleService.get(role.id),
+      users: this.userService.list({ role: role.name, per_page: 100 }),
+    }).subscribe({
+      next: ({ detail, users }) => {
+        this.previewPermissionGroups.set(groupPermissionsByCatalog(detail.permissionIds, this.permissionCatalog));
+        this.previewUsers.set(users.data);
+        this.previewLoading.set(false);
+      },
+      error: () => {
+        this.previewLoading.set(false);
+        this.notifications.error("Impossible de charger l'aperçu du rôle.");
+        this.previewOpen.set(false);
+      },
+    });
+  }
+
+  protected closePreview(): void {
+    this.previewOpen.set(false);
+  }
+
+  protected deleteRole(role: Role): void {
+    if (!window.confirm(`Supprimer le rôle "${role.label}" ?`)) {
+      return;
+    }
+    this.roleService.delete(role.id).subscribe({
+      next: () => {
+        this.notifications.success('Rôle supprimé.');
+        this.load();
+      },
+      error: (err) => {
+        this.notifications.error(err?.error?.message ?? 'Suppression impossible.');
+      },
+    });
+  }
+
+  private load(): void {
+    this.loading.set(true);
+    this.roleService.list().subscribe({
+      next: (roles) => {
+        this.rows.set(roles);
+        this.loading.set(false);
+      },
+      error: () => this.loading.set(false),
+    });
+  }
+}

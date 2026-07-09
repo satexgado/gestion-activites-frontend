@@ -1,0 +1,43 @@
+@if (unreadCount() > 0) {
+  <div class="list-toolbar">
+    <button type="button" class="btn btn--secondary" (click)="markAllRead()">
+      <i class="fas fa-check-double"></i> Tout marquer comme lu
+    </button>
+  </div>
+}
+
+@if (!loading() && notifications().length === 0) {
+  <app-empty-state
+    icon="far fa-bell-slash"
+    title="Aucune notification"
+    message="Vous n'avez reçu aucune notification pour le moment."
+  />
+} @else {
+  <ul class="notif-list">
+    @for (notification of notifications(); track notification.id) {
+      <li>
+        <button
+          type="button"
+          class="notif-item"
+          [class.notif-item--unread]="!notification.readAt"
+          (click)="openNotification(notification)"
+        >
+          <span class="notif-item__icon"><i [class]="typeIcon(notification.type)"></i></span>
+          <span class="notif-item__body">
+            <span class="text-sm notif-item__label">{{ notification.libelle }}</span>
+            <span class="text-xs notif-item__meta">
+              {{ notification.dossierReference }} · {{ timeAgo(notification.createdAt) }}
+            </span>
+          </span>
+          @if (!notification.readAt) {
+            <span class="notif-item__dot"></span>
+          }
+        </button>
+      </li>
+    }
+  </ul>
+
+  @if (meta(); as m) {
+    <ds-pagination [meta]="m" itemLabel="notifications" (pageChange)="onPageChange($event)" />
+  }
+}

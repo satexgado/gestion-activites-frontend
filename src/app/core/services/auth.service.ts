@@ -3,9 +3,9 @@ import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable, throwError } from 'rxjs';
 import { tap, catchError, timeout } from 'rxjs/operators';
 import { User } from '../models/auth/user.model';
+import { ProfileUpdatePayload } from '../models/auth/profile-update.model';
 import { UserRole } from '../models/auth/user-role.enum';
 import { Permission } from '../models/auth/permission.enum';
-import { roleHasPermission } from '../config/role-permissions';
 import { environment } from '../../../environments/environment';
 import { StorageService } from './storage.service';
 
@@ -42,6 +42,12 @@ export class AuthService {
     const request$ = this.http.post<void>(`${this.apiUrl}/logout`, {});
     this.clearSession();
     return request$;
+  }
+
+  updateProfile(payload: ProfileUpdatePayload): Observable<User> {
+    return this.http
+      .patch<User>(`${this.apiUrl}/user`, payload)
+      .pipe(tap((user) => this.currentUserSubject.next(user)));
   }
 
   getCurrentUser(): Observable<User> {
@@ -84,14 +90,16 @@ export class AuthService {
 
   hasPermission(permission: Permission): boolean {
     const user = this.currentUserSubject.value;
-    if (!user) {
-      return false;
-    }
-    return roleHasPermission(user.role, permission);
+    return !!user && user.permissions.includes(permission);
   }
 
   hasAnyPermission(permissions: Permission[]): boolean {
     return permissions.some((permission) => this.hasPermission(permission));
+  }
+
+  /** Sole gate for the admin module (users/roles/dossier-assignments) — separate from the delegable permission catalog. */
+  get isFullAccess(): boolean {
+    return this.currentUserSubject.value?.isFullAccess ?? false;
   }
 
   private loadStoredUser(): void {

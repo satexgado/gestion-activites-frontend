@@ -8,6 +8,8 @@ export interface NavItem {
   icon: string;
   roles?: UserRole[];
   permissions?: Permission[];
+  /** Admin module's sole gate — see AuthService.isFullAccess / permissionGuard. */
+  requiresFullAccess?: boolean;
   children?: NavItem[];
 }
 
@@ -59,6 +61,30 @@ export const BACKOFFICE_NAV_ITEMS: NavItem[] = [
         route: '/admin/process-templates',
         icon: 'fas fa-project-diagram',
         permissions: [Permission.ProcessTemplatesManage],
+      },
+      {
+        label: 'Utilisateurs',
+        route: '/admin/users',
+        icon: 'fas fa-user-shield',
+        requiresFullAccess: true,
+      },
+      {
+        label: 'Rôles & permissions',
+        route: '/admin/roles',
+        icon: 'fas fa-shield-alt',
+        requiresFullAccess: true,
+      },
+      {
+        label: 'Attribution des dossiers',
+        route: '/admin/dossier-assignments',
+        icon: 'fas fa-exchange-alt',
+        requiresFullAccess: true,
+      },
+      {
+        label: "Journal d'activité",
+        route: '/admin/activity-log',
+        icon: 'fas fa-clipboard-list',
+        requiresFullAccess: true,
       },
     ],
   },

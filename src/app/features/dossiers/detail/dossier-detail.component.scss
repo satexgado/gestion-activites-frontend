@@ -40,6 +40,20 @@
   flex-wrap: wrap;
 }
 
+// ---- Loading skeleton — .skeleton/.skeleton--text base in _primitives.scss ----
+.skeleton--ref { width: 130px; height: 22px; }
+.skeleton--badge { width: 76px; }
+.skeleton--summary { display: block; width: 220px; margin-bottom: var(--space-4); }
+.skeleton--btn { width: 100px; height: 38px; border-radius: var(--radius-md); }
+.skeleton--section-title { width: 180px; height: 18px; margin-bottom: var(--space-5); }
+.skeleton--marker { width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0; }
+.skeleton--step-label { width: 160px; margin-bottom: 4px; }
+.skeleton--step-meta { width: 100px; }
+.skeleton--doc-label { width: 140px; }
+.skeleton--dt { width: 70px; height: 11px; margin-bottom: 4px; }
+.skeleton--dd { width: 120px; }
+.skeleton--hist-date { width: 90px; margin-bottom: 4px; }
+
 // ---- Stepper ----
 .stepper {
   list-style: none;

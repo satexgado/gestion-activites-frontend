@@ -1,0 +1,50 @@
+<button type="button" class="topbar__icon-btn notifications-bell__trigger" (click)="toggle()" title="Notifications">
+  <i class="far fa-bell"></i>
+  @if (unreadCount() > 0) {
+    <span class="notifications-bell__badge">{{ unreadCount() > 9 ? '9+' : unreadCount() }}</span>
+  }
+</button>
+
+@if (open()) {
+  <div class="notifications-bell__panel">
+    <div class="notifications-bell__header">
+      <span class="notifications-bell__title">Notifications</span>
+      @if (unreadCount() > 0) {
+        <button type="button" class="notifications-bell__mark-all" (click)="markAllRead()">Tout marquer comme lu</button>
+      }
+    </div>
+
+    @if (loading()) {
+      <div class="notifications-bell__state">Chargement…</div>
+    } @else if (notifications().length === 0) {
+      <div class="notifications-bell__state">
+        <i class="far fa-bell-slash"></i>
+        <span>Aucune notification</span>
+      </div>
+    } @else {
+      <ul class="notifications-bell__list">
+        @for (notification of notifications(); track notification.id) {
+          <li>
+            <button
+              type="button"
+              class="notifications-bell__item"
+              [class.notifications-bell__item--unread]="!notification.readAt"
+              (click)="openNotification(notification)"
+            >
+              <span class="notifications-bell__item-icon"><i [class]="typeIcon(notification.type)"></i></span>
+              <span class="notifications-bell__item-body">
+                <span class="notifications-bell__item-label">{{ notification.libelle }}</span>
+                <span class="notifications-bell__item-meta">
+                  {{ notification.dossierReference }} · {{ timeAgo(notification.createdAt) }}
+                </span>
+              </span>
+              @if (!notification.readAt) {
+                <span class="notifications-bell__item-dot"></span>
+              }
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+}

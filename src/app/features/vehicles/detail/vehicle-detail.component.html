@@ -1,4 +1,65 @@
-@if (vehicle(); as v) {
+@if (loading()) {
+  <a routerLink="/vehicles" class="back-link text-sm">
+    <i class="fas fa-arrow-left"></i> Véhicules / Détail
+  </a>
+
+  <div class="page-header">
+    <div class="title-block">
+      <span class="skeleton skeleton--icon-box"></span>
+      <div class="title-block__meta">
+        <span class="skeleton skeleton--text skeleton--plate"></span>
+        <span class="skeleton skeleton--text skeleton--sub"></span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <span class="skeleton skeleton--text skeleton--btn"></span>
+      <span class="skeleton skeleton--text skeleton--btn"></span>
+    </div>
+  </div>
+
+  <div class="detail-layout">
+    <div class="detail-main">
+      <ds-card class="section-card">
+        <span class="skeleton skeleton--text skeleton--section-title"></span>
+        <dl class="info-list">
+          @for (i of [1, 2, 3, 4]; track i) {
+            <div class="info-list__row">
+              <dt><span class="skeleton skeleton--text skeleton--dt"></span></dt>
+              <dd><span class="skeleton skeleton--text skeleton--dd"></span></dd>
+            </div>
+          }
+        </dl>
+      </ds-card>
+
+      <ds-card class="section-card">
+        <span class="skeleton skeleton--text skeleton--section-title"></span>
+        <ul class="rule-list">
+          @for (i of [1, 2]; track i) {
+            <li class="rule-row">
+              <span class="skeleton skeleton--icon-lg"></span>
+              <div class="rule-row__body">
+                <span class="skeleton skeleton--text skeleton--dd"></span>
+                <span class="skeleton skeleton--text skeleton--sub"></span>
+              </div>
+            </li>
+          }
+        </ul>
+      </ds-card>
+    </div>
+
+    <div class="detail-side">
+      <ds-card class="section-card">
+        <span class="skeleton skeleton--text skeleton--section-title"></span>
+        <div class="stat-tiles">
+          <div class="stat-tile">
+            <span class="skeleton skeleton--text skeleton--stat-value"></span>
+            <span class="skeleton skeleton--text skeleton--stat-label"></span>
+          </div>
+        </div>
+      </ds-card>
+    </div>
+  </div>
+} @else if (vehicle(); as v) {
   <a routerLink="/vehicles" class="back-link text-sm">
     <i class="fas fa-arrow-left"></i> Véhicules / Détail
   </a>
@@ -11,14 +72,16 @@
         <p class="text-sm title-block__sub">{{ v.marque }} {{ v.modele }} · {{ typeLabel(v.type) }}</p>
       </div>
     </div>
-    <div class="header-actions">
-      <a [routerLink]="['/vehicles', v.id, 'edit']" class="btn btn--secondary">
-        <i class="fas fa-pen"></i> Modifier
-      </a>
-      <button type="button" class="btn btn--danger" (click)="deleteVehicle()">
-        <i class="fas fa-trash"></i> Supprimer
-      </button>
-    </div>
+    @if (authService.hasPermission(Permission.VehiclesWrite)) {
+      <div class="header-actions">
+        <a [routerLink]="['/vehicles', v.id, 'edit']" class="btn btn--secondary">
+          <i class="fas fa-pen"></i> Modifier
+        </a>
+        <button type="button" class="btn btn--danger" (click)="deleteVehicle()">
+          <i class="fas fa-trash"></i> Supprimer
+        </button>
+      </div>
+    }
   </div>
 
   <div class="detail-layout">
@@ -89,6 +152,6 @@
       </ds-card>
     </div>
   </div>
-} @else if (!loading()) {
+} @else {
   <p>Véhicule introuvable.</p>
 }

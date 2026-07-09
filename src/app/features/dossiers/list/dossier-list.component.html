@@ -1,8 +1,10 @@
 <div class="page-header">
   <h1 class="text-3xl">{{ title() }}</h1>
-  <a routerLink="/dossiers/new" class="btn btn--primary">
-    <i class="fas fa-plus"></i> Nouveau dossier
-  </a>
+  @if (authService.hasPermission(Permission.DossiersWrite)) {
+    <a routerLink="/dossiers/new" class="btn btn--primary">
+      <i class="fas fa-plus"></i> Nouveau dossier
+    </a>
+  }
 </div>
 
 <ds-card class="list-card">
@@ -44,9 +46,17 @@
         </thead>
         <tbody>
           @if (loading()) {
-            <tr>
-              <td colspan="7" class="state-row">Chargement…</td>
-            </tr>
+            @for (i of skeletonRows; track i) {
+              <tr>
+                <td><span class="skeleton skeleton--text skeleton--ref"></span></td>
+                <td><span class="skeleton skeleton--text skeleton--name"></span></td>
+                <td><span class="skeleton skeleton--text skeleton--name"></span></td>
+                <td><span class="skeleton skeleton--badge"></span></td>
+                <td><span class="skeleton skeleton--text skeleton--etape"></span></td>
+                <td><span class="skeleton skeleton--text skeleton--date"></span></td>
+                <td class="actions-col"></td>
+              </tr>
+            }
           } @else {
             @for (dossier of rows(); track dossier.id) {
               <tr>
@@ -60,9 +70,11 @@
                   <a [routerLink]="['/dossiers', dossier.id]" class="icon-btn" title="Voir le détail">
                     <i class="fas fa-eye"></i>
                   </a>
-                  <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" (click)="deleteDossier(dossier)">
-                    <i class="fas fa-trash"></i>
-                  </button>
+                  @if (authService.hasPermission(Permission.DossiersWrite)) {
+                    <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" (click)="deleteDossier(dossier)">
+                      <i class="fas fa-trash"></i>
+                    </button>
+                  }
                 </td>
               </tr>
             }
@@ -73,23 +85,40 @@
 
     <!-- Mobile stacked cards -->
     <ul class="dossiers-cards">
-      @for (dossier of rows(); track dossier.id) {
-        <li class="dossier-card">
-          <div class="dossier-card__top">
-            <span class="text-base mono dossier-card__ref">{{ dossier.reference }}</span>
-            <ds-badge [variant]="statusVariant(dossier.statut)">{{ statusLabel(dossier.statut) }}</ds-badge>
-          </div>
-          <p class="text-sm dossier-card__meta">{{ dossier.clientName }} · {{ dossier.vehicleLabel }}</p>
-          <div class="dossier-card__footer">
-            <span class="text-xs dossier-card__date">{{ dossier.dateCreation | date: 'd MMM y' }}</span>
-            <div class="dossier-card__actions">
-              <a [routerLink]="['/dossiers', dossier.id]" class="icon-btn" title="Voir le détail"><i class="fas fa-eye"></i></a>
-              <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" (click)="deleteDossier(dossier)">
-                <i class="fas fa-trash"></i>
-              </button>
+      @if (loading()) {
+        @for (i of skeletonRows; track i) {
+          <li class="dossier-card">
+            <div class="dossier-card__top">
+              <span class="skeleton skeleton--text skeleton--ref"></span>
+              <span class="skeleton skeleton--badge"></span>
             </div>
-          </div>
-        </li>
+            <p class="dossier-card__meta"><span class="skeleton skeleton--text skeleton--meta"></span></p>
+            <div class="dossier-card__footer">
+              <span class="skeleton skeleton--text skeleton--date"></span>
+            </div>
+          </li>
+        }
+      } @else {
+        @for (dossier of rows(); track dossier.id) {
+          <li class="dossier-card">
+            <div class="dossier-card__top">
+              <span class="text-base mono dossier-card__ref">{{ dossier.reference }}</span>
+              <ds-badge [variant]="statusVariant(dossier.statut)">{{ statusLabel(dossier.statut) }}</ds-badge>
+            </div>
+            <p class="text-sm dossier-card__meta">{{ dossier.clientName }} · {{ dossier.vehicleLabel }}</p>
+            <div class="dossier-card__footer">
+              <span class="text-xs dossier-card__date">{{ dossier.dateCreation | date: 'd MMM y' }}</span>
+              <div class="dossier-card__actions">
+                <a [routerLink]="['/dossiers', dossier.id]" class="icon-btn" title="Voir le détail"><i class="fas fa-eye"></i></a>
+                @if (authService.hasPermission(Permission.DossiersWrite)) {
+                  <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" (click)="deleteDossier(dossier)">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                }
+              </div>
+            </div>
+          </li>
+        }
       }
     </ul>
 

@@ -1,4 +1,4 @@
-/** Fine-grained permissions checked via role-permissions map. */
+/** Fine-grained permissions — resolved server-side per user's dynamic-RBAC role, shipped as User.permissions[]. */
 export enum Permission {
   DashboardRead = 'dashboard:read',
   ClientsRead = 'clients:read',

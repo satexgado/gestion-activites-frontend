@@ -53,3 +53,15 @@
   gap: var(--space-2);
   flex-wrap: wrap;
 }
+
+// ---- Loading skeleton — .skeleton/.skeleton--text base in _primitives.scss ----
+.skeleton--icon-box { width: 48px; height: 48px; border-radius: var(--radius-md); }
+.skeleton--plate { width: 130px; height: 18px; margin-bottom: 4px; }
+.skeleton--sub { width: 150px; }
+.skeleton--btn { width: 90px; height: 38px; border-radius: var(--radius-md); }
+.skeleton--section-title { width: 140px; height: 18px; margin-bottom: var(--space-4); }
+.skeleton--dt { width: 90px; height: 11px; margin-bottom: 4px; }
+.skeleton--dd { width: 120px; }
+.skeleton--icon-lg { width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0; }
+.skeleton--stat-value { width: 40px; height: 24px; margin-bottom: 4px; }
+.skeleton--stat-label { width: 60px; }

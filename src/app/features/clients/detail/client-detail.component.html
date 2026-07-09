@@ -1,4 +1,67 @@
-@if (client(); as c) {
+@if (loading()) {
+  <a routerLink="/clients" class="back-link text-sm">
+    <i class="fas fa-arrow-left"></i> Clients / Détail
+  </a>
+
+  <div class="page-header">
+    <div class="title-block">
+      <span class="skeleton skeleton--avatar"></span>
+      <div class="title-block__meta">
+        <span class="skeleton skeleton--text skeleton--name"></span>
+        <span class="skeleton skeleton--text skeleton--email"></span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <span class="skeleton skeleton--text skeleton--btn"></span>
+      <span class="skeleton skeleton--text skeleton--btn"></span>
+    </div>
+  </div>
+
+  <div class="detail-layout">
+    <div class="detail-main">
+      <ds-card class="section-card">
+        <span class="skeleton skeleton--text skeleton--section-title"></span>
+        <dl class="info-list">
+          @for (i of [1, 2, 3, 4]; track i) {
+            <div class="info-list__row">
+              <dt><span class="skeleton skeleton--text skeleton--dt"></span></dt>
+              <dd><span class="skeleton skeleton--text skeleton--dd"></span></dd>
+            </div>
+          }
+        </dl>
+      </ds-card>
+
+      <ds-card class="section-card">
+        <span class="skeleton skeleton--text skeleton--section-title"></span>
+        <ul class="rule-list">
+          @for (i of [1, 2]; track i) {
+            <li class="rule-row">
+              <span class="skeleton skeleton--icon-lg"></span>
+              <div class="rule-row__body">
+                <span class="skeleton skeleton--text skeleton--dd"></span>
+                <span class="skeleton skeleton--text skeleton--email"></span>
+              </div>
+            </li>
+          }
+        </ul>
+      </ds-card>
+    </div>
+
+    <div class="detail-side">
+      <ds-card class="section-card">
+        <span class="skeleton skeleton--text skeleton--section-title"></span>
+        <div class="stat-tiles">
+          @for (i of [1, 2]; track i) {
+            <div class="stat-tile">
+              <span class="skeleton skeleton--text skeleton--stat-value"></span>
+              <span class="skeleton skeleton--text skeleton--stat-label"></span>
+            </div>
+          }
+        </div>
+      </ds-card>
+    </div>
+  </div>
+} @else if (client(); as c) {
   <a routerLink="/clients" class="back-link text-sm">
     <i class="fas fa-arrow-left"></i> Clients / Détail
   </a>
@@ -14,14 +77,16 @@
         <ds-badge [variant]="c.actif ? 'success' : 'neutral'">{{ c.actif ? 'Actif' : 'Inactif' }}</ds-badge>
       }
     </div>
-    <div class="header-actions">
-      <a [routerLink]="['/clients', c.id, 'edit']" class="btn btn--secondary">
-        <i class="fas fa-pen"></i> Modifier
-      </a>
-      <button type="button" class="btn btn--danger" (click)="deleteClient()">
-        <i class="fas fa-trash"></i> Supprimer
-      </button>
-    </div>
+    @if (authService.hasPermission(Permission.ClientsWrite)) {
+      <div class="header-actions">
+        <a [routerLink]="['/clients', c.id, 'edit']" class="btn btn--secondary">
+          <i class="fas fa-pen"></i> Modifier
+        </a>
+        <button type="button" class="btn btn--danger" (click)="deleteClient()">
+          <i class="fas fa-trash"></i> Supprimer
+        </button>
+      </div>
+    }
   </div>
 
   <div class="detail-layout">
@@ -59,9 +124,11 @@
       <ds-card class="section-card">
         <div class="section-card__header">
           <h2 class="text-xl section-card__title">Véhicules</h2>
-          <a [routerLink]="['/vehicles', 'new']" [queryParams]="{ clientId: c.id }" class="text-sm section-card__link">
-            <i class="fas fa-plus"></i> Ajouter
-          </a>
+          @if (authService.hasPermission(Permission.VehiclesWrite)) {
+            <a [routerLink]="['/vehicles', 'new']" [queryParams]="{ clientId: c.id }" class="text-sm section-card__link">
+              <i class="fas fa-plus"></i> Ajouter
+            </a>
+          }
         </div>
 
         @if (!vehiclesLoading() && vehicles().length === 0) {
@@ -103,6 +170,6 @@
       </ds-card>
     </div>
   </div>
-} @else if (!loading()) {
+} @else {
   <p>Client introuvable.</p>
 }

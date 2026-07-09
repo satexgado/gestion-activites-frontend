@@ -12,14 +12,18 @@
   }
 }
 
+// .list-toolbar and .sort-control now live in styles/_primitives.scss —
+// shared with document-type-list and process-template-list.
+
 .toolbar {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  flex: 1;
+  min-width: 200px;
   max-width: 320px;
   height: 38px;
   padding: 0 var(--space-3);
-  margin-bottom: var(--space-5);
   background: var(--color-sunken);
   border: 1px solid transparent;
   border-radius: var(--radius-md);

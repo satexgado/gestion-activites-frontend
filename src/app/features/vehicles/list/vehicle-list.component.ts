@@ -7,7 +7,9 @@ import { ClientService } from '../../clients/data/client.service';
 import { Vehicle } from '../../../core/models/vehicle/vehicle.model';
 import { VehicleFilter } from '../../../core/models/vehicle/vehicle-filter.model';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
+import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { Permission } from '../../../core/models/auth/permission.enum';
 import { vehicleTypeIcon, vehicleTypeLabel } from '../../../core/utils/vehicle-type.util';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsAvatarComponent } from '../../../design-system/ui/ds-avatar/ds-avatar.component';
@@ -28,11 +30,15 @@ export class VehicleListComponent implements OnInit {
   private readonly vehicleService = inject(VehicleService);
   private readonly clientService = inject(ClientService);
   private readonly notifications = inject(NotificationService);
+  protected readonly authService = inject(AuthService);
+  protected readonly Permission = Permission;
 
   protected readonly rows = signal<VehicleRow[]>([]);
   protected readonly meta = signal<PaginationMeta | null>(null);
   protected readonly loading = signal(false);
   protected readonly search = signal('');
+  protected readonly sortField = signal<string | null>(null);
+  protected readonly sortDirection = signal<'asc' | 'desc'>('asc');
 
   private filter: VehicleFilter = { page: 1, per_page: 12 };
 
@@ -55,6 +61,20 @@ export class VehicleListComponent implements OnInit {
 
   protected onPageChange(page: number): void {
     this.filter = { ...this.filter, page };
+    this.load();
+  }
+
+  protected onSortFieldChange(field: string): void {
+    this.sortField.set(field || null);
+    this.sortDirection.set('asc');
+    this.filter = { ...this.filter, sort: field || undefined, direction: field ? 'asc' : undefined, page: 1 };
+    this.load();
+  }
+
+  protected toggleSortDirection(): void {
+    const next = this.sortDirection() === 'asc' ? 'desc' : 'asc';
+    this.sortDirection.set(next);
+    this.filter = { ...this.filter, direction: next };
     this.load();
   }
 

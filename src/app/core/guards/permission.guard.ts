@@ -6,16 +6,23 @@ import { Permission } from '../models/auth/permission.enum';
 
 /**
  * Route guard checking `route.data.permissions` against the current user
- * (any-match). Routes with no `permissions` entry are allowed through —
- * pair with `AuthGuard`/`PortalGuard` at the shell level for session/role checks.
+ * (any-match) and, when set, `route.data.requiresFullAccess` against
+ * `authService.isFullAccess` — the admin module's sole gate, deliberately
+ * separate from the delegable permission catalog (see AuthService). Routes
+ * with neither entry are allowed through — pair with `AuthGuard`/
+ * `PortalGuard` at the shell level for session/role checks.
  */
 export const permissionGuard: CanActivateFn = (route) => {
   const authService = inject(AuthService);
   const router = inject(Router);
 
-  const required = (route.data as AppRouteData)?.permissions;
+  const data = route.data as AppRouteData;
+  const required = data?.permissions;
 
-  if (!required?.length || authService.hasAnyPermission(required)) {
+  const hasRequiredFullAccess = !data?.requiresFullAccess || authService.isFullAccess;
+  const hasRequiredPermission = !required?.length || authService.hasAnyPermission(required);
+
+  if (hasRequiredFullAccess && hasRequiredPermission) {
     return true;
   }
 

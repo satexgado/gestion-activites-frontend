@@ -1,11 +1,13 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { EmptyStateComponent } from '../../../shared';
 import { ClientService } from '../data/client.service';
-import { Client } from '../../../core/models/client/client.model';
+import { Client, ClientType } from '../../../core/models/client/client.model';
 import { ClientFilter } from '../../../core/models/client/client-filter.model';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
+import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { Permission } from '../../../core/models/auth/permission.enum';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { DsAvatarComponent } from '../../../design-system/ui/ds-avatar/ds-avatar.component';
@@ -20,6 +22,10 @@ import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/d
 export class ClientListComponent implements OnInit {
   private readonly clientService = inject(ClientService);
   private readonly notifications = inject(NotificationService);
+  protected readonly authService = inject(AuthService);
+  protected readonly Permission = Permission;
+
+  @ViewChild('filtersRef') private readonly filtersRef?: ElementRef<HTMLElement>;
 
   protected readonly rows = signal<Client[]>([]);
   protected readonly meta = signal<PaginationMeta | null>(null);
@@ -27,6 +33,14 @@ export class ClientListComponent implements OnInit {
   protected readonly search = signal('');
   protected readonly sort = signal<string | null>(null);
   protected readonly direction = signal<'asc' | 'desc'>('asc');
+
+  protected readonly filtersOpen = signal(false);
+  protected readonly typeFilter = signal<ClientType | ''>('');
+  protected readonly actifFilter = signal<'' | 'true' | 'false'>('');
+  protected readonly activeFilterCount = computed(() => (this.typeFilter() ? 1 : 0) + (this.actifFilter() ? 1 : 0));
+
+  /** Fixed-length placeholder array for skeleton rows/cards while loading(). */
+  protected readonly skeletonRows = Array.from({ length: 5 }, (_, i) => i);
 
   private filter: ClientFilter = { page: 1, per_page: 10 };
 
@@ -51,6 +65,48 @@ export class ClientListComponent implements OnInit {
     this.direction.set(nextDirection);
     this.filter = { ...this.filter, sort: 'nom', direction: nextDirection };
     this.load();
+  }
+
+  protected toggleFiltersPanel(): void {
+    this.filtersOpen.update((v) => !v);
+  }
+
+  protected onTypeFilterChange(value: string): void {
+    this.typeFilter.set(value as ClientType | '');
+    this.applyFilters();
+  }
+
+  protected onActifFilterChange(value: string): void {
+    this.actifFilter.set(value as '' | 'true' | 'false');
+    this.applyFilters();
+  }
+
+  protected clearFilters(): void {
+    this.typeFilter.set('');
+    this.actifFilter.set('');
+    this.applyFilters();
+  }
+
+  private applyFilters(): void {
+    this.filter = {
+      ...this.filter,
+      type: this.typeFilter() || undefined,
+      actif: this.actifFilter() === '' ? undefined : this.actifFilter() === 'true',
+      page: 1,
+    };
+    this.load();
+  }
+
+  @HostListener('document:click', ['$event.target'])
+  protected onDocumentClick(target: EventTarget | null): void {
+    if (this.filtersOpen() && target instanceof Node && !this.filtersRef?.nativeElement.contains(target)) {
+      this.filtersOpen.set(false);
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  protected onEscape(): void {
+    this.filtersOpen.set(false);
   }
 
   protected displayName(client: Client): string {

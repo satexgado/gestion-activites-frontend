@@ -325,38 +325,9 @@
   font-weight: var(--font-weight-semibold);
 }
 
-.topbar__search {
-  flex: 1;
-  max-width: 360px;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  height: 38px;
-  padding: 0 var(--space-3);
-  background: var(--color-sunken);
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  color: var(--color-text-tertiary);
-
-  input {
-    flex: 1;
-    border: none;
-    background: transparent;
-    outline: none;
-    font-family: var(--font-sans);
-    font-size: var(--text-sm);
-    color: var(--color-text-primary);
-
-    &::placeholder {
-      color: var(--color-text-tertiary);
-    }
-  }
-
-  &:focus-within {
-    border-color: var(--color-accent);
-    background: var(--color-surface);
-  }
-}
+// app-global-search owns its own styling (see global-search.component.scss)
+// — the .topbar__search container class it used to be wrapped in here is
+// gone now that the search input is a real, self-contained component.
 
 .topbar__actions {
   margin-left: auto;
@@ -454,7 +425,7 @@
 }
 
 @media (max-width: 768px) {
-  .topbar__search {
+  app-global-search {
     display: none;
   }
 

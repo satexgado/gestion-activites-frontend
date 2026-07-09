@@ -1,14 +1,37 @@
 <div class="page-header">
   <h1 class="text-3xl">Types de documents</h1>
-  <a routerLink="new" class="btn btn--primary">
-    <i class="fas fa-plus"></i> Nouveau
-  </a>
+  @if (authService.hasPermission(Permission.DocumentTypesManage)) {
+    <a routerLink="new" class="btn btn--primary">
+      <i class="fas fa-plus"></i> Nouveau
+    </a>
+  }
 </div>
 
-<form class="toolbar" (ngSubmit)="onSearch(searchInput.value)">
-  <i class="fas fa-search"></i>
-  <input #searchInput type="search" class="toolbar__input" placeholder="Rechercher un code ou un libellé…" aria-label="Rechercher un type de document" [value]="search()" />
-</form>
+<div class="list-toolbar">
+  <form class="toolbar" (ngSubmit)="onSearch(searchInput.value)">
+    <i class="fas fa-search"></i>
+    <input #searchInput type="search" class="toolbar__input" placeholder="Rechercher un code ou un libellé…" aria-label="Rechercher un type de document" [value]="search()" />
+  </form>
+
+  <div class="sort-control">
+    <select id="sort-field" [value]="sortField() ?? ''" (change)="onSortFieldChange($any($event.target).value)" aria-label="Trier par">
+      <option value="">Trier par…</option>
+      <option value="label">Libellé</option>
+      <option value="code">Code</option>
+      <option value="taille_max_mo">Taille max. autorisée</option>
+    </select>
+    @if (sortField()) {
+      <button
+        type="button"
+        class="icon-btn"
+        (click)="toggleSortDirection()"
+        [title]="sortDirection() === 'asc' ? 'Ordre croissant' : 'Ordre décroissant'"
+      >
+        <i class="fas" [class.fa-sort-amount-up]="sortDirection() === 'asc'" [class.fa-sort-amount-down]="sortDirection() === 'desc'"></i>
+      </button>
+    }
+  </div>
+</div>
 
 @if (!loading() && rows().length === 0) {
   <app-empty-state
@@ -32,14 +55,16 @@
           @if (!documentType.actif) {
             <ds-badge variant="danger">Inactif</ds-badge>
           }
-          <div class="rule-row__actions">
-            <a [routerLink]="[documentType.id, 'edit']" class="icon-btn" title="Modifier">
-              <i class="fas fa-pen"></i>
-            </a>
-            <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" (click)="deleteDocumentType(documentType)">
-              <i class="fas fa-trash"></i>
-            </button>
-          </div>
+          @if (authService.hasPermission(Permission.DocumentTypesManage)) {
+            <div class="rule-row__actions">
+              <a [routerLink]="[documentType.id, 'edit']" class="icon-btn" title="Modifier">
+                <i class="fas fa-pen"></i>
+              </a>
+              <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" (click)="deleteDocumentType(documentType)">
+                <i class="fas fa-trash"></i>
+              </button>
+            </div>
+          }
         </li>
       }
     </ul>

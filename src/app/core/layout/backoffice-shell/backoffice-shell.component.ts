@@ -1,10 +1,13 @@
 import { Component, HostListener, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet, ActivatedRoute } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { AuthService } from '../../services/auth.service';
 import { ThemeService } from '../../services/theme.service';
 import { BACKOFFICE_NAV_ITEMS, NavItem } from '../../config/nav-items';
 import { AppRouteData } from '../../config/route-data.types';
+import { GlobalSearchComponent } from '../global-search/global-search.component';
+import { NotificationsBellComponent } from '../notifications-bell/notifications-bell.component';
 
 /**
  * AutoSuivi back-office shell (redesign) — dark persistent sidebar
@@ -16,7 +19,7 @@ import { AppRouteData } from '../../config/route-data.types';
 @Component({
   selector: 'app-backoffice-shell',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, GlobalSearchComponent, NotificationsBellComponent],
   templateUrl: './backoffice-shell.component.html',
   styleUrl: './backoffice-shell.component.scss',
 })
@@ -26,7 +29,9 @@ export class BackofficeShellComponent {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
-  protected readonly currentUser = this.authService.currentUser;
+  // toSignal (not a plain snapshot) so the topbar reflects updates made
+  // while the shell is already mounted — e.g. a name change from "Mon profil".
+  protected readonly currentUser = toSignal(this.authService.currentUser$);
 
   protected readonly collapsed = signal(false);
   protected readonly isMobile = signal(this.computeIsMobile());
@@ -58,6 +63,9 @@ export class BackofficeShellComponent {
       return false;
     }
     if (item.permissions?.length && !this.authService.hasAnyPermission(item.permissions)) {
+      return false;
+    }
+    if (item.requiresFullAccess && !this.authService.isFullAccess) {
       return false;
     }
     if (item.children?.length) {

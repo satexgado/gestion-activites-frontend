@@ -1,4 +1,84 @@
-@if (dossier(); as d) {
+@if (loading()) {
+  <a routerLink="/dossiers" class="back-link text-sm">
+    <i class="fas fa-arrow-left"></i> Dossiers actifs / Détail
+  </a>
+
+  <div class="page-header">
+    <div class="title-block">
+      <span class="skeleton skeleton--text skeleton--ref"></span>
+      <span class="skeleton skeleton--text skeleton--badge"></span>
+    </div>
+    <span class="skeleton skeleton--text skeleton--summary"></span>
+
+    <div class="header-actions">
+      @for (i of [1, 2, 3, 4]; track i) {
+        <span class="skeleton skeleton--text skeleton--btn"></span>
+      }
+    </div>
+  </div>
+
+  <div class="detail-layout">
+    <div class="detail-main">
+      <ds-card class="section-card">
+        <span class="skeleton skeleton--text skeleton--section-title"></span>
+        <ol class="stepper">
+          @for (i of [1, 2, 3, 4]; track i) {
+            <li class="stepper__item">
+              <span class="skeleton skeleton--marker"></span>
+              <div class="stepper__body">
+                <span class="skeleton skeleton--text skeleton--step-label"></span>
+                <span class="skeleton skeleton--text skeleton--step-meta"></span>
+              </div>
+            </li>
+          }
+        </ol>
+      </ds-card>
+
+      <ds-card class="section-card">
+        <span class="skeleton skeleton--text skeleton--section-title"></span>
+        <ul class="document-list">
+          @for (i of [1, 2, 3]; track i) {
+            <li class="document-row">
+              <span class="skeleton skeleton--marker"></span>
+              <div class="document-row__body">
+                <div class="document-row__top">
+                  <span class="skeleton skeleton--text skeleton--doc-label"></span>
+                  <span class="skeleton skeleton--text skeleton--badge"></span>
+                </div>
+              </div>
+            </li>
+          }
+        </ul>
+      </ds-card>
+    </div>
+
+    <div class="detail-side">
+      <ds-card class="section-card">
+        <span class="skeleton skeleton--text skeleton--section-title"></span>
+        <dl class="info-list">
+          @for (i of [1, 2, 3, 4]; track i) {
+            <div class="info-list__row">
+              <dt><span class="skeleton skeleton--text skeleton--dt"></span></dt>
+              <dd><span class="skeleton skeleton--text skeleton--dd"></span></dd>
+            </div>
+          }
+        </dl>
+      </ds-card>
+
+      <ds-card class="section-card">
+        <span class="skeleton skeleton--text skeleton--section-title"></span>
+        <ul class="history-list">
+          @for (i of [1, 2, 3]; track i) {
+            <li class="history-item">
+              <span class="skeleton skeleton--text skeleton--hist-date"></span>
+              <span class="skeleton skeleton--text skeleton--dd"></span>
+            </li>
+          }
+        </ul>
+      </ds-card>
+    </div>
+  </div>
+} @else if (dossier(); as d) {
   <a routerLink="/dossiers" class="back-link text-sm">
     <i class="fas fa-arrow-left"></i> Dossiers actifs / Détail
   </a>
@@ -17,22 +97,24 @@
       }
     </p>
 
-    <div class="header-actions">
-      @if (d.statut !== 'finalise' && d.statut !== 'annule') {
-        <button type="button" class="btn btn--primary" [disabled]="working()" (click)="advance()">
-          <i class="fas fa-arrow-right"></i> Étape suivante
+    @if (authService.hasPermission(Permission.DossiersWrite)) {
+      <div class="header-actions">
+        @if (d.statut !== 'finalise' && d.statut !== 'annule') {
+          <button type="button" class="btn btn--primary" [disabled]="working()" (click)="advance()">
+            <i class="fas fa-arrow-right"></i> Étape suivante
+          </button>
+          <button type="button" class="btn btn--secondary" [disabled]="working()" (click)="assignToMe()">
+            <i class="fas fa-user-check"></i> M'assigner
+          </button>
+          <button type="button" class="btn btn--secondary" [disabled]="working()" (click)="cancelDossier()">
+            <i class="fas fa-ban"></i> Annuler
+          </button>
+        }
+        <button type="button" class="btn btn--danger" (click)="deleteDossier()">
+          <i class="fas fa-trash"></i> Supprimer
         </button>
-        <button type="button" class="btn btn--secondary" [disabled]="working()" (click)="assignToMe()">
-          <i class="fas fa-user-check"></i> M'assigner
-        </button>
-        <button type="button" class="btn btn--secondary" [disabled]="working()" (click)="cancelDossier()">
-          <i class="fas fa-ban"></i> Annuler
-        </button>
-      }
-      <button type="button" class="btn btn--danger" (click)="deleteDossier()">
-        <i class="fas fa-trash"></i> Supprimer
-      </button>
-    </div>
+      </div>
+    }
   </div>
 
   <div class="detail-layout">
@@ -109,29 +191,31 @@
                   <span class="text-sm document-row__comment">{{ doc.commentaire }}</span>
                 }
 
-                @if (doc.statut === DocumentStatus.Manquant || doc.statut === DocumentStatus.Rejete) {
-                  <div class="document-row__action">
-                    <app-file-upload [formControl]="fileControlFor(doc.id)" label="Choisir un fichier" />
-                    <button
-                      type="button"
-                      class="btn btn--secondary"
-                      [disabled]="working() || !fileControlFor(doc.id).value"
-                      (click)="uploadDocument(doc)"
-                    >
-                      <i class="fas fa-plus"></i> Ajouter une pièce
-                    </button>
-                  </div>
-                }
+                @if (authService.hasPermission(Permission.DossiersWrite)) {
+                  @if (doc.statut === DocumentStatus.Manquant || doc.statut === DocumentStatus.Rejete) {
+                    <div class="document-row__action">
+                      <app-file-upload [formControl]="fileControlFor(doc.id)" label="Choisir un fichier" />
+                      <button
+                        type="button"
+                        class="btn btn--secondary"
+                        [disabled]="working() || !fileControlFor(doc.id).value"
+                        (click)="uploadDocument(doc)"
+                      >
+                        <i class="fas fa-plus"></i> Ajouter une pièce
+                      </button>
+                    </div>
+                  }
 
-                @if (doc.statut === DocumentStatus.EnAttente) {
-                  <div class="document-row__action">
-                    <button type="button" class="btn btn--secondary" [disabled]="working()" (click)="validateDocument(doc, DocumentStatus.Valide)">
-                      <i class="fas fa-check"></i> Valider
-                    </button>
-                    <button type="button" class="btn btn--danger" [disabled]="working()" (click)="validateDocument(doc, DocumentStatus.Rejete)">
-                      <i class="fas fa-times"></i> Rejeter
-                    </button>
-                  </div>
+                  @if (doc.statut === DocumentStatus.EnAttente) {
+                    <div class="document-row__action">
+                      <button type="button" class="btn btn--secondary" [disabled]="working()" (click)="validateDocument(doc, DocumentStatus.Valide)">
+                        <i class="fas fa-check"></i> Valider
+                      </button>
+                      <button type="button" class="btn btn--danger" [disabled]="working()" (click)="validateDocument(doc, DocumentStatus.Rejete)">
+                        <i class="fas fa-times"></i> Rejeter
+                      </button>
+                    </div>
+                  }
                 }
               </div>
             </li>
@@ -183,6 +267,6 @@
       </ds-card>
     </div>
   </div>
-} @else if (!loading()) {
+} @else {
   <p>Dossier introuvable.</p>
 }

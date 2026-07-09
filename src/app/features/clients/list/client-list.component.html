@@ -1,8 +1,10 @@
 <div class="page-header">
   <h1 class="text-3xl">Clients</h1>
-  <a routerLink="new" class="btn btn--primary">
-    <i class="fas fa-plus"></i> Nouveau client
-  </a>
+  @if (authService.hasPermission(Permission.ClientsWrite)) {
+    <a routerLink="new" class="btn btn--primary">
+      <i class="fas fa-plus"></i> Nouveau client
+    </a>
+  }
 </div>
 
 <ds-card class="list-card">
@@ -11,17 +13,58 @@
       <i class="fas fa-search"></i>
       <input #searchInput type="search" class="toolbar__search-input" placeholder="Rechercher un nom ou un email…" aria-label="Rechercher un client" [value]="search()" />
     </form>
-    <button type="button" class="btn btn--secondary" title="Filtres (à venir)">
-      <i class="fas fa-sliders"></i> Filtres
-    </button>
+    <div class="filters" #filtersRef>
+      <button type="button" class="btn btn--secondary" [class.btn--active]="filtersOpen()" (click)="toggleFiltersPanel()" title="Filtres">
+        <i class="fas fa-sliders"></i> Filtres
+        @if (activeFilterCount() > 0) {
+          <span class="filters__count">{{ activeFilterCount() }}</span>
+        }
+      </button>
+
+      @if (filtersOpen()) {
+        <div class="filters__panel">
+          <div class="filters__field">
+            <label for="filter-type">Type</label>
+            <select id="filter-type" [value]="typeFilter()" (change)="onTypeFilterChange($any($event.target).value)">
+              <option value="">Tous</option>
+              <option value="particulier">Particulier</option>
+              <option value="professionnel">Professionnel</option>
+            </select>
+          </div>
+
+          <div class="filters__field">
+            <label for="filter-actif">Statut</label>
+            <select id="filter-actif" [value]="actifFilter()" (change)="onActifFilterChange($any($event.target).value)">
+              <option value="">Tous</option>
+              <option value="true">Actif</option>
+              <option value="false">Inactif</option>
+            </select>
+          </div>
+
+          @if (activeFilterCount() > 0) {
+            <button type="button" class="filters__clear" (click)="clearFilters()">
+              <i class="fas fa-xmark"></i> Réinitialiser les filtres
+            </button>
+          }
+        </div>
+      }
+    </div>
   </div>
 
   @if (!loading() && rows().length === 0) {
-    <app-empty-state
-      icon="fas fa-users"
-      title="Aucun client"
-      message="Créez votre premier client pour commencer à suivre ses véhicules et dossiers."
-    />
+    @if (activeFilterCount() > 0 || search()) {
+      <app-empty-state
+        icon="fas fa-users"
+        title="Aucun résultat"
+        message="Aucun client ne correspond à ces filtres. Essayez de les modifier ou de les réinitialiser."
+      />
+    } @else {
+      <app-empty-state
+        icon="fas fa-users"
+        title="Aucun client"
+        message="Créez votre premier client pour commencer à suivre ses véhicules et dossiers."
+      />
+    }
   } @else {
     <!-- Desktop table -->
     <div class="clients-table">
@@ -43,9 +86,24 @@
         </thead>
         <tbody>
           @if (loading()) {
-            <tr>
-              <td colspan="6" class="state-row">Chargement…</td>
-            </tr>
+            @for (i of skeletonRows; track i) {
+              <tr>
+                <td>
+                  <div class="client-identity">
+                    <span class="skeleton skeleton--avatar"></span>
+                    <div class="client-identity__meta">
+                      <span class="skeleton skeleton--text skeleton--name"></span>
+                      <span class="skeleton skeleton--text skeleton--email"></span>
+                    </div>
+                  </div>
+                </td>
+                <td><span class="skeleton skeleton--text skeleton--phone"></span></td>
+                <td class="text-center-col"><span class="skeleton skeleton--text skeleton--num"></span></td>
+                <td class="text-center-col"><span class="skeleton skeleton--text skeleton--num"></span></td>
+                <td><span class="skeleton skeleton--badge"></span></td>
+                <td class="actions-col"></td>
+              </tr>
+            }
           } @else {
             @for (client of rows(); track client.id) {
               <tr>
@@ -70,12 +128,14 @@
                   <a [routerLink]="[client.id]" class="icon-btn" title="Voir le détail">
                     <i class="fas fa-eye"></i>
                   </a>
-                  <a [routerLink]="[client.id, 'edit']" class="icon-btn" title="Modifier">
-                    <i class="fas fa-pen"></i>
-                  </a>
-                  <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" (click)="deleteClient(client)">
-                    <i class="fas fa-trash"></i>
-                  </button>
+                  @if (authService.hasPermission(Permission.ClientsWrite)) {
+                    <a [routerLink]="[client.id, 'edit']" class="icon-btn" title="Modifier">
+                      <i class="fas fa-pen"></i>
+                    </a>
+                    <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" (click)="deleteClient(client)">
+                      <i class="fas fa-trash"></i>
+                    </button>
+                  }
                 </td>
               </tr>
             }
@@ -86,7 +146,34 @@
 
     <!-- Mobile stacked cards -->
     <ul class="clients-cards">
-      @for (client of rows(); track client.id) {
+      @if (loading()) {
+        @for (i of skeletonRows; track i) {
+          <li class="client-card">
+            <div class="client-card__header">
+              <span class="skeleton skeleton--avatar-lg"></span>
+              <div class="client-card__identity">
+                <span class="skeleton skeleton--text skeleton--name"></span>
+                <span class="skeleton skeleton--text skeleton--email"></span>
+              </div>
+              <span class="skeleton skeleton--badge"></span>
+            </div>
+            <div class="client-card__tiles">
+              <div class="client-card__tile">
+                <span class="skeleton skeleton--text skeleton--tile-value"></span>
+                <span class="skeleton skeleton--text skeleton--tile-label"></span>
+              </div>
+              <div class="client-card__tile">
+                <span class="skeleton skeleton--text skeleton--tile-value"></span>
+                <span class="skeleton skeleton--text skeleton--tile-label"></span>
+              </div>
+            </div>
+            <div class="client-card__footer">
+              <span class="skeleton skeleton--text skeleton--phone"></span>
+            </div>
+          </li>
+        }
+      } @else {
+        @for (client of rows(); track client.id) {
         <li class="client-card">
           <div class="client-card__header">
             <ds-avatar [name]="displayName(client)" size="lg" />
@@ -116,13 +203,16 @@
             }
             <div class="client-card__actions">
               <a [routerLink]="[client.id]" class="icon-btn" title="Voir le détail"><i class="fas fa-eye"></i></a>
-              <a [routerLink]="[client.id, 'edit']" class="icon-btn" title="Modifier"><i class="fas fa-pen"></i></a>
-              <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" (click)="deleteClient(client)">
-                <i class="fas fa-trash"></i>
-              </button>
+              @if (authService.hasPermission(Permission.ClientsWrite)) {
+                <a [routerLink]="[client.id, 'edit']" class="icon-btn" title="Modifier"><i class="fas fa-pen"></i></a>
+                <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" (click)="deleteClient(client)">
+                  <i class="fas fa-trash"></i>
+                </button>
+              }
             </div>
           </div>
         </li>
+        }
       }
     </ul>
 

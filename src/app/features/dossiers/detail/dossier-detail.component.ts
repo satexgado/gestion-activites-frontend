@@ -11,6 +11,7 @@ import { DocumentTypeService } from '../../document-types/data/document-type.ser
 import { ProcessTemplateService } from '../../process-templates/data/process-template.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { Permission } from '../../../core/models/auth/permission.enum';
 import { Dossier, DossierDocument, DocumentStatus } from '../../../core/models/dossier/dossier.model';
 import { Client } from '../../../core/models/client/client.model';
 import { Vehicle } from '../../../core/models/vehicle/vehicle.model';
@@ -38,9 +39,10 @@ export class DossierDetailComponent implements OnInit {
   private readonly vehicleService = inject(VehicleService);
   private readonly documentTypeService = inject(DocumentTypeService);
   private readonly processTemplateService = inject(ProcessTemplateService);
-  private readonly authService = inject(AuthService);
+  protected readonly authService = inject(AuthService);
   private readonly notifications = inject(NotificationService);
 
+  protected readonly Permission = Permission;
   protected readonly DocumentStatus = DocumentStatus;
   protected readonly statusVariant = dossierStatusVariant;
   protected readonly documentStatusVariant = documentStatusVariant;

@@ -1,0 +1,86 @@
+<div class="page-header">
+  <h1 class="text-3xl">Journal d'activité</h1>
+</div>
+
+<ds-card class="list-card">
+  <div class="toolbar">
+    <form class="toolbar__search" (ngSubmit)="onSearch(searchInput.value)">
+      <i class="fas fa-search"></i>
+      <input #searchInput type="search" class="toolbar__search-input" placeholder="Rechercher…" aria-label="Rechercher dans le journal" [value]="search()" />
+    </form>
+
+    <select class="toolbar__select" aria-label="Filtrer par utilisateur" [value]="actorFilter()" (change)="onActorFilterChange($any($event.target).value)">
+      <option value="">Tous les utilisateurs</option>
+      @for (actor of actors(); track actor.id) {
+        <option [value]="actor.id">{{ actor.name }}</option>
+      }
+    </select>
+
+    <select class="toolbar__select" aria-label="Filtrer par action" [value]="actionFilter()" (change)="onActionFilterChange($any($event.target).value)">
+      <option value="">Toutes les actions</option>
+      @for (group of actionGroups(); track group.group) {
+        <optgroup [label]="group.group">
+          @for (action of group.actions; track action) {
+            <option [value]="action">{{ actionLabel(action) }}</option>
+          }
+        </optgroup>
+      }
+    </select>
+
+    <div class="toolbar__date-range">
+      <input type="date" class="toolbar__date" aria-label="Du" [value]="dateFrom()" (change)="onDateFromChange($any($event.target).value)" />
+      <span class="text-xs">au</span>
+      <input type="date" class="toolbar__date" aria-label="Au" [value]="dateTo()" (change)="onDateToChange($any($event.target).value)" />
+    </div>
+
+    <button type="button" class="btn btn--secondary" (click)="resetFilters()">
+      <i class="fas fa-rotate-left"></i> Réinitialiser
+    </button>
+  </div>
+
+  @if (!loading() && rows().length === 0) {
+    <app-empty-state
+      icon="fas fa-clipboard-list"
+      title="Aucune activité"
+      message="Aucune action ne correspond à ces filtres."
+    />
+  } @else {
+    <div class="activity-table">
+      <table>
+        <thead>
+          <tr>
+            <th>Date / heure</th>
+            <th>Utilisateur</th>
+            <th>Action</th>
+            <th>Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (loading()) {
+            @for (i of skeletonRows; track i) {
+              <tr>
+                <td><span class="skeleton skeleton--text skeleton--date"></span></td>
+                <td><span class="skeleton skeleton--text skeleton--name"></span></td>
+                <td><span class="skeleton skeleton--badge"></span></td>
+                <td><span class="skeleton skeleton--text skeleton--desc"></span></td>
+              </tr>
+            }
+          } @else {
+            @for (log of rows(); track log.id) {
+              <tr>
+                <td class="text-sm mono">{{ log.createdAt | date: 'd MMM y, HH:mm' }}</td>
+                <td class="text-sm">{{ log.actorName }}</td>
+                <td><ds-badge [variant]="actionVariant(log.action)">{{ actionLabel(log.action) }}</ds-badge></td>
+                <td class="text-sm">{{ log.description }}</td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (meta(); as m) {
+      <ds-pagination [meta]="m" itemLabel="actions" (pageChange)="onPageChange($event)" />
+    }
+  }
+</ds-card>

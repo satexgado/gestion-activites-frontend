@@ -190,6 +190,32 @@
   }
 }
 
+// Below ~480px, icon + label/code no longer have room to sit on the same
+// line as badge(s) + actions without squeezing .rule-row__body down to a
+// sliver (forcing near single-character line wraps that visually collide
+// with the badge). Wrap onto a second line instead: icon+body keep the top
+// row, badge(s)+actions move to their own row underneath, indented past the icon.
+@media (max-width: 480px) {
+  .rule-row {
+    flex-wrap: wrap;
+    row-gap: var(--space-2);
+  }
+
+  .rule-row__body {
+    flex-basis: 0;
+    min-width: calc(100% - 36px - var(--space-3));
+  }
+
+  .rule-row__icon ~ ds-badge,
+  .rule-row__actions {
+    margin-left: calc(36px + var(--space-3));
+  }
+
+  .rule-row__actions {
+    margin-left: auto;
+  }
+}
+
 .rule-row__icon {
   flex-shrink: 0;
   width: 36px;
@@ -574,4 +600,63 @@ ds-card.section-card {
 .history-item__author {
   color: var(--color-text-tertiary);
   font-style: italic;
+}
+
+// ---- Loading skeleton — shared shimmer base. Pages reuse their own real
+// layout classes (.detail-layout, .section-card, .info-list, .rule-row...)
+// for structure and only swap leaf text/icons for a .skeleton bar, so the
+// skeleton matches the real layout exactly and there's no reflow once data
+// arrives. Page-specific widths (e.g. .skeleton--value) live in that page's
+// own component styles, not here. ----
+@keyframes skeleton-shimmer {
+  from { background-position: -200% 0; }
+  to { background-position: 200% 0; }
+}
+
+.skeleton {
+  display: block;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, var(--color-sunken) 25%, var(--color-border) 50%, var(--color-sunken) 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.6s ease-in-out infinite;
+}
+
+.skeleton--text {
+  height: 14px;
+}
+
+// ---- List toolbar + sort control — search box paired with a "Trier par"
+// select and direction toggle, used by list screens with no sortable table
+// header (card grids, rule-lists): vehicles, document types, process
+// templates. Each screen still owns its own .toolbar (search pill) sizing. ----
+.list-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+  flex-wrap: wrap;
+}
+
+.sort-control {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+
+  select {
+    height: 38px;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--color-text-primary);
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+
+    &:focus-visible {
+      outline: none;
+      border-color: var(--color-accent);
+      box-shadow: 0 0 0 3px var(--focus-ring);
+    }
+  }
 }

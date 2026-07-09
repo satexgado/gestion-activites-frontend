@@ -53,7 +53,7 @@
     </nav>
 
     <div class="sidebar__footer">
-      @if (currentUser; as user) {
+      @if (currentUser(); as user) {
         <div class="sidebar__user" [title]="user.name">
           <span class="sidebar__avatar">{{ user.name.charAt(0) }}</span>
           @if (!collapsed() || isMobile()) {
@@ -87,20 +87,15 @@
         <span class="topbar__breadcrumb-current">{{ breadcrumb() }}</span>
       </nav>
 
-      <div class="topbar__search">
-        <i class="fas fa-search"></i>
-        <input type="text" placeholder="Rechercher un dossier, un client…" />
-      </div>
+      <app-global-search />
 
       <div class="topbar__actions">
         <button type="button" class="topbar__icon-btn" (click)="themeService.toggle()" [title]="themeService.theme() === 'light' ? 'Mode sombre' : 'Mode clair'">
           <i class="fas" [class.fa-moon]="themeService.theme() === 'light'" [class.fa-sun]="themeService.theme() === 'dark'"></i>
         </button>
-        <button type="button" class="topbar__icon-btn" title="Notifications">
-          <i class="far fa-bell"></i>
-        </button>
+        <app-notifications-bell />
 
-        @if (currentUser; as user) {
+        @if (currentUser(); as user) {
           <div class="topbar__user">
             <button type="button" class="topbar__user-btn" (click)="toggleUserMenu()">
               <span class="topbar__avatar">{{ user.name.charAt(0) }}</span>
@@ -111,6 +106,9 @@
                   <span class="text-sm topbar__user-menu-name">{{ user.name }}</span>
                   <span class="text-xs topbar__user-menu-email">{{ user.email }}</span>
                 </div>
+                <a routerLink="/profile" class="topbar__user-menu-item" (click)="userMenuOpen.set(false)">
+                  <i class="fas fa-user"></i> Mon profil
+                </a>
                 <button type="button" class="topbar__user-menu-item" (click)="logout()">
                   <i class="fas fa-sign-out-alt"></i> Se déconnecter
                 </button>
