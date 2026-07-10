@@ -20,4 +20,8 @@ export interface Client {
   dossiersCount?: number;
   /** Derived: has at least one non-final dossier. Present only on list responses. */
   actif?: boolean;
+  /** Whether a portal-login user (role='client') is linked to this client. Present on list/detail responses (see ClientController@index/show). */
+  hasAccount?: boolean;
+  /** The linked portal user's id, when hasAccount is true. */
+  accountUserId?: number;
 }

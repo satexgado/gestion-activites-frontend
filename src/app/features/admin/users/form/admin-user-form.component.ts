@@ -54,7 +54,19 @@ export class AdminUserFormComponent implements OnInit {
 
       if (!idParam) {
         this.editingId.set(null);
-        this.form.reset({ name: '', email: '', password: '', role: '', clientId: null });
+        // Pre-fill role/clientId when arriving from a "create account for this
+        // client" shortcut (client-list/client-detail) — query params only,
+        // never used when editing an existing user.
+        const query = this.route.snapshot.queryParamMap;
+        const presetRole = query.get('role') ?? '';
+        const presetClientId = query.get('clientId');
+        this.form.reset({
+          name: '',
+          email: '',
+          password: '',
+          role: presetRole,
+          clientId: presetClientId ? Number(presetClientId) : null,
+        });
         this.form.controls.password.addValidators([Validators.required, Validators.minLength(8)]);
         this.form.controls.password.updateValueAndValidity();
         return;

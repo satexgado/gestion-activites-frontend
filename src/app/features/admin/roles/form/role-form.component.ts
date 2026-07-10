@@ -5,13 +5,8 @@ import { RoleService } from '../data/role.service';
 import { PermissionCatalogService } from '../data/permission-catalog.service';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { RolePayload } from '../../../../core/models/admin/role.model';
-import { PermissionCatalogItem } from '../../../../core/models/admin/permission-catalog-item.model';
+import { groupPermissionsByCatalog, PermissionGroup } from '../../../../core/utils/permission-group.util';
 import { DsCardComponent } from '../../../../design-system/ui/ds-card/ds-card.component';
-
-interface PermissionGroup {
-  group: string;
-  items: PermissionCatalogItem[];
-}
 
 @Component({
   selector: 'app-role-form',
@@ -42,12 +37,10 @@ export class RoleFormComponent implements OnInit {
 
   ngOnInit(): void {
     this.permissionCatalogService.list().subscribe((response) => {
-      const byGroup = new Map<string, PermissionCatalogItem[]>();
-      for (const item of response.data) {
-        const key = item.group ?? 'Autres';
-        byGroup.set(key, [...(byGroup.get(key) ?? []), item]);
-      }
-      this.permissionGroups.set(Array.from(byGroup.entries()).map(([group, items]) => ({ group, items })));
+      // Group the full catalog (not just a role's selected subset) — passing
+      // every item's own id as the filter is a no-op filter, so this reuses
+      // the same shared grouping logic as the role/user preview drawers.
+      this.permissionGroups.set(groupPermissionsByCatalog(response.data.map((item) => item.id), response.data));
     });
 
     this.route.paramMap.subscribe((params) => {

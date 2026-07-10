@@ -16,7 +16,6 @@ interface ActionGroup {
   actions: string[];
 }
 
-/** Turns 'clients:created' into a readable 'Clients — created'-style fallback label when no nicer mapping exists. */
 const GROUP_LABELS: Record<string, string> = {
   auth: 'Connexion',
   users: 'Utilisateurs',
@@ -29,9 +28,29 @@ const GROUP_LABELS: Record<string, string> = {
   'process-templates': 'Modèles de processus',
 };
 
+/** The verb half of every action slug currently written by ActivityLog::record() (backend) — see the grep-confirmed
+ * full list across AuthController/ClientController/VehicleController/DossierController/DossierWorkflowController/
+ * DossierDocumentController/PortalDossierController/DocumentTypeController/ProcessTemplateController/Admin\*. */
+const VERB_LABELS: Record<string, string> = {
+  created: 'Créé',
+  updated: 'Modifié',
+  deleted: 'Supprimé',
+  'status-changed': 'Statut modifié',
+  login: 'Connexion',
+  logout: 'Déconnexion',
+  'profile-updated': 'Profil mis à jour',
+  advanced: 'Étape avancée',
+  'self-assigned': 'Auto-assigné',
+  reassigned: 'Réassigné',
+  cancelled: 'Annulé',
+  uploaded: 'Déposé',
+  validated: 'Validé',
+  'uploaded-by-client': 'Déposé par le client',
+};
+
 function actionLabel(action: string): string {
   const verb = action.split(':')[1] ?? action;
-  return verb.replace(/-/g, ' ');
+  return VERB_LABELS[verb] ?? verb.replace(/-/g, ' ');
 }
 
 function actionVariant(action: string): DsBadgeVariant {

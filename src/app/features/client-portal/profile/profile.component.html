@@ -28,6 +28,12 @@
         <dt class="text-xs">Adresse</dt>
         <dd class="text-sm">{{ c.adresse || '—' }}</dd>
       </div>
+      @if (c.identifiantLegal) {
+        <div class="info-list__row">
+          <dt class="text-xs">Identifiant légal</dt>
+          <dd class="text-sm mono">{{ c.identifiantLegal }}</dd>
+        </div>
+      }
     </dl>
   </ds-card>
 } @else if (!loading()) {

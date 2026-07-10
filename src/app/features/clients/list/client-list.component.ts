@@ -32,8 +32,8 @@ export class ClientListComponent implements OnInit {
   protected readonly meta = signal<PaginationMeta | null>(null);
   protected readonly loading = signal(false);
   protected readonly search = signal('');
-  protected readonly sort = signal<string | null>(null);
-  protected readonly direction = signal<'asc' | 'desc'>('asc');
+  protected readonly sortField = signal<string | null>(null);
+  protected readonly sortDirection = signal<'asc' | 'desc'>('asc');
 
   protected readonly filtersOpen = signal(false);
   protected readonly typeFilter = signal<ClientType | ''>('');
@@ -60,11 +60,17 @@ export class ClientListComponent implements OnInit {
     this.load();
   }
 
-  protected toggleSort(): void {
-    const nextDirection = this.sort() === 'nom' && this.direction() === 'asc' ? 'desc' : 'asc';
-    this.sort.set('nom');
-    this.direction.set(nextDirection);
-    this.filter = { ...this.filter, sort: 'nom', direction: nextDirection };
+  protected onSortFieldChange(field: string): void {
+    this.sortField.set(field || null);
+    this.sortDirection.set('asc');
+    this.filter = { ...this.filter, sort: field || undefined, direction: field ? 'asc' : undefined, page: 1 };
+    this.load();
+  }
+
+  protected toggleSortDirection(): void {
+    const next = this.sortDirection() === 'asc' ? 'desc' : 'asc';
+    this.sortDirection.set(next);
+    this.filter = { ...this.filter, direction: next };
     this.load();
   }
 

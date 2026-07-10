@@ -42,30 +42,39 @@
 } @else {
   <ds-card class="list-card">
     <ul class="rule-list">
-      @for (template of rows(); track template.id) {
-        <li class="rule-row">
-          <span class="rule-row__icon"><i class="fas fa-project-diagram"></i></span>
-          <div class="rule-row__body">
-            <span class="text-base rule-row__label">{{ template.label }}</span>
-            <span class="text-xs rule-row__meta">{{ template.etapes.length }} étape{{ template.etapes.length > 1 ? 's' : '' }}</span>
-          </div>
-          @if (!template.actif) {
-            <ds-badge variant="danger">Inactif</ds-badge>
-          }
-          @if (authService.hasPermission(Permission.ProcessTemplatesManage)) {
-            <div class="rule-row__actions">
-              <a [routerLink]="[template.id, 'edit']" class="icon-btn" title="Modifier">
-                <i class="fas fa-pen"></i>
-              </a>
-              <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" (click)="deleteProcessTemplate(template)">
-                <i class="fas fa-trash"></i>
-              </button>
-              <a [routerLink]="[template.id, 'edit']" class="icon-btn rule-row__chevron" title="Ouvrir">
-                <i class="fas fa-chevron-right"></i>
-              </a>
+      @if (loading()) {
+        @for (i of skeletonRows; track i) {
+          <li class="rule-row">
+            <span class="skeleton skeleton--icon"></span>
+            <div class="rule-row__body">
+              <span class="skeleton skeleton--text skeleton--label"></span>
+              <span class="skeleton skeleton--text skeleton--meta"></span>
             </div>
-          }
-        </li>
+          </li>
+        }
+      } @else {
+        @for (template of rows(); track template.id) {
+          <li class="rule-row">
+            <span class="rule-row__icon"><i class="fas fa-project-diagram"></i></span>
+            <div class="rule-row__body">
+              <span class="text-base rule-row__label">{{ template.label }}</span>
+              <span class="text-xs rule-row__meta">{{ template.etapes.length }} étape{{ template.etapes.length > 1 ? 's' : '' }}</span>
+            </div>
+            @if (!template.actif) {
+              <ds-badge variant="danger">Inactif</ds-badge>
+            }
+            @if (authService.hasPermission(Permission.ProcessTemplatesManage)) {
+              <div class="rule-row__actions">
+                <a [routerLink]="[template.id, 'edit']" class="icon-btn" title="Modifier">
+                  <i class="fas fa-pen"></i>
+                </a>
+                <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" (click)="deleteProcessTemplate(template)">
+                  <i class="fas fa-trash"></i>
+                </button>
+              </div>
+            }
+          </li>
+        }
       }
     </ul>
   </ds-card>

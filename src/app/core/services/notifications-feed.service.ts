@@ -1,8 +1,8 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { Injectable, WritableSignal, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { NotificationList, NotificationPage } from '../models/notification/notification.model';
+import { AppNotification, NotificationList, NotificationPage } from '../models/notification/notification.model';
 
 /**
  * The backoffice notification bell's data — distinct from NotificationService
@@ -36,5 +36,25 @@ export class NotificationsFeedService {
 
   markAllRead(): Observable<void> {
     return this.http.post<void>(`${this.apiUrl}/notifications/read-all`, {});
+  }
+
+  /** Marks one notification read server-side, then applies the same local-state update the bell and the full notifications page both need. */
+  markReadAndUpdate(
+    id: number,
+    notifications: WritableSignal<AppNotification[]>,
+    unreadCount: WritableSignal<number>
+  ): void {
+    this.markRead(id).subscribe(() => {
+      notifications.update((list) => list.map((n) => (n.id === id ? { ...n, readAt: new Date().toISOString() } : n)));
+      unreadCount.update((count) => Math.max(0, count - 1));
+    });
+  }
+
+  /** Marks every notification read server-side, then applies the same local-state update the bell and the full notifications page both need. */
+  markAllReadAndUpdate(notifications: WritableSignal<AppNotification[]>, unreadCount: WritableSignal<number>): void {
+    this.markAllRead().subscribe(() => {
+      notifications.update((list) => list.map((n) => ({ ...n, readAt: n.readAt ?? new Date().toISOString() })));
+      unreadCount.set(0);
+    });
   }
 }

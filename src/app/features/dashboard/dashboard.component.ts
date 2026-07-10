@@ -8,6 +8,7 @@ import { ProcessTemplateService } from '../process-templates/data/process-templa
 import { DashboardSummary } from '../../core/models/dashboard/dashboard.model';
 import { DOSSIER_STATUS_LABELS } from '../../core/config/route-data.types';
 import { dossierStatusVariant } from '../../core/utils/status-variant.util';
+import { clientDisplayName } from '../../core/utils/client-display-name.util';
 import { DsCardComponent } from '../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../design-system/ui/ds-badge/ds-badge.component';
 
@@ -37,7 +38,7 @@ export class DashboardComponent implements OnInit {
       vehicles: this.vehicleService.list({ per_page: 100 }),
       processTemplates: this.processTemplateService.list({ per_page: 100 }),
     }).subscribe(({ summary, clients, vehicles, processTemplates }) => {
-      clients.data.forEach((c) => this.clientNames.set(c.id, `${c.nom} ${c.prenom ?? ''}`.trim()));
+      clients.data.forEach((c) => this.clientNames.set(c.id, clientDisplayName(c)));
       vehicles.data.forEach((v) => this.vehiclePlates.set(v.id, v.immatriculation ?? `${v.marque} ${v.modele}`));
       processTemplates.data.forEach((p) => this.processTemplateLabels.set(p.id, p.label));
 

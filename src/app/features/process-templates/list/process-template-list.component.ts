@@ -31,6 +31,9 @@ export class ProcessTemplateListComponent implements OnInit {
   protected readonly sortField = signal<string | null>(null);
   protected readonly sortDirection = signal<'asc' | 'desc'>('asc');
 
+  /** Fixed-length placeholder array for skeleton rows while loading(). */
+  protected readonly skeletonRows = Array.from({ length: 5 }, (_, i) => i);
+
   private filter: ProcessTemplateFilter = { page: 1, per_page: 10 };
 
   ngOnInit(): void {

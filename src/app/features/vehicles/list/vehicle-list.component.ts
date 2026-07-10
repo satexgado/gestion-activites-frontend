@@ -40,6 +40,9 @@ export class VehicleListComponent implements OnInit {
   protected readonly sortField = signal<string | null>(null);
   protected readonly sortDirection = signal<'asc' | 'desc'>('asc');
 
+  /** Fixed-length placeholder array for skeleton cards while loading(). */
+  protected readonly skeletonRows = Array.from({ length: 6 }, (_, i) => i);
+
   private filter: VehicleFilter = { page: 1, per_page: 12 };
 
   ngOnInit(): void {

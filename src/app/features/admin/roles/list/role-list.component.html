@@ -5,44 +5,71 @@
   </a>
 </div>
 
-@if (!loading() && rows().length === 0) {
-  <app-empty-state
-    icon="fas fa-shield-alt"
-    title="Aucun rôle"
-    message="Créez un rôle pour définir un nouvel ensemble de permissions."
-  />
+<div class="list-toolbar">
+  <form class="toolbar" (ngSubmit)="onSearch(searchInput.value)">
+    <i class="fas fa-search"></i>
+    <input #searchInput type="search" class="toolbar__input" placeholder="Rechercher un rôle…" aria-label="Rechercher un rôle" [value]="search()" (input)="onSearch(searchInput.value)" />
+  </form>
+</div>
+
+@if (!loading() && filteredRows().length === 0) {
+  @if (search()) {
+    <app-empty-state
+      icon="fas fa-shield-alt"
+      title="Aucun résultat"
+      message="Aucun rôle ne correspond à cette recherche."
+    />
+  } @else {
+    <app-empty-state
+      icon="fas fa-shield-alt"
+      title="Aucun rôle"
+      message="Créez un rôle pour définir un nouvel ensemble de permissions."
+    />
+  }
 } @else {
   <ds-card class="list-card">
     <ul class="rule-list">
-      @for (role of rows(); track role.id) {
-        <li class="rule-row">
-          <span class="rule-row__icon"><i class="fas fa-shield-alt"></i></span>
-          <div class="rule-row__body">
-            <span class="text-base rule-row__label">{{ role.label }}</span>
-            <span class="text-xs rule-row__meta">
-              {{ role.permissionCount }} permission{{ (role.permissionCount ?? 0) > 1 ? 's' : '' }} · {{ role.userCount }} utilisateur{{ (role.userCount ?? 0) > 1 ? 's' : '' }}
-            </span>
-          </div>
-          @if (role.isFullAccess) {
-            <ds-badge variant="warning">Accès complet</ds-badge>
-          }
-          @if (role.isSystem) {
-            <ds-badge variant="neutral">Système</ds-badge>
-          }
-          <div class="rule-row__actions">
-            <button type="button" class="icon-btn" title="Aperçu du rôle" (click)="openRolePreview(role)">
-              <i class="fas fa-search-plus"></i>
-            </button>
-            @if (!role.isSystem) {
-              <a [routerLink]="[role.id, 'edit']" class="icon-btn" title="Modifier">
-                <i class="fas fa-pen"></i>
-              </a>
-              <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" (click)="deleteRole(role)">
-                <i class="fas fa-trash"></i>
-              </button>
+      @if (loading()) {
+        @for (i of skeletonRows; track i) {
+          <li class="rule-row">
+            <span class="skeleton skeleton--icon"></span>
+            <div class="rule-row__body">
+              <span class="skeleton skeleton--text skeleton--label"></span>
+              <span class="skeleton skeleton--text skeleton--meta"></span>
+            </div>
+          </li>
+        }
+      } @else {
+        @for (role of filteredRows(); track role.id) {
+          <li class="rule-row">
+            <span class="rule-row__icon"><i class="fas fa-shield-alt"></i></span>
+            <div class="rule-row__body">
+              <span class="text-base rule-row__label">{{ role.label }}</span>
+              <span class="text-xs rule-row__meta">
+                {{ role.permissionCount }} permission{{ (role.permissionCount ?? 0) > 1 ? 's' : '' }} · {{ role.userCount }} utilisateur{{ (role.userCount ?? 0) > 1 ? 's' : '' }}
+              </span>
+            </div>
+            @if (role.isFullAccess) {
+              <ds-badge variant="warning">Accès complet</ds-badge>
             }
-          </div>
-        </li>
+            @if (role.isSystem) {
+              <ds-badge variant="neutral">Système</ds-badge>
+            }
+            <div class="rule-row__actions">
+              <button type="button" class="icon-btn" title="Aperçu du rôle" (click)="openRolePreview(role)">
+                <i class="fas fa-search-plus"></i>
+              </button>
+              @if (!role.isSystem) {
+                <a [routerLink]="[role.id, 'edit']" class="icon-btn" title="Modifier">
+                  <i class="fas fa-pen"></i>
+                </a>
+                <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" (click)="deleteRole(role)">
+                  <i class="fas fa-trash"></i>
+                </button>
+              }
+            </div>
+          </li>
+        }
       }
     </ul>
   </ds-card>

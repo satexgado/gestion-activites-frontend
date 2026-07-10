@@ -43,38 +43,57 @@
   />
 } @else {
   <div class="vehicle-grid">
-    @for (vehicle of rows(); track vehicle.id) {
-      <ds-card class="vehicle-card">
-        <div class="vehicle-card__top">
-          <span class="vehicle-card__type-icon"><i [class]="typeIcon(vehicle.type)"></i></span>
-          <span class="text-xs vehicle-card__type-label">{{ typeLabel(vehicle.type) }}</span>
-          <div class="vehicle-card__actions">
-            <a [routerLink]="[vehicle.id]" class="icon-btn" title="Voir le détail"><i class="fas fa-eye"></i></a>
-            @if (authService.hasPermission(Permission.VehiclesWrite)) {
-              <a [routerLink]="[vehicle.id, 'edit']" class="icon-btn" title="Modifier"><i class="fas fa-pen"></i></a>
-              <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" (click)="deleteVehicle(vehicle)">
-                <i class="fas fa-trash"></i>
-              </button>
-            }
+    @if (loading()) {
+      @for (i of skeletonRows; track i) {
+        <ds-card class="vehicle-card">
+          <div class="vehicle-card__top">
+            <span class="skeleton skeleton--type-icon"></span>
+            <span class="skeleton skeleton--text skeleton--type-label"></span>
           </div>
-        </div>
+          <p class="skeleton skeleton--text skeleton--plate"></p>
+          <p class="skeleton skeleton--text skeleton--model"></p>
+          <div class="vehicle-card__footer">
+            <div class="vehicle-card__owner">
+              <span class="skeleton skeleton--avatar"></span>
+              <span class="skeleton skeleton--text skeleton--owner"></span>
+            </div>
+          </div>
+        </ds-card>
+      }
+    } @else {
+      @for (vehicle of rows(); track vehicle.id) {
+        <ds-card class="vehicle-card">
+          <div class="vehicle-card__top">
+            <span class="vehicle-card__type-icon"><i [class]="typeIcon(vehicle.type)"></i></span>
+            <span class="text-xs vehicle-card__type-label">{{ typeLabel(vehicle.type) }}</span>
+            <div class="vehicle-card__actions">
+              <a [routerLink]="[vehicle.id]" class="icon-btn" title="Voir le détail"><i class="fas fa-eye"></i></a>
+              @if (authService.hasPermission(Permission.VehiclesWrite)) {
+                <a [routerLink]="[vehicle.id, 'edit']" class="icon-btn" title="Modifier"><i class="fas fa-pen"></i></a>
+                <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" (click)="deleteVehicle(vehicle)">
+                  <i class="fas fa-trash"></i>
+                </button>
+              }
+            </div>
+          </div>
 
-        <p class="mono text-2xl vehicle-card__plate">{{ vehicle.immatriculation ?? 'Sans plaque' }}</p>
-        <p class="text-base vehicle-card__model">{{ vehicle.marque }} {{ vehicle.modele }}</p>
-        @if (year(vehicle.dateMiseEnCirculation); as y) {
-          <p class="text-sm vehicle-card__year">{{ y }}</p>
-        }
+          <p class="mono text-2xl vehicle-card__plate">{{ vehicle.immatriculation ?? 'Sans plaque' }}</p>
+          <p class="text-base vehicle-card__model">{{ vehicle.marque }} {{ vehicle.modele }}</p>
+          @if (year(vehicle.dateMiseEnCirculation); as y) {
+            <p class="text-sm vehicle-card__year">{{ y }}</p>
+          }
 
-        <div class="vehicle-card__footer">
-          <a [routerLink]="['/clients', vehicle.clientId]" class="vehicle-card__owner">
-            <ds-avatar [name]="vehicle.ownerName" size="sm" />
-            <span class="text-sm">{{ vehicle.ownerName }}</span>
-          </a>
-          <span class="text-xs vehicle-card__dossiers">
-            {{ vehicle.dossiersCount ?? 0 }} dossier{{ (vehicle.dossiersCount ?? 0) > 1 ? 's' : '' }}
-          </span>
-        </div>
-      </ds-card>
+          <div class="vehicle-card__footer">
+            <a [routerLink]="['/clients', vehicle.clientId]" class="vehicle-card__owner">
+              <ds-avatar [name]="vehicle.ownerName" size="sm" />
+              <span class="text-sm">{{ vehicle.ownerName }}</span>
+            </a>
+            <span class="text-xs vehicle-card__dossiers">
+              {{ vehicle.dossiersCount ?? 0 }} dossier{{ (vehicle.dossiersCount ?? 0) > 1 ? 's' : '' }}
+            </span>
+          </div>
+        </ds-card>
+      }
     }
   </div>
 

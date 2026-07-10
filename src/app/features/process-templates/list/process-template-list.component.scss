@@ -55,6 +55,20 @@ ds-card.list-card {
   display: block;
 }
 
-.rule-row__chevron {
-  color: var(--color-text-tertiary);
+// ---- Loading skeleton ----
+.skeleton--icon {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+}
+
+.skeleton--label {
+  width: 140px;
+  margin-bottom: 4px;
+}
+
+.skeleton--meta {
+  width: 180px;
+  height: 12px;
 }

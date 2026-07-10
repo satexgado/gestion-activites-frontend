@@ -119,19 +119,21 @@
     @if (s.priorityDossiers.length) {
       <ul class="priority-list">
         @for (dossier of s.priorityDossiers; track dossier.id) {
-          <li class="priority-item">
-            <div class="priority-item__main">
-              <span class="text-base priority-item__title">
-                {{ processTemplateLabel(dossier.processTemplateId) }} · {{ clientName(dossier.clientId) }}
-              </span>
-              <span class="mono text-sm priority-item__ref">
-                {{ dossier.reference }} · {{ vehiclePlate(dossier.vehicleId) }}
-              </span>
-            </div>
-            <div class="priority-item__meta">
-              <ds-badge [variant]="statusVariant(dossier.statut)">{{ statusLabel(dossier.statut) }}</ds-badge>
-              <span class="text-xs priority-item__age">il y a {{ daysSince(dossier.dateCreation) }}j</span>
-            </div>
+          <li>
+            <a class="priority-item" [routerLink]="['/dossiers', dossier.id]">
+              <div class="priority-item__main">
+                <span class="text-base priority-item__title">
+                  {{ processTemplateLabel(dossier.processTemplateId) }} · {{ clientName(dossier.clientId) }}
+                </span>
+                <span class="mono text-sm priority-item__ref">
+                  {{ dossier.reference }} · {{ vehiclePlate(dossier.vehicleId) }}
+                </span>
+              </div>
+              <div class="priority-item__meta">
+                <ds-badge [variant]="statusVariant(dossier.statut)">{{ statusLabel(dossier.statut) }}</ds-badge>
+                <span class="text-xs priority-item__age">il y a {{ daysSince(dossier.dateCreation) }}j</span>
+              </div>
+            </a>
           </li>
         }
       </ul>

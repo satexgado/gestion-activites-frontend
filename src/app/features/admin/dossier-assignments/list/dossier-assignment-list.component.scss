@@ -184,44 +184,12 @@ ds-card.list-card {
   }
 }
 
-// ---- Preview drawer content ----
-.preview-spinner {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-8) 0;
-  color: var(--color-text-tertiary);
-  font-size: var(--text-2xl);
-}
-
+// ---- Preview drawer content — .preview-spinner/.preview-full-link live in
+// styles/_primitives.scss. ----
 .info-list {
   margin-bottom: var(--space-5);
 }
 
 .stat-tiles {
   margin-bottom: var(--space-5);
-}
-
-.preview-full-link {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  height: 38px;
-  border-radius: var(--radius-md);
-  background: var(--color-accent-tint);
-  color: var(--color-accent);
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-semibold);
-  text-decoration: none;
-
-  &:hover {
-    background: var(--color-accent);
-    color: #fff;
-  }
-
-  &:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 3px var(--focus-ring);
-  }
 }

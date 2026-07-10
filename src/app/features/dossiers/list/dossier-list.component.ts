@@ -47,8 +47,8 @@ export class DossierListComponent implements OnInit {
   protected readonly loading = signal(false);
   protected readonly search = signal('');
   protected readonly title = signal('Dossiers');
-  protected readonly sort = signal<string | null>(null);
-  protected readonly direction = signal<'asc' | 'desc'>('asc');
+  protected readonly sortField = signal<string | null>(null);
+  protected readonly sortDirection = signal<'asc' | 'desc'>('asc');
 
   protected readonly statusVariant = dossierStatusVariant;
 
@@ -80,11 +80,17 @@ export class DossierListComponent implements OnInit {
     this.load();
   }
 
-  protected toggleSort(column: 'reference' | 'dateCreation'): void {
-    const nextDirection = this.sort() === column && this.direction() === 'asc' ? 'desc' : 'asc';
-    this.sort.set(column);
-    this.direction.set(nextDirection);
-    this.filter = { ...this.filter, sort: column, direction: nextDirection };
+  protected onSortFieldChange(field: string): void {
+    this.sortField.set(field || null);
+    this.sortDirection.set('asc');
+    this.filter = { ...this.filter, sort: field || undefined, direction: field ? 'asc' : undefined, page: 1 };
+    this.load();
+  }
+
+  protected toggleSortDirection(): void {
+    const next = this.sortDirection() === 'asc' ? 'desc' : 'asc';
+    this.sortDirection.set(next);
+    this.filter = { ...this.filter, direction: next };
     this.load();
   }
 

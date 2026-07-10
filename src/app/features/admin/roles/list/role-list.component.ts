@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { EmptyStateComponent, PreviewDrawerComponent } from '../../../../shared';
@@ -28,6 +28,21 @@ export class RoleListComponent implements OnInit {
 
   protected readonly rows = signal<Role[]>([]);
   protected readonly loading = signal(false);
+  protected readonly search = signal('');
+
+  /** Client-side filter — RoleService.list() is unpaginated (small catalog by design), no need for a backend round-trip. */
+  protected readonly filteredRows = computed(() => {
+    const term = this.search().trim().toLowerCase();
+    if (!term) {
+      return this.rows();
+    }
+    return this.rows().filter(
+      (role) => role.label.toLowerCase().includes(term) || role.name.toLowerCase().includes(term)
+    );
+  });
+
+  /** Fixed-length placeholder array for skeleton rows while loading(). */
+  protected readonly skeletonRows = Array.from({ length: 5 }, (_, i) => i);
 
   private permissionCatalog: PermissionCatalogItem[] = [];
 
@@ -42,6 +57,10 @@ export class RoleListComponent implements OnInit {
     this.permissionCatalogService.list().subscribe((response) => {
       this.permissionCatalog = response.data;
     });
+  }
+
+  protected onSearch(value: string): void {
+    this.search.set(value);
   }
 
   protected openRolePreview(role: Role): void {

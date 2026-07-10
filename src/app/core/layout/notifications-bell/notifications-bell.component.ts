@@ -66,22 +66,14 @@ export class NotificationsBellComponent implements OnInit {
 
   protected openNotification(notification: AppNotification): void {
     if (!notification.readAt) {
-      this.notificationsService.markRead(notification.id).subscribe(() => {
-        this.notifications.update((list) =>
-          list.map((n) => (n.id === notification.id ? { ...n, readAt: new Date().toISOString() } : n))
-        );
-        this.unreadCount.update((count) => Math.max(0, count - 1));
-      });
+      this.notificationsService.markReadAndUpdate(notification.id, this.notifications, this.unreadCount);
     }
     this.close();
     this.router.navigate(['/dossiers', notification.dossierId]);
   }
 
   protected markAllRead(): void {
-    this.notificationsService.markAllRead().subscribe(() => {
-      this.notifications.update((list) => list.map((n) => ({ ...n, readAt: n.readAt ?? new Date().toISOString() })));
-      this.unreadCount.set(0);
-    });
+    this.notificationsService.markAllReadAndUpdate(this.notifications, this.unreadCount);
   }
 
   private refresh(): void {

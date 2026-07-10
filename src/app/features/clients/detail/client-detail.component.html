@@ -118,6 +118,18 @@
               <dd class="text-sm mono">{{ c.identifiantLegal }}</dd>
             </div>
           }
+          <div class="info-list__row">
+            <dt class="text-xs">Compte portail</dt>
+            <dd class="text-sm">
+              @if (c.hasAccount) {
+                <a [routerLink]="['/admin/users', c.accountUserId, 'edit']" class="section-card__link">Voir le compte</a>
+              } @else {
+                <a [routerLink]="['/admin/users/new']" [queryParams]="{ role: 'client', clientId: c.id }" class="section-card__link">
+                  <i class="fas fa-user-plus"></i> Créer un compte
+                </a>
+              }
+            </dd>
+          </div>
         </dl>
       </ds-card>
 

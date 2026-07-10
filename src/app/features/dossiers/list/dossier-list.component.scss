@@ -18,15 +18,16 @@ ds-card.list-card {
   display: block;
 }
 
-// ---- Toolbar ----
+// ---- Toolbar — .list-toolbar/.sort-control live in styles/_primitives.scss. ----
 .toolbar {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  flex: 1;
+  min-width: 200px;
   max-width: 360px;
   height: 38px;
   padding: 0 var(--space-3);
-  margin-bottom: var(--space-5);
   background: var(--color-sunken);
   border: 1px solid transparent;
   border-radius: var(--radius-md);
@@ -39,7 +40,7 @@ ds-card.list-card {
   }
 }
 
-.toolbar__search-input {
+.toolbar__input {
   flex: 1;
   border: none;
   background: transparent;
@@ -75,15 +76,6 @@ ds-card.list-card {
     font-size: var(--text-xs);
     text-transform: uppercase;
     letter-spacing: 0.04em;
-
-    &.sortable {
-      cursor: pointer;
-      user-select: none;
-    }
-
-    i {
-      margin-left: var(--space-1);
-    }
   }
 
   tbody tr:hover {

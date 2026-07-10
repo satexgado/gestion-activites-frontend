@@ -7,12 +7,32 @@
   }
 </div>
 
-<ds-card class="list-card">
+<div class="list-toolbar">
   <form class="toolbar" (ngSubmit)="onSearch(searchInput.value)">
     <i class="fas fa-search"></i>
-    <input #searchInput type="search" class="toolbar__search-input" placeholder="Rechercher une référence…" aria-label="Rechercher un dossier" [value]="search()" />
+    <input #searchInput type="search" class="toolbar__input" placeholder="Rechercher une référence…" aria-label="Rechercher un dossier" [value]="search()" />
   </form>
 
+  <div class="sort-control">
+    <select id="sort-field" [value]="sortField() ?? ''" (change)="onSortFieldChange($any($event.target).value)" aria-label="Trier par">
+      <option value="">Trier par…</option>
+      <option value="reference">Référence</option>
+      <option value="dateCreation">Créé le</option>
+    </select>
+    @if (sortField()) {
+      <button
+        type="button"
+        class="icon-btn"
+        (click)="toggleSortDirection()"
+        [title]="sortDirection() === 'asc' ? 'Ordre croissant' : 'Ordre décroissant'"
+      >
+        <i class="fas" [class.fa-sort-amount-up]="sortDirection() === 'asc'" [class.fa-sort-amount-down]="sortDirection() === 'desc'"></i>
+      </button>
+    }
+  </div>
+</div>
+
+<ds-card class="list-card">
   @if (!loading() && rows().length === 0) {
     <app-empty-state
       icon="fas fa-folder-open"
@@ -25,23 +45,13 @@
       <table>
         <thead>
           <tr>
-            <th class="sortable" (click)="toggleSort('reference')">
-              Référence
-              @if (sort() === 'reference') {
-                <i class="fas" [class.fa-sort-up]="direction() === 'asc'" [class.fa-sort-down]="direction() === 'desc'"></i>
-              }
-            </th>
+            <th>Référence</th>
             <th>Client</th>
             <th>Véhicule</th>
             <th>Statut</th>
             <th>Procédure</th>
             <th>Étape</th>
-            <th class="sortable" (click)="toggleSort('dateCreation')">
-              Créé le
-              @if (sort() === 'dateCreation') {
-                <i class="fas" [class.fa-sort-up]="direction() === 'asc'" [class.fa-sort-down]="direction() === 'desc'"></i>
-              }
-            </th>
+            <th>Créé le</th>
             <th class="actions-col"></th>
           </tr>
         </thead>

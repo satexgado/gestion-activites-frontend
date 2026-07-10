@@ -42,30 +42,42 @@
 } @else {
   <ds-card class="list-card">
     <ul class="rule-list">
-      @for (documentType of rows(); track documentType.id) {
-        <li class="rule-row">
-          <span class="rule-row__icon"><i class="far fa-file-alt"></i></span>
-          <div class="rule-row__body">
-            <span class="text-base rule-row__label">{{ documentType.label }}</span>
-            <span class="text-xs mono rule-row__code">{{ documentType.code }}</span>
-          </div>
-          <ds-badge [variant]="documentType.obligatoire ? 'warning' : 'neutral'">
-            {{ documentType.obligatoire ? 'Obligatoire' : 'Optionnel' }}
-          </ds-badge>
-          @if (!documentType.actif) {
-            <ds-badge variant="danger">Inactif</ds-badge>
-          }
-          @if (authService.hasPermission(Permission.DocumentTypesManage)) {
-            <div class="rule-row__actions">
-              <a [routerLink]="[documentType.id, 'edit']" class="icon-btn" title="Modifier">
-                <i class="fas fa-pen"></i>
-              </a>
-              <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" (click)="deleteDocumentType(documentType)">
-                <i class="fas fa-trash"></i>
-              </button>
+      @if (loading()) {
+        @for (i of skeletonRows; track i) {
+          <li class="rule-row">
+            <span class="skeleton skeleton--icon"></span>
+            <div class="rule-row__body">
+              <span class="skeleton skeleton--text skeleton--label"></span>
+              <span class="skeleton skeleton--text skeleton--meta"></span>
             </div>
-          }
-        </li>
+          </li>
+        }
+      } @else {
+        @for (documentType of rows(); track documentType.id) {
+          <li class="rule-row">
+            <span class="rule-row__icon"><i class="far fa-file-alt"></i></span>
+            <div class="rule-row__body">
+              <span class="text-base rule-row__label">{{ documentType.label }}</span>
+              <span class="text-xs mono rule-row__code">{{ documentType.code }}</span>
+            </div>
+            <ds-badge [variant]="documentType.obligatoire ? 'warning' : 'neutral'">
+              {{ documentType.obligatoire ? 'Obligatoire' : 'Optionnel' }}
+            </ds-badge>
+            @if (!documentType.actif) {
+              <ds-badge variant="danger">Inactif</ds-badge>
+            }
+            @if (authService.hasPermission(Permission.DocumentTypesManage)) {
+              <div class="rule-row__actions">
+                <a [routerLink]="[documentType.id, 'edit']" class="icon-btn" title="Modifier">
+                  <i class="fas fa-pen"></i>
+                </a>
+                <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" (click)="deleteDocumentType(documentType)">
+                  <i class="fas fa-trash"></i>
+                </button>
+              </div>
+            }
+          </li>
+        }
       }
     </ul>
   </ds-card>
