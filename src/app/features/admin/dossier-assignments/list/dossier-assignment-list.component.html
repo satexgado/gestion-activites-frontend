@@ -132,6 +132,10 @@
         <dd class="text-sm mono">{{ d.reference }}</dd>
       </div>
       <div class="info-list__row">
+        <dt class="text-xs">Procédure</dt>
+        <dd class="text-sm">{{ processTemplateLabel(d.processTemplateId) }}</dd>
+      </div>
+      <div class="info-list__row">
         <dt class="text-xs">Statut</dt>
         <dd class="text-sm"><ds-badge [variant]="statusVariant(d.statut)">{{ statusLabel(d.statut) }}</ds-badge></dd>
       </div>
@@ -157,7 +161,7 @@
     <dl class="info-list">
       <div class="info-list__row">
         <dt class="text-xs">Nom</dt>
-        <dd class="text-sm">{{ c.raisonSociale ?? (c.nom + ' ' + (c.prenom ?? '')) }}</dd>
+        <dd class="text-sm">{{ clientDisplayName(c) }}</dd>
       </div>
       <div class="info-list__row">
         <dt class="text-xs">Type</dt>

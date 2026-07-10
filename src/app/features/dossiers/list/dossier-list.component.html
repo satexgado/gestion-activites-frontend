@@ -34,6 +34,7 @@
             <th>Client</th>
             <th>Véhicule</th>
             <th>Statut</th>
+            <th>Procédure</th>
             <th>Étape</th>
             <th class="sortable" (click)="toggleSort('dateCreation')">
               Créé le
@@ -52,6 +53,7 @@
                 <td><span class="skeleton skeleton--text skeleton--name"></span></td>
                 <td><span class="skeleton skeleton--text skeleton--name"></span></td>
                 <td><span class="skeleton skeleton--badge"></span></td>
+                <td><span class="skeleton skeleton--text skeleton--name"></span></td>
                 <td><span class="skeleton skeleton--text skeleton--etape"></span></td>
                 <td><span class="skeleton skeleton--text skeleton--date"></span></td>
                 <td class="actions-col"></td>
@@ -64,6 +66,7 @@
                 <td class="text-sm">{{ dossier.clientName }}</td>
                 <td class="text-sm">{{ dossier.vehicleLabel }}</td>
                 <td><ds-badge [variant]="statusVariant(dossier.statut)">{{ statusLabel(dossier.statut) }}</ds-badge></td>
+                <td class="text-sm">{{ dossier.processTemplateLabel }}</td>
                 <td class="text-sm">{{ dossier.etapeCourante }}</td>
                 <td class="text-sm">{{ dossier.dateCreation | date: 'd MMM y' }}</td>
                 <td class="actions-col">
@@ -105,7 +108,7 @@
               <span class="text-base mono dossier-card__ref">{{ dossier.reference }}</span>
               <ds-badge [variant]="statusVariant(dossier.statut)">{{ statusLabel(dossier.statut) }}</ds-badge>
             </div>
-            <p class="text-sm dossier-card__meta">{{ dossier.clientName }} · {{ dossier.vehicleLabel }}</p>
+            <p class="text-sm dossier-card__meta">{{ dossier.processTemplateLabel }} · {{ dossier.clientName }} · {{ dossier.vehicleLabel }}</p>
             <div class="dossier-card__footer">
               <span class="text-xs dossier-card__date">{{ dossier.dateCreation | date: 'd MMM y' }}</span>
               <div class="dossier-card__actions">

@@ -8,11 +8,11 @@ export interface Client {
   type: ClientType;
   nom: string;
   prenom?: string;
-  raisonSociale?: string;
+  nomLegal?: string;
   email: string;
   telephone?: string;
   adresse?: string;
-  siret?: string;
+  identifiantLegal?: string;
   createdAt: string;
   updatedAt: string;
   /** Present only on list responses (see ClientController@index). */

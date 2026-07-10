@@ -4,6 +4,7 @@ import { EmptyStateComponent } from '../../../shared';
 import { ClientService } from '../data/client.service';
 import { Client, ClientType } from '../../../core/models/client/client.model';
 import { ClientFilter } from '../../../core/models/client/client-filter.model';
+import { clientDisplayName } from '../../../core/utils/client-display-name.util';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
@@ -109,9 +110,7 @@ export class ClientListComponent implements OnInit {
     this.filtersOpen.set(false);
   }
 
-  protected displayName(client: Client): string {
-    return client.raisonSociale ?? `${client.nom} ${client.prenom ?? ''}`.trim();
-  }
+  protected readonly displayName = clientDisplayName;
 
   protected deleteClient(client: Client): void {
     if (!window.confirm(`Supprimer le client "${this.displayName(client)}" ?`)) {

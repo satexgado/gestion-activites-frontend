@@ -98,10 +98,10 @@
             <dt class="text-xs">Type</dt>
             <dd class="text-sm">{{ c.type === 'professionnel' ? 'Professionnel' : 'Particulier' }}</dd>
           </div>
-          @if (c.raisonSociale) {
+          @if (c.nomLegal) {
             <div class="info-list__row">
-              <dt class="text-xs">Raison sociale</dt>
-              <dd class="text-sm">{{ c.raisonSociale }}</dd>
+              <dt class="text-xs">Nom légal</dt>
+              <dd class="text-sm">{{ c.nomLegal }}</dd>
             </div>
           }
           <div class="info-list__row">
@@ -112,10 +112,10 @@
             <dt class="text-xs">Adresse</dt>
             <dd class="text-sm">{{ c.adresse || '—' }}</dd>
           </div>
-          @if (c.siret) {
+          @if (c.identifiantLegal) {
             <div class="info-list__row">
-              <dt class="text-xs">SIRET</dt>
-              <dd class="text-sm mono">{{ c.siret }}</dd>
+              <dt class="text-xs">Identifiant légal</dt>
+              <dd class="text-sm mono">{{ c.identifiantLegal }}</dd>
             </div>
           }
         </dl>

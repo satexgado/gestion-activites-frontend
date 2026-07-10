@@ -5,6 +5,7 @@ import { ClientService } from '../data/client.service';
 import { VehicleService } from '../../vehicles/data/vehicle.service';
 import { Client } from '../../../core/models/client/client.model';
 import { Vehicle } from '../../../core/models/vehicle/vehicle.model';
+import { clientDisplayName } from '../../../core/utils/client-display-name.util';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { Permission } from '../../../core/models/auth/permission.enum';
@@ -44,9 +45,7 @@ export class ClientDetailComponent implements OnInit {
     });
   }
 
-  protected displayName(client: Client): string {
-    return client.raisonSociale ?? `${client.nom} ${client.prenom ?? ''}`.trim();
-  }
+  protected readonly displayName = clientDisplayName;
 
   protected deleteClient(): void {
     const client = this.client();

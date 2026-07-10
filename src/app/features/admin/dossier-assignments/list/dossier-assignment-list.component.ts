@@ -15,10 +15,12 @@ import { dossierStatusVariant } from '../../../../core/utils/status-variant.util
 import { DossierService } from '../../../dossiers/data/dossier.service';
 import { ClientService } from '../../../clients/data/client.service';
 import { VehicleService } from '../../../vehicles/data/vehicle.service';
+import { ProcessTemplateService } from '../../../process-templates/data/process-template.service';
 import { Dossier } from '../../../../core/models/dossier/dossier.model';
 import { Client } from '../../../../core/models/client/client.model';
 import { Vehicle } from '../../../../core/models/vehicle/vehicle.model';
 import { vehicleTypeLabel } from '../../../../core/utils/vehicle-type.util';
+import { clientDisplayName } from '../../../../core/utils/client-display-name.util';
 import { DsCardComponent } from '../../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../../design-system/ui/ds-badge/ds-badge.component';
 import { DsPaginationComponent } from '../../../../design-system/ui/ds-pagination/ds-pagination.component';
@@ -46,10 +48,14 @@ export class DossierAssignmentListComponent implements OnInit {
   private readonly dossierService = inject(DossierService);
   private readonly clientService = inject(ClientService);
   private readonly vehicleService = inject(VehicleService);
+  private readonly processTemplateService = inject(ProcessTemplateService);
   private readonly notifications = inject(NotificationService);
 
   protected readonly statusVariant = dossierStatusVariant;
   protected readonly vehicleTypeLabel = vehicleTypeLabel;
+  protected readonly clientDisplayName = clientDisplayName;
+
+  private processTemplateLabels = new Map<number, string>();
 
   protected readonly rows = signal<DossierAssignment[]>([]);
   protected readonly meta = signal<PaginationMeta | null>(null);
@@ -81,18 +87,24 @@ export class DossierAssignmentListComponent implements OnInit {
     forkJoin({
       dossiers: this.assignmentService.list(this.filter),
       users: this.userService.list({ per_page: 100 }),
+      processTemplates: this.processTemplateService.list({ per_page: 100 }),
     }).subscribe({
-      next: ({ dossiers, users }) => {
+      next: ({ dossiers, users, processTemplates }) => {
         // Portal (client) accounts are never valid dossier assignees — the
         // backend is the real source of truth (DOSSIERS_WRITE check), this
         // is just a reasonable candidate list for the dropdown.
         this.assignableUsers.set(users.data.filter((u) => u.role !== 'client'));
+        this.processTemplateLabels = new Map(processTemplates.data.map((p) => [p.id, p.label]));
         this.rows.set(dossiers.data);
         this.meta.set(dossiers.meta);
         this.loading.set(false);
       },
       error: () => this.loading.set(false),
     });
+  }
+
+  protected processTemplateLabel(processTemplateId: number): string {
+    return this.processTemplateLabels.get(processTemplateId) ?? `Modèle #${processTemplateId}`;
   }
 
   protected statusLabel(status: string): string {

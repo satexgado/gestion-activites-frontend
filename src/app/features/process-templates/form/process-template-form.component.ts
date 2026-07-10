@@ -83,12 +83,62 @@ export class ProcessTemplateFormComponent implements OnInit {
     this.form.controls.actif.setValue(!this.form.controls.actif.value);
   }
 
+  /** Keyed by FormGroup identity (not index) so collapse state survives reordering — a step's control instance is preserved across move/drag operations (removeAt + insert of the same control), only its position changes. */
+  protected readonly collapsedSteps = signal<Set<FormGroup>>(new Set());
+
+  protected isStepCollapsed(stepGroup: FormGroup): boolean {
+    return this.collapsedSteps().has(stepGroup);
+  }
+
+  protected toggleStepCollapsed(stepGroup: FormGroup): void {
+    const next = new Set(this.collapsedSteps());
+    if (next.has(stepGroup)) {
+      next.delete(stepGroup);
+    } else {
+      next.add(stepGroup);
+    }
+    this.collapsedSteps.set(next);
+  }
+
   protected addEtape(): void {
     this.etapesArray.push(this.buildEtapeGroup());
   }
 
+  /** Documents whose etapeCode matches this step's current code — recomputed on every change-detection pass, so renaming a step's code live-regroups its documents. */
+  protected documentsForStep(stepGroup: FormGroup): { index: number; group: FormGroup }[] {
+    const stepCode = (stepGroup.controls['code'].value as string)?.trim();
+    if (!stepCode) {
+      return [];
+    }
+    return this.documentsRequisArray.controls
+      .map((group, index) => ({ index, group }))
+      .filter(({ group }) => (group.controls['etapeCode'].value as string)?.trim() === stepCode);
+  }
+
+  /** Documents with no etapeCode, or whose etapeCode no longer matches any existing step (e.g. after that step was deleted or renamed). */
+  protected generalDocuments(): { index: number; group: FormGroup }[] {
+    const stepCodes = new Set(
+      this.etapesArray.controls
+        .map((group) => (group.controls['code'].value as string)?.trim())
+        .filter((code): code is string => !!code)
+    );
+    return this.documentsRequisArray.controls
+      .map((group, index) => ({ index, group }))
+      .filter(({ group }) => {
+        const etapeCode = (group.controls['etapeCode'].value as string)?.trim();
+        return !etapeCode || !stepCodes.has(etapeCode);
+      });
+  }
+
+  /** Deleting a step never deletes its linked documents — they fall through to "Documents généraux" automatically (documentsForStep/generalDocuments both key off live step codes), we just surface that so it isn't silently invisible. */
   protected removeEtape(index: number): void {
+    const linkedCount = this.documentsForStep(this.etapesArray.at(index)).length;
     this.etapesArray.removeAt(index);
+    if (linkedCount > 0) {
+      this.notifications.info(
+        `${linkedCount} document${linkedCount > 1 ? 's' : ''} déplacé${linkedCount > 1 ? 's' : ''} vers "Documents généraux".`
+      );
+    }
   }
 
   protected moveEtapeUp(index: number): void {
@@ -123,6 +173,13 @@ export class ProcessTemplateFormComponent implements OnInit {
     this.documentsRequisArray.push(this.buildRequirementGroup());
   }
 
+  /** Same as addDocumentRequirement, but pre-links the new row to a step so it renders nested under that step's card instead of "Documents généraux". */
+  protected addDocumentRequirementForStep(stepCode: string): void {
+    const group = this.buildRequirementGroup();
+    group.controls['etapeCode'].setValue(stepCode);
+    this.documentsRequisArray.push(group);
+  }
+
   protected removeDocumentRequirement(index: number): void {
     this.documentsRequisArray.removeAt(index);
   }
@@ -132,6 +189,21 @@ export class ProcessTemplateFormComponent implements OnInit {
   protected toggleObligatoire(index: number): void {
     const control = this.documentsRequisArray.at(index).controls['obligatoire'];
     control.setValue(!control.value);
+  }
+
+  /** Counts individual invalid fields, not just invalid groups — drills into the etapes/documentsRequis
+   * FormArrays (each a nested FormGroup) rather than treating each array as a single invalid unit. */
+  protected invalidFieldsCount(): number {
+    const topLevel = [this.form.controls.code, this.form.controls.label, this.form.controls.dossierType].filter(
+      (control) => control.invalid
+    ).length;
+
+    const nested = [...this.etapesArray.controls, ...this.documentsRequisArray.controls].reduce(
+      (count, group) => count + Object.values(group.controls).filter((control) => control.invalid).length,
+      0
+    );
+
+    return topLevel + nested;
   }
 
   protected submit(): void {

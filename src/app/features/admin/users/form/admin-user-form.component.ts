@@ -8,6 +8,7 @@ import { NotificationService } from '../../../../core/services/notification.serv
 import { AdminUserPayload } from '../../../../core/models/admin/admin-user.model';
 import { Role } from '../../../../core/models/admin/role.model';
 import { Client } from '../../../../core/models/client/client.model';
+import { clientDisplayName } from '../../../../core/utils/client-display-name.util';
 import { DsCardComponent } from '../../../../design-system/ui/ds-card/ds-card.component';
 
 @Component({
@@ -30,6 +31,7 @@ export class AdminUserFormComponent implements OnInit {
   protected readonly roles = signal<Role[]>([]);
   protected readonly clients = signal<Client[]>([]);
   protected readonly isClientRole = signal(false);
+  protected readonly clientDisplayName = clientDisplayName;
 
   protected readonly form = this.fb.group({
     name: ['', [Validators.required, Validators.maxLength(255)]],

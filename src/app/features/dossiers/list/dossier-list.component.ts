@@ -6,9 +6,11 @@ import { EmptyStateComponent } from '../../../shared';
 import { DossierService } from '../data/dossier.service';
 import { ClientService } from '../../clients/data/client.service';
 import { VehicleService } from '../../vehicles/data/vehicle.service';
+import { ProcessTemplateService } from '../../process-templates/data/process-template.service';
 import { Dossier, DossierFilter } from '../../../core/models/dossier/dossier.model';
 import { DOSSIER_STATUS_LABELS, AppRouteData } from '../../../core/config/route-data.types';
 import { dossierStatusVariant } from '../../../core/utils/status-variant.util';
+import { clientDisplayName } from '../../../core/utils/client-display-name.util';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
@@ -21,6 +23,7 @@ import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/d
 interface DossierRow extends Dossier {
   clientName: string;
   vehicleLabel: string;
+  processTemplateLabel: string;
 }
 
 @Component({
@@ -34,6 +37,7 @@ export class DossierListComponent implements OnInit {
   private readonly dossierService = inject(DossierService);
   private readonly clientService = inject(ClientService);
   private readonly vehicleService = inject(VehicleService);
+  private readonly processTemplateService = inject(ProcessTemplateService);
   private readonly notifications = inject(NotificationService);
   protected readonly authService = inject(AuthService);
   protected readonly Permission = Permission;
@@ -100,16 +104,19 @@ export class DossierListComponent implements OnInit {
       dossiers: this.dossierService.list(this.filter),
       clients: this.clientService.list({ per_page: 100 }),
       vehicles: this.vehicleService.list({ per_page: 100 }),
+      processTemplates: this.processTemplateService.list({ per_page: 100 }),
     }).subscribe({
-      next: ({ dossiers, clients, vehicles }) => {
-        const clientNames = new Map(clients.data.map((c) => [c.id, `${c.nom} ${c.prenom ?? ''}`.trim()]));
+      next: ({ dossiers, clients, vehicles, processTemplates }) => {
+        const clientNames = new Map(clients.data.map((c) => [c.id, clientDisplayName(c)]));
         const vehicleLabels = new Map(vehicles.data.map((v) => [v.id, `${v.marque} ${v.modele}`]));
+        const processTemplateLabels = new Map(processTemplates.data.map((p) => [p.id, p.label]));
 
         this.rows.set(
           dossiers.data.map((d) => ({
             ...d,
             clientName: clientNames.get(d.clientId) ?? `Client #${d.clientId}`,
             vehicleLabel: vehicleLabels.get(d.vehicleId) ?? `Véhicule #${d.vehicleId}`,
+            processTemplateLabel: processTemplateLabels.get(d.processTemplateId) ?? `Modèle #${d.processTemplateId}`,
           }))
         );
         this.meta.set(dossiers.meta);

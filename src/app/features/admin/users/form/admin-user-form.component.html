@@ -61,7 +61,7 @@
           <select id="clientId" class="select" formControlName="clientId">
             <option [ngValue]="null">Aucun</option>
             @for (client of clients(); track client.id) {
-              <option [ngValue]="client.id">{{ client.raisonSociale ?? (client.nom + ' ' + (client.prenom ?? '')) }}</option>
+              <option [ngValue]="client.id">{{ clientDisplayName(client) }}</option>
             }
           </select>
           <span class="hint">Lie ce compte au portail client pour qu'il puisse suivre ses dossiers.</span>

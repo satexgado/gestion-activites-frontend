@@ -40,12 +40,12 @@
               formControlName="type"
               [value]="ClientType.Professionnel"
               class="type-option__input"
-              aria-label="Professionnel — Entreprise / SIRET"
+              aria-label="Professionnel — Entreprise / Nom légal"
             />
             <span class="type-option__icon"><i class="fas fa-building"></i></span>
             <span class="type-option__body">
               <span class="type-option__title">Professionnel</span>
-              <span class="type-option__subtitle">Entreprise / SIRET</span>
+              <span class="type-option__subtitle">Entreprise / Nom légal</span>
             </span>
             @if (form.controls.type.value === ClientType.Professionnel) {
               <i class="fas fa-check-circle type-option__check"></i>
@@ -116,13 +116,13 @@
 
           <div class="form-grid">
             <div class="field">
-              <label for="raisonSociale">Raison sociale</label>
-              <input id="raisonSociale" type="text" class="input" formControlName="raisonSociale" />
+              <label for="nomLegal">Nom légal</label>
+              <input id="nomLegal" type="text" class="input" formControlName="nomLegal" />
             </div>
 
             <div class="field">
-              <label for="siret">SIRET</label>
-              <input id="siret" type="text" class="input mono" formControlName="siret" />
+              <label for="identifiantLegal">Identifiant légal</label>
+              <input id="identifiantLegal" type="text" class="input mono" formControlName="identifiantLegal" />
             </div>
           </div>
         </ds-card>
@@ -133,7 +133,7 @@
             <h2>Professionnel</h2>
             <span class="professional-placeholder__badge">Masqué pour un particulier</span>
           </div>
-          <p class="text-sm">Raison sociale et SIRET n'apparaissent que pour un client de type « Professionnel ».</p>
+          <p class="text-sm">Le nom légal et l'identifiant légal n'apparaissent que pour un client de type « Professionnel ».</p>
         </div>
       }
     </div>

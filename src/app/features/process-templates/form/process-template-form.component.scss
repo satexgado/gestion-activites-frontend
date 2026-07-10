@@ -46,6 +46,42 @@ ds-card.form-card {
   color: var(--color-danger);
 }
 
+// ---- Summary bar — constant orientation (counts + type) between the
+// identity card and the étapes/documents cards below, so scrolling through
+// a long step list doesn't require scrolling back up to see the overview. ----
+.summary-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-sunken);
+  flex-wrap: wrap;
+}
+
+.summary-bar__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+
+  i {
+    color: var(--color-text-tertiary);
+    font-size: var(--text-sm);
+  }
+}
+
+.summary-bar__item--type {
+  margin-left: auto;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-accent);
+
+  i {
+    color: var(--color-accent);
+  }
+}
+
 // ---- Actif — toggle row (local copy of the document-type-form pattern) ----
 .toggle-row {
   display: flex;
@@ -153,7 +189,7 @@ ds-card.form-card {
 
 .step-row {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-3);
   border: 1px solid var(--color-border);
@@ -172,6 +208,12 @@ ds-card.form-card {
   &.cdk-drag-animating {
     transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
   }
+}
+
+.step-row__top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
 
   // Below ~640px the grip + badge + delay pill + 3 action buttons no longer
   // fit alongside the (already-wrapping) fields on one line — wrap the whole
@@ -179,6 +221,105 @@ ds-card.form-card {
   // instead of everything overlapping.
   @media (max-width: 640px) {
     flex-wrap: wrap;
+  }
+}
+
+// ---- Documents requis nested under their step ----
+.step-row__docs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  padding-left: var(--space-6);
+  border-top: 1px solid var(--color-border);
+
+  @media (max-width: 640px) {
+    padding-left: 0;
+  }
+}
+
+.step-row__docs-label {
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+// ---- Collapsed step row ----
+.step-row__top--collapsed {
+  @media (max-width: 640px) {
+    flex-wrap: wrap;
+  }
+}
+
+.step-row__collapsed-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  overflow: hidden;
+
+  // Same treatment as .step-row__fields in the expanded row: below ~640px
+  // there isn't room for the label to share a line with the handle, badge,
+  // doc-count chip, and 4 action buttons — give it the full first line
+  // instead of squeezing it down to nothing while the (flex-shrink: 0)
+  // code/delay meta keeps its full width.
+  @media (max-width: 640px) {
+    flex-basis: 100%;
+    order: 1;
+    margin-top: var(--space-2);
+  }
+}
+
+.step-row__collapsed-label {
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--text-base);
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.step-row__collapsed-meta {
+  flex-shrink: 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
+}
+
+.step-row__doc-count {
+  flex-shrink: 0;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-sunken);
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+}
+
+.step-row__collapse-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-tertiary);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--color-text-primary);
+    background: var(--color-sunken);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--focus-ring);
   }
 }
 
@@ -326,75 +467,52 @@ ds-card.form-card {
   }
 }
 
-// ---- Documents requis — rows ----
-.doc-list {
+// ---- Documents requis — chips (nested under a step, or in "Documents généraux") ----
+.step-doc-chips {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2);
 }
 
-.doc-row {
+.step-doc-chip {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3);
+  gap: var(--space-2);
+  padding: 4px var(--space-2) 4px var(--space-3);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-2);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
 }
 
-.doc-row__icon {
+.step-doc-chip__icon {
   flex-shrink: 0;
-  color: var(--color-accent);
-  font-size: var(--text-lg);
+  color: var(--color-text-tertiary);
+  font-size: var(--text-sm);
 }
 
-.doc-row__select {
-  flex: 1;
-  min-width: 0;
+.step-doc-chip__select {
+  max-width: 200px;
   border: none;
   border-radius: var(--radius-sm);
   background: transparent;
-  font-weight: var(--font-weight-semibold);
-  font-size: var(--text-base);
+  font-weight: var(--font-weight-medium);
+  font-size: var(--text-sm);
   color: var(--color-text-primary);
   padding: 2px 0;
 
-  &:focus {
+  &:focus-visible {
     outline: none;
     box-shadow: 0 0 0 3px var(--focus-ring);
   }
 }
 
-.doc-row__etape-input {
-  width: 100px;
-  flex-shrink: 0;
-  padding: 4px var(--space-2);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-full);
-  background: var(--color-surface);
-  color: var(--color-info-text);
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-semibold);
-  text-align: center;
-
-  &:focus {
-    outline: none;
-    border-color: var(--color-accent);
-  }
-
-  &::placeholder {
-    color: var(--color-text-tertiary);
-    font-weight: var(--font-weight-medium);
-  }
-}
-
-.doc-row__toggle-badge {
+.step-doc-chip__toggle {
   position: relative;
   display: flex;
   align-items: center;
   flex-shrink: 0;
-  padding: 4px var(--space-3);
+  padding: 3px var(--space-2);
   border-radius: var(--radius-full);
   background: var(--color-sunken);
   color: var(--color-text-secondary);
@@ -418,6 +536,69 @@ ds-card.form-card {
     background: var(--color-danger-tint);
     color: var(--color-danger-text);
   }
+}
+
+.step-doc-chip__remove {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-text-tertiary);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--color-danger);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--focus-ring);
+    border-radius: var(--radius-sm);
+  }
+}
+
+.step-doc-chip__add {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px var(--space-3);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-accent);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-accent-tint);
+    border-color: var(--color-accent);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--focus-ring);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+
+    &:hover {
+      background: transparent;
+      border-color: var(--color-border-strong);
+    }
+  }
+}
+
+.section-hint {
+  margin: -8px 0 var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--color-text-tertiary);
 }
 
 // ---- Add-row affordance (dashed) ----
@@ -451,6 +632,22 @@ ds-card.form-card {
 // ---- Footer ----
 .form-footer {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
   gap: var(--space-3);
+}
+
+.form-footer__error {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+.form-footer__actions {
+  display: flex;
+  gap: var(--space-3);
+  margin-left: auto;
 }

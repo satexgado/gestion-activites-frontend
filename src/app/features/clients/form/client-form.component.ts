@@ -29,11 +29,11 @@ export class ClientFormComponent implements OnInit {
     type: this.fb.control<ClientType | ''>('', Validators.required),
     nom: ['', [Validators.required, Validators.maxLength(255)]],
     prenom: [''],
-    raisonSociale: [''],
+    nomLegal: [''],
     email: ['', [Validators.required, Validators.email, Validators.maxLength(191)]],
     telephone: [''],
     adresse: [''],
-    siret: [''],
+    identifiantLegal: [''],
   });
 
   ngOnInit(): void {
@@ -46,7 +46,7 @@ export class ClientFormComponent implements OnInit {
 
       if (!idParam) {
         this.editingId.set(null);
-        this.form.reset({ type: '', nom: '', prenom: '', raisonSociale: '', email: '', telephone: '', adresse: '', siret: '' });
+        this.form.reset({ type: '', nom: '', prenom: '', nomLegal: '', email: '', telephone: '', adresse: '', identifiantLegal: '' });
         return;
       }
 
@@ -71,11 +71,11 @@ export class ClientFormComponent implements OnInit {
       type: raw.type as ClientType,
       nom: raw.nom,
       prenom: raw.prenom || undefined,
-      raisonSociale: raw.raisonSociale || undefined,
+      nomLegal: raw.nomLegal || undefined,
       email: raw.email,
       telephone: raw.telephone || undefined,
       adresse: raw.adresse || undefined,
-      siret: raw.siret || undefined,
+      identifiantLegal: raw.identifiantLegal || undefined,
     };
 
     this.saving.set(true);
@@ -96,11 +96,11 @@ export class ClientFormComponent implements OnInit {
       type: client.type,
       nom: client.nom,
       prenom: client.prenom ?? '',
-      raisonSociale: client.raisonSociale ?? '',
+      nomLegal: client.nomLegal ?? '',
       email: client.email,
       telephone: client.telephone ?? '',
       adresse: client.adresse ?? '',
-      siret: client.siret ?? '',
+      identifiantLegal: client.identifiantLegal ?? '',
     });
   }
 }

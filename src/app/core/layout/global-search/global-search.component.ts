@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, OnInit, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { debounceTime, distinctUntilChanged, switchMap } from 'rxjs/operators';
@@ -6,11 +6,13 @@ import { forkJoin, of } from 'rxjs';
 import { ClientService } from '../../../features/clients/data/client.service';
 import { VehicleService } from '../../../features/vehicles/data/vehicle.service';
 import { DossierService } from '../../../features/dossiers/data/dossier.service';
+import { ProcessTemplateService } from '../../../features/process-templates/data/process-template.service';
 import { Client } from '../../models/client/client.model';
 import { Vehicle } from '../../models/vehicle/vehicle.model';
 import { Dossier } from '../../models/dossier/dossier.model';
 import { DOSSIER_STATUS_LABELS } from '../../config/route-data.types';
 import { dossierStatusVariant } from '../../utils/status-variant.util';
+import { clientDisplayName } from '../../utils/client-display-name.util';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
 
 interface SearchResults {
@@ -36,11 +38,12 @@ const RESULTS_PER_GROUP = 5;
   templateUrl: './global-search.component.html',
   styleUrl: './global-search.component.scss',
 })
-export class GlobalSearchComponent {
+export class GlobalSearchComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly clientService = inject(ClientService);
   private readonly vehicleService = inject(VehicleService);
   private readonly dossierService = inject(DossierService);
+  private readonly processTemplateService = inject(ProcessTemplateService);
   private readonly elementRef = inject(ElementRef<HTMLElement>);
 
   protected readonly query = signal('');
@@ -48,6 +51,8 @@ export class GlobalSearchComponent {
   protected readonly loading = signal(false);
   protected readonly results = signal<SearchResults>(EMPTY_RESULTS);
   protected readonly statusVariant = dossierStatusVariant;
+
+  private processTemplateLabels = new Map<number, string>();
 
   private readonly queryChanges = new Subject<string>();
 
@@ -79,14 +84,22 @@ export class GlobalSearchComponent {
       });
   }
 
+  ngOnInit(): void {
+    this.processTemplateService.list({ per_page: 100 }).subscribe((response) => {
+      this.processTemplateLabels = new Map(response.data.map((p) => [p.id, p.label]));
+    });
+  }
+
+  protected processTemplateLabel(processTemplateId: number): string {
+    return this.processTemplateLabels.get(processTemplateId) ?? `Modèle #${processTemplateId}`;
+  }
+
   protected hasResults(): boolean {
     const r = this.results();
     return r.clients.length > 0 || r.vehicles.length > 0 || r.dossiers.length > 0;
   }
 
-  protected clientLabel(client: Client): string {
-    return client.raisonSociale ?? `${client.nom} ${client.prenom ?? ''}`.trim();
-  }
+  protected readonly clientLabel = clientDisplayName;
 
   protected vehicleLabel(vehicle: Vehicle): string {
     return `${vehicle.marque} ${vehicle.modele}`;
