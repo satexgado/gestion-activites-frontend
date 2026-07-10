@@ -1,0 +1,134 @@
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { PortalDossierService } from '../data/portal-dossier.service';
+import { PortalVehicleService } from '../data/portal-vehicle.service';
+import { PortalProcessTemplateService } from '../data/portal-process-template.service';
+import { NotificationService } from '../../../core/services/notification.service';
+import { Vehicle, VehicleType } from '../../../core/models/vehicle/vehicle.model';
+import { DossierType, ProcessTemplate } from '../../../core/models/process-template/process-template.model';
+import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
+import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
+
+const DOSSIER_TYPE_LABELS: Record<DossierType, string> = {
+  [DossierType.CarteGrise]: 'Carte grise',
+  [DossierType.Immatriculation]: 'Immatriculation',
+  [DossierType.ChangementTitulaire]: 'Changement de titulaire',
+};
+
+@Component({
+  selector: 'app-dossier-request',
+  imports: [ReactiveFormsModule, RouterLink, DsCardComponent, DsBadgeComponent],
+  templateUrl: './dossier-request.component.html',
+  styleUrl: './dossier-request.component.scss',
+})
+export class DossierRequestComponent implements OnInit {
+  private readonly fb = inject(NonNullableFormBuilder);
+  private readonly portalDossierService = inject(PortalDossierService);
+  private readonly portalVehicleService = inject(PortalVehicleService);
+  private readonly portalProcessTemplateService = inject(PortalProcessTemplateService);
+  private readonly notifications = inject(NotificationService);
+  private readonly router = inject(Router);
+
+  protected readonly saving = signal(false);
+  protected readonly vehicles = signal<Vehicle[]>([]);
+  protected readonly vehiclesLoading = signal(true);
+  protected readonly processTemplates = signal<ProcessTemplate[]>([]);
+  protected readonly selectedTemplate = signal<ProcessTemplate | null>(null);
+  /** Toggles between "pick an existing vehicle" and "add a new one inline" — defaults to add-mode when the client has none on file yet. */
+  protected readonly addingVehicle = signal(false);
+  protected readonly vehicleTypes = Object.values(VehicleType);
+
+  protected readonly form = this.fb.group({
+    vehicleId: this.fb.control<number | null>(null),
+    processTemplateId: this.fb.control<number | null>(null, Validators.required),
+  });
+
+  protected readonly newVehicleForm = this.fb.group({
+    marque: ['', [Validators.required, Validators.maxLength(100)]],
+    modele: ['', [Validators.required, Validators.maxLength(100)]],
+    type: this.fb.control<VehicleType | ''>('', Validators.required),
+    immatriculation: [''],
+    vin: [''],
+    dateMiseEnCirculation: [''],
+  });
+
+  ngOnInit(): void {
+    this.vehiclesLoading.set(true);
+    this.portalVehicleService.list().subscribe({
+      next: (vehicles) => {
+        this.vehicles.set(vehicles);
+        this.vehiclesLoading.set(false);
+        if (vehicles.length === 0) {
+          this.addingVehicle.set(true);
+        }
+      },
+      error: () => this.vehiclesLoading.set(false),
+    });
+
+    this.portalProcessTemplateService.list().subscribe((templates) => this.processTemplates.set(templates));
+
+    this.form.controls.processTemplateId.valueChanges.subscribe((id) => {
+      // Native <select> change events hand back the option's DOM value as a
+      // string, not the numeric FormControl value — coerce before comparing
+      // (same pattern as the staff dossier-form).
+      const numericId = id === null ? null : Number(id);
+      this.selectedTemplate.set(this.processTemplates().find((t) => t.id === numericId) ?? null);
+    });
+  }
+
+  protected dossierTypeLabel(type: DossierType): string {
+    return DOSSIER_TYPE_LABELS[type] ?? type;
+  }
+
+  protected totalDelaiJours(template: ProcessTemplate): number {
+    return template.etapes.reduce((sum, e) => sum + (e.delaiJours ?? 0), 0);
+  }
+
+  protected toggleAddVehicle(): void {
+    this.addingVehicle.update((v) => !v);
+    this.form.controls.vehicleId.setValue(null);
+  }
+
+  protected submit(): void {
+    const addingVehicle = this.addingVehicle();
+
+    if (this.form.controls.processTemplateId.invalid || (addingVehicle && this.newVehicleForm.invalid) || (!addingVehicle && !this.form.controls.vehicleId.value)) {
+      this.form.markAllAsTouched();
+      this.newVehicleForm.markAllAsTouched();
+      return;
+    }
+
+    this.saving.set(true);
+
+    if (addingVehicle) {
+      const raw = this.newVehicleForm.getRawValue();
+      this.portalVehicleService
+        .createOne({
+          marque: raw.marque,
+          modele: raw.modele,
+          type: raw.type as VehicleType,
+          immatriculation: raw.immatriculation || undefined,
+          vin: raw.vin || undefined,
+          dateMiseEnCirculation: raw.dateMiseEnCirculation || undefined,
+        })
+        .subscribe({
+          next: (vehicle) => this.createDossier(vehicle.id),
+          error: () => this.saving.set(false),
+        });
+    } else {
+      this.createDossier(this.form.controls.vehicleId.value!);
+    }
+  }
+
+  private createDossier(vehicleId: number): void {
+    const processTemplateId = this.form.controls.processTemplateId.value!;
+    this.portalDossierService.createOne({ vehicleId, processTemplateId }).subscribe({
+      next: (dossier) => {
+        this.notifications.success('Votre demande a été envoyée.');
+        this.router.navigate(['/portal', dossier.id]);
+      },
+      error: () => this.saving.set(false),
+    });
+  }
+}

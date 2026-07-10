@@ -23,6 +23,10 @@ export class PortalDossierService extends BaseApiService {
     return this.getOne<Dossier>(id);
   }
 
+  createOne(payload: { vehicleId: number; processTemplateId: number }): Observable<Dossier> {
+    return this.create<Dossier>(payload);
+  }
+
   uploadDocument(dossierId: number, documentId: number, file: File): Observable<DossierDocument> {
     const formData = new FormData();
     formData.append('fichier', file);

@@ -1,6 +1,11 @@
 <div class="portal-greeting">
-  <h1 class="text-3xl">Bonjour {{ firstName }} 👋</h1>
-  <p class="text-base portal-greeting__sub">Voici l'avancement de vos démarches en cours.</p>
+  <div>
+    <h1 class="text-3xl">Bonjour {{ firstName }} 👋</h1>
+    <p class="text-base portal-greeting__sub">Voici l'avancement de vos démarches en cours.</p>
+  </div>
+  <a routerLink="/portal/demande" class="btn btn--primary">
+    <i class="fas fa-plus"></i> Nouvelle demande
+  </a>
 </div>
 
 @if (!loading() && rows().length === 0) {
@@ -25,7 +30,7 @@
             <i class="fas fa-chevron-right dossier-card__chevron"></i>
           </div>
 
-          @if (dossier.stepTotal > 0 && dossier.statut !== 'finalise' && dossier.statut !== 'annule') {
+          @if (dossier.stepTotal > 0 && dossier.statut !== 'finalise' && dossier.statut !== 'annule' && dossier.statut !== 'rejete') {
             <div class="dossier-card__progress">
               <span class="text-xs dossier-card__progress-label">Étape {{ dossier.stepIndex + 1 }}/{{ dossier.stepTotal }}</span>
               <div class="dossier-card__progress-track">

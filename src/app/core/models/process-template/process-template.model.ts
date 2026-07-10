@@ -16,6 +16,8 @@ export interface TemplateDocumentRequirement {
   documentTypeId: number;
   obligatoire: boolean;
   etapeCode?: string;
+  /** Present only when the caller eager-loads documentType server-side (portal preview). */
+  documentTypeLabel?: string;
 }
 
 export interface ProcessTemplate {

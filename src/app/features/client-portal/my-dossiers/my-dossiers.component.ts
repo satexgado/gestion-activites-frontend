@@ -16,6 +16,7 @@ const PORTAL_STATUS_META: Record<DossierStatus, { label: string; variant: DsBadg
   [DossierStatus.EnAttenteAdmin]: { label: 'En cours', variant: 'info' },
   [DossierStatus.Finalise]: { label: 'Finalisé', variant: 'success' },
   [DossierStatus.Annule]: { label: 'Annulé', variant: 'danger' },
+  [DossierStatus.Rejete]: { label: 'Rejetée', variant: 'danger' },
 };
 
 interface PortalDossierRow extends Dossier {
@@ -87,6 +88,10 @@ export class MyDossiersComponent implements OnInit {
     } else if (dossier.statut === DossierStatus.Annule) {
       message = 'Ce dossier a été annulé.';
       messageIcon = 'fas fa-info-circle';
+    } else if (dossier.statut === DossierStatus.Rejete) {
+      const rejetEvent = [...dossier.historique].reverse().find((e) => e.type === 'rejet');
+      message = rejetEvent?.libelle ?? 'Cette demande a été rejetée.';
+      messageIcon = 'fas fa-times-circle';
     } else if (needsUpload) {
       const labels = missingDocs.map((d) => d.documentTypeLabel ?? 'document').join(', ');
       message = `Merci de téléverser : ${labels}.`;

@@ -29,6 +29,7 @@ export const DOSSIER_STATUS_LABELS: Record<DossierStatus, StatusBadgeConfig> = {
   [DossierStatus.EnAttenteAdmin]: { label: 'Attente admin', cssClass: 'status-warning' },
   [DossierStatus.Finalise]: { label: 'Finalisé', cssClass: 'status-success' },
   [DossierStatus.Annule]: { label: 'Annulé', cssClass: 'status-danger' },
+  [DossierStatus.Rejete]: { label: 'Rejeté', cssClass: 'status-danger' },
 };
 
 export const DOCUMENT_STATUS_LABELS: Record<DocumentStatus, StatusBadgeConfig> = {

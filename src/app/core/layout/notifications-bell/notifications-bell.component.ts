@@ -11,6 +11,7 @@ const TYPE_ICONS: Record<string, string> = {
   finalisation: 'fas fa-check-circle',
   document_upload: 'fas fa-upload',
   document_validation: 'fas fa-clipboard-check',
+  rejet: 'fas fa-times-circle',
 };
 
 /**

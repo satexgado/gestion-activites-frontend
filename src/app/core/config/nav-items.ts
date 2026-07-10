@@ -98,6 +98,12 @@ export const PORTAL_NAV_ITEMS: NavItem[] = [
     permissions: [Permission.PortalRead],
   },
   {
+    label: 'Nouvelle demande',
+    route: '/portal/demande',
+    icon: 'fas fa-plus-circle',
+    permissions: [Permission.PortalRequest],
+  },
+  {
     label: 'Mon profil',
     route: '/portal/profil',
     icon: 'fas fa-user',

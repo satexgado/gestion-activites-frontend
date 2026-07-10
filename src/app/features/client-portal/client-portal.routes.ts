@@ -17,6 +17,14 @@ export const CLIENT_PORTAL_ROUTES: Routes = [
     data: { title: 'Mon profil', permissions: [Permission.PortalRead] },
   },
   {
+    // Must stay before the ':id' catch-all below — otherwise ':id' would
+    // capture the literal segment 'demande' as a dossier id.
+    path: 'demande',
+    loadComponent: () => import('./request/dossier-request.component').then((m) => m.DossierRequestComponent),
+    canActivate: [permissionGuard],
+    data: { title: 'Nouvelle demande', permissions: [Permission.PortalRequest] },
+  },
+  {
     path: ':id',
     loadComponent: () => import('./dossier-view/dossier-view.component').then((m) => m.DossierViewComponent),
     canActivate: [permissionGuard],

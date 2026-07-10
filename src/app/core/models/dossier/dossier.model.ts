@@ -7,6 +7,7 @@ export enum DossierStatus {
   EnAttenteAdmin = 'en_attente_admin',
   Finalise = 'finalise',
   Annule = 'annule',
+  Rejete = 'rejete',
 }
 
 export enum DocumentStatus {

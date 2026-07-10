@@ -93,7 +93,7 @@ export class DossierDetailComponent implements OnInit {
     }
     const currentIndex = template.etapes.findIndex((s) => s.code === dossier.etapeCourante);
 
-    if (dossier.statut === 'annule') {
+    if (dossier.statut === 'annule' || dossier.statut === 'rejete') {
       return index <= currentIndex ? 'done' : 'cancelled';
     }
     if (dossier.statut === 'finalise') {
@@ -162,6 +162,25 @@ export class DossierDetailComponent implements OnInit {
       next: (updated) => {
         this.applyUpdatedDossier(updated);
         this.notifications.success('Dossier annulé.');
+      },
+      error: () => this.working.set(false),
+    });
+  }
+
+  protected rejectDossier(): void {
+    const dossier = this.dossier();
+    if (!dossier) {
+      return;
+    }
+    const motif = window.prompt('Motif du rejet (obligatoire) :');
+    if (!motif) {
+      return;
+    }
+    this.working.set(true);
+    this.workflowService.reject(dossier.id, motif).subscribe({
+      next: (updated) => {
+        this.applyUpdatedDossier(updated);
+        this.notifications.success('Dossier rejeté.');
       },
       error: () => this.working.set(false),
     });

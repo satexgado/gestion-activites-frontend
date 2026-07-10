@@ -27,6 +27,10 @@ export class DossierWorkflowService {
     return this.http.post<Dossier>(`${this.apiUrl}/dossiers/${dossierId}/cancel`, {});
   }
 
+  reject(dossierId: number, motif: string): Observable<Dossier> {
+    return this.http.post<Dossier>(`${this.apiUrl}/dossiers/${dossierId}/reject`, { motif });
+  }
+
   uploadDocument(dossierId: number, documentId: number, file: File): Observable<DossierDocument> {
     const formData = new FormData();
     formData.append('fichier', file);

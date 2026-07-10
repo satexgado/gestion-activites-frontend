@@ -11,4 +11,5 @@ export enum Permission {
   ProcessTemplatesManage = 'process-templates:manage',
   PortalRead = 'portal:read',
   PortalUpload = 'portal:upload',
+  PortalRequest = 'portal:request',
 }
