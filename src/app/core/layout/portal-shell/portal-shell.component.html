@@ -34,6 +34,7 @@
             <span class="sidebar__user-name">{{ user.name }}</span>
             <span class="sidebar__user-role">{{ user.role }}</span>
           </div>
+          <app-notifications-bell basePath="/portal" />
         </div>
       }
       <button type="button" class="sidebar__theme-toggle" (click)="themeService.toggle()">

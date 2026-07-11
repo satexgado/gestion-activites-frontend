@@ -14,6 +14,8 @@ import { vehicleTypeIcon, vehicleTypeLabel } from '../../../core/utils/vehicle-t
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsAvatarComponent } from '../../../design-system/ui/ds-avatar/ds-avatar.component';
 import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/ds-pagination.component';
+import { ImportExportService } from '../../admin/import-export/data/import-export.service';
+import { downloadBlob } from '../../../core/utils/download-blob.util';
 
 /** Vehicle row with its owner's name resolved up front — never looked up imperatively at render time (see load()). */
 interface VehicleRow extends Vehicle {
@@ -29,6 +31,7 @@ interface VehicleRow extends Vehicle {
 export class VehicleListComponent implements OnInit {
   private readonly vehicleService = inject(VehicleService);
   private readonly clientService = inject(ClientService);
+  private readonly importExportService = inject(ImportExportService);
   private readonly notifications = inject(NotificationService);
   protected readonly authService = inject(AuthService);
   protected readonly Permission = Permission;
@@ -79,6 +82,18 @@ export class VehicleListComponent implements OnInit {
     this.sortDirection.set(next);
     this.filter = { ...this.filter, direction: next };
     this.load();
+  }
+
+  protected onExportExcel(): void {
+    this.importExportService.exportData('vehicles', this.filter).subscribe((blob) => {
+      downloadBlob(blob, 'vehicles_export.xlsx');
+    });
+  }
+
+  protected onExportAll(): void {
+    this.importExportService.exportData('vehicles', {}, true).subscribe((blob) => {
+      downloadBlob(blob, 'vehicles_export.xlsx');
+    });
   }
 
   protected deleteVehicle(vehicle: Vehicle): void {

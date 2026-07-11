@@ -3,6 +3,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { ThemeService } from '../../services/theme.service';
 import { PORTAL_NAV_ITEMS, NavItem } from '../../config/nav-items';
+import { NotificationsBellComponent } from '../notifications-bell/notifications-bell.component';
 
 /**
  * Client-portal shell (redesign) — sidebar layout matching the AutoSuivi
@@ -11,7 +12,7 @@ import { PORTAL_NAV_ITEMS, NavItem } from '../../config/nav-items';
 @Component({
   selector: 'app-portal-shell',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, NotificationsBellComponent],
   templateUrl: './portal-shell.component.html',
   styleUrl: './portal-shell.component.scss',
 })

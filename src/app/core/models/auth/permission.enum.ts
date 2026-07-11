@@ -12,4 +12,5 @@ export enum Permission {
   PortalRead = 'portal:read',
   PortalUpload = 'portal:upload',
   PortalRequest = 'portal:request',
+  PortalProfileWrite = 'portal:profile-write',
 }

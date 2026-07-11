@@ -1,0 +1,150 @@
+import { Component, DestroyRef, ElementRef, computed, effect, inject, input, signal, viewChild } from '@angular/core';
+import Chart from 'chart.js/auto';
+import html2canvas from 'html2canvas';
+import { CHART_TYPE_ICONS, CHART_TYPE_LABELS, ChartSeries, ChartType } from '../../../core/models/common/chart.model';
+import { NotificationService } from '../../../core/services/notification.service';
+import { ChartSummaryComponent } from '../chart-summary/chart-summary.component';
+
+/**
+ * Rendering half of the generic chart-builder module (ported from the
+ * legacy `design/analyse-entrant` "courrier entrant" dashboard's
+ * BarComponent). Purely presentational — receives already-aggregated series
+ * via input, does its own HTTP nowhere. Uses signal `viewChild()` (not the
+ * `@ViewChild` decorator otherwise used in this codebase) specifically
+ * because the effect below needs to reactively re-run once the canvas
+ * element becomes available after the view initializes — a decorator-based
+ * ViewChild wouldn't retrigger the effect on that transition.
+ */
+@Component({
+  selector: 'app-chart-renderer',
+  imports: [ChartSummaryComponent],
+  templateUrl: './chart-renderer.component.html',
+  styleUrl: './chart-renderer.component.scss',
+})
+export class ChartRendererComponent {
+  private readonly notifications = inject(NotificationService);
+
+  series = input<ChartSeries[]>([]);
+  chartType = input<ChartType>('bar');
+  availableTypes = input<ChartType[]>(['bar', 'line', 'scatter']);
+  loading = input(false);
+  downloadFilename = input('graphique');
+  title = input<string | null>(null);
+  subtitle = input<string | null>(null);
+
+  /**
+   * Quick visual override so the user can flip bar/line/scatter from the
+   * result view without a new network call. Null means "no override yet" —
+   * each series keeps rendering with its own configured `s.type`, exactly as
+   * before. Once set, it forces every series to the same type; it resets to
+   * null whenever new series arrive so a fresh result always starts from the
+   * configured defaults.
+   */
+  protected readonly localChartType = signal<ChartType | null>(null);
+
+  /** Drives the toolbar toggle's active state — the override once set, otherwise the configured default. */
+  protected readonly effectiveType = computed(() => this.localChartType() ?? this.chartType());
+
+  private readonly canvasRef = viewChild<ElementRef<HTMLCanvasElement>>('canvas');
+
+  private chart: Chart | null = null;
+
+  constructor() {
+    /**
+     * The print stylesheet hides the params panel, widening the chart's
+     * container — but Chart.js only redraws on a ResizeObserver tick or an
+     * explicit resize() call, neither of which reliably fires just from an
+     * @media print rule flipping in some browsers. Forcing a resize right
+     * before/after print keeps the canvas filling its (now full-width) box
+     * instead of printing at its old, narrower on-screen size.
+     */
+    const resizeChart = () => this.chart?.resize();
+    window.addEventListener('beforeprint', resizeChart);
+    window.addEventListener('afterprint', resizeChart);
+    inject(DestroyRef).onDestroy(() => {
+      window.removeEventListener('beforeprint', resizeChart);
+      window.removeEventListener('afterprint', resizeChart);
+    });
+
+    effect(() => {
+      this.series();
+      this.localChartType.set(null);
+    });
+
+    effect(() => {
+      const series = this.series();
+      const defaultType = this.chartType();
+      const override = this.localChartType();
+      const canvasRef = this.canvasRef();
+      if (!canvasRef) {
+        return;
+      }
+
+      const labels = this.buildLabels(series);
+      this.chart?.destroy();
+      this.chart = new Chart(canvasRef.nativeElement, {
+        type: override ?? defaultType,
+        data: {
+          labels,
+          datasets: series.map((s) => ({
+            label: s.label,
+            type: override ?? s.type,
+            data: labels.map((l) => s.points.find((p) => p.label === l)?.value ?? 0),
+            backgroundColor: s.color,
+            borderColor: s.color,
+            fill: false,
+          })),
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: { y: { min: 0 } },
+          plugins: { legend: { display: false } },
+        },
+      });
+    });
+  }
+
+  protected setChartType(type: ChartType): void {
+    this.localChartType.set(type);
+  }
+
+  protected print(): void {
+    window.print();
+  }
+
+  protected chartTypeLabel(type: ChartType): string {
+    return CHART_TYPE_LABELS[type] ?? type;
+  }
+
+  protected chartTypeIcon(type: ChartType): string {
+    return CHART_TYPE_ICONS[type] ?? '';
+  }
+
+  protected download(): void {
+    const canvas = this.canvasRef()?.nativeElement;
+    if (!canvas) {
+      return;
+    }
+    html2canvas(canvas).then((rendered) => {
+      rendered.toBlob((blob) => {
+        if (!blob) {
+          return;
+        }
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${this.downloadFilename()}.png`;
+        link.click();
+        URL.revokeObjectURL(url);
+        this.notifications.success('Image téléchargée.');
+      }, 'image/png');
+    });
+  }
+
+  private buildLabels(series: ChartSeries[]): string[] {
+    const labels = new Set<string>();
+    series.forEach((s) => s.points.forEach((p) => labels.add(p.label)));
+    return [...labels];
+  }
+}

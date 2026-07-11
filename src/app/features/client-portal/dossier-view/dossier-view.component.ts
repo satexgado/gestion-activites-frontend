@@ -1,29 +1,32 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
-import { FileUploadComponent, FileUploadValue } from '../../../shared';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { EmptyStateComponent, FileUploadComponent, FileUploadValue } from '../../../shared';
 import { PortalDossierService } from '../data/portal-dossier.service';
 import { NotificationService } from '../../../core/services/notification.service';
-import { Dossier, DossierDocument, DocumentStatus } from '../../../core/models/dossier/dossier.model';
-import { DOSSIER_STATUS_LABELS, DOCUMENT_STATUS_LABELS } from '../../../core/config/route-data.types';
-import { dossierStatusVariant, documentStatusVariant } from '../../../core/utils/status-variant.util';
+import { Dossier, DossierDocument, DocumentStatus, DossierStatus } from '../../../core/models/dossier/dossier.model';
+import { DOCUMENT_STATUS_LABELS } from '../../../core/config/route-data.types';
+import { documentStatusVariant } from '../../../core/utils/status-variant.util';
+import { portalStatusLabel, portalStatusVariant } from '../portal-status.util';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
 
 @Component({
   selector: 'app-portal-dossier-view',
-  imports: [FileUploadComponent, ReactiveFormsModule, DatePipe, RouterLink, DsCardComponent, DsBadgeComponent],
+  imports: [FileUploadComponent, ReactiveFormsModule, DatePipe, RouterLink, DsCardComponent, DsBadgeComponent, EmptyStateComponent],
   templateUrl: './dossier-view.component.html',
   styleUrl: './dossier-view.component.scss',
 })
 export class DossierViewComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly portalDossierService = inject(PortalDossierService);
   private readonly notifications = inject(NotificationService);
 
   protected readonly DocumentStatus = DocumentStatus;
-  protected readonly statusVariant = dossierStatusVariant;
+  protected readonly DossierStatus = DossierStatus;
+  protected readonly statusVariant = portalStatusVariant;
   protected readonly documentStatusVariant = documentStatusVariant;
 
   protected readonly dossier = signal<Dossier | null>(null);
@@ -39,8 +42,8 @@ export class DossierViewComponent implements OnInit {
     });
   }
 
-  protected statusLabel(status: string): string {
-    return DOSSIER_STATUS_LABELS[status as keyof typeof DOSSIER_STATUS_LABELS]?.label ?? status;
+  protected statusLabel(status: DossierStatus): string {
+    return portalStatusLabel(status);
   }
 
   protected documentStatusLabel(status: string): string {
@@ -63,17 +66,45 @@ export class DossierViewComponent implements OnInit {
         this.notifications.success('Document déposé.');
         this.load(dossier.id);
       },
-      error: () => this.working.set(false),
+      error: () => {
+        this.working.set(false);
+        this.notifications.error('Impossible de téléverser ce document.');
+      },
+    });
+  }
+
+  protected cancelDossier(): void {
+    const dossier = this.dossier();
+    if (!dossier || !window.confirm('Annuler cette demande ? Cette action est irréversible.')) {
+      return;
+    }
+    this.working.set(true);
+    this.portalDossierService.cancel(dossier.id).subscribe({
+      next: () => {
+        this.working.set(false);
+        this.notifications.success('Demande annulée.');
+        this.router.navigate(['/portal']);
+      },
+      error: (err) => {
+        this.working.set(false);
+        this.notifications.error(err?.error?.message ?? 'Impossible d\'annuler cette demande.');
+      },
     });
   }
 
   private load(id: number): void {
     this.loading.set(true);
-    this.portalDossierService.get(id).subscribe((dossier) => {
-      this.dossier.set(dossier);
-      this.loading.set(false);
-      this.working.set(false);
-      this.setupFileControls(dossier.documents);
+    this.portalDossierService.get(id).subscribe({
+      next: (dossier) => {
+        this.dossier.set(dossier);
+        this.loading.set(false);
+        this.working.set(false);
+        this.setupFileControls(dossier.documents);
+      },
+      error: () => {
+        this.loading.set(false);
+        this.notifications.error('Impossible de charger ce dossier.');
+      },
     });
   }
 

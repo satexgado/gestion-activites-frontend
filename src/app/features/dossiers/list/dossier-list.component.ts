@@ -18,6 +18,8 @@ import { Permission } from '../../../core/models/auth/permission.enum';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/ds-pagination.component';
+import { ImportExportService } from '../../admin/import-export/data/import-export.service';
+import { downloadBlob } from '../../../core/utils/download-blob.util';
 
 /** Dossier row with client/vehicle names resolved up front — never looked up imperatively at render time (see load(), and the NG0100 bug this avoids in vehicle-list). */
 interface DossierRow extends Dossier {
@@ -38,6 +40,7 @@ export class DossierListComponent implements OnInit {
   private readonly clientService = inject(ClientService);
   private readonly vehicleService = inject(VehicleService);
   private readonly processTemplateService = inject(ProcessTemplateService);
+  private readonly importExportService = inject(ImportExportService);
   private readonly notifications = inject(NotificationService);
   protected readonly authService = inject(AuthService);
   protected readonly Permission = Permission;
@@ -92,6 +95,18 @@ export class DossierListComponent implements OnInit {
     this.sortDirection.set(next);
     this.filter = { ...this.filter, direction: next };
     this.load();
+  }
+
+  protected onExportExcel(): void {
+    this.importExportService.exportData('dossiers', this.filter).subscribe((blob) => {
+      downloadBlob(blob, 'dossiers_export.xlsx');
+    });
+  }
+
+  protected onExportAll(): void {
+    this.importExportService.exportData('dossiers', {}, true).subscribe((blob) => {
+      downloadBlob(blob, 'dossiers_export.xlsx');
+    });
   }
 
   protected deleteDossier(dossier: Dossier): void {

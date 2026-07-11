@@ -26,6 +26,14 @@ export const DOSSIERS_ROUTES: Routes = [
     data: { title: 'Nouveau dossier', permissions: [Permission.DossiersWrite] },
   },
   {
+    // Must stay before the ':id' catch-all below — otherwise ':id' would
+    // capture the literal segment 'analyses' as a dossier id.
+    path: 'analyses',
+    loadComponent: () => import('./analytics/dossier-analytics.component').then((m) => m.DossierAnalyticsComponent),
+    canActivate: [permissionGuard],
+    data: { title: 'Analyses', permissions: [Permission.DossiersRead] },
+  },
+  {
     path: ':id',
     loadComponent: () => import('./detail/dossier-detail.component').then((m) => m.DossierDetailComponent),
     canActivate: [permissionGuard],

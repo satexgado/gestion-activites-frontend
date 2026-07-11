@@ -3,21 +3,12 @@ import { RouterLink } from '@angular/router';
 import { EmptyStateComponent } from '../../../shared';
 import { PortalDossierService } from '../data/portal-dossier.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { NotificationService } from '../../../core/services/notification.service';
 import { Dossier, DossierStatus } from '../../../core/models/dossier/dossier.model';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
-import { DsBadgeComponent, DsBadgeVariant } from '../../../design-system/ui/ds-badge/ds-badge.component';
-
-/** Client-facing status vocabulary — deliberately simpler than the internal DOSSIER_STATUS_LABELS (no "attente admin" jargon). */
-const PORTAL_STATUS_META: Record<DossierStatus, { label: string; variant: DsBadgeVariant }> = {
-  [DossierStatus.Brouillon]: { label: 'Brouillon', variant: 'neutral' },
-  [DossierStatus.EnCours]: { label: 'En cours', variant: 'info' },
-  [DossierStatus.EnAttenteClient]: { label: 'Action requise', variant: 'warning' },
-  [DossierStatus.EnAttenteAdmin]: { label: 'En cours', variant: 'info' },
-  [DossierStatus.Finalise]: { label: 'Finalisé', variant: 'success' },
-  [DossierStatus.Annule]: { label: 'Annulé', variant: 'danger' },
-  [DossierStatus.Rejete]: { label: 'Rejetée', variant: 'danger' },
-};
+import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
+import { PORTAL_STATUS_META } from '../portal-status.util';
 
 interface PortalDossierRow extends Dossier {
   processLabel: string;
@@ -46,6 +37,7 @@ interface PortalDossierRow extends Dossier {
 export class MyDossiersComponent implements OnInit {
   private readonly portalDossierService = inject(PortalDossierService);
   private readonly authService = inject(AuthService);
+  private readonly notifications = inject(NotificationService);
 
   protected readonly rows = signal<PortalDossierRow[]>([]);
   protected readonly meta = signal<PaginationMeta | null>(null);
@@ -66,7 +58,10 @@ export class MyDossiersComponent implements OnInit {
         this.meta.set(response.meta);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.loading.set(false);
+        this.notifications.error('Impossible de charger vos dossiers.');
+      },
     });
   }
 

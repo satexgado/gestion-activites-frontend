@@ -13,6 +13,8 @@ import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.compo
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { DsAvatarComponent } from '../../../design-system/ui/ds-avatar/ds-avatar.component';
 import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/ds-pagination.component';
+import { ImportExportService } from '../../admin/import-export/data/import-export.service';
+import { downloadBlob } from '../../../core/utils/download-blob.util';
 
 @Component({
   selector: 'app-client-list',
@@ -22,6 +24,7 @@ import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/d
 })
 export class ClientListComponent implements OnInit {
   private readonly clientService = inject(ClientService);
+  private readonly importExportService = inject(ImportExportService);
   private readonly notifications = inject(NotificationService);
   protected readonly authService = inject(AuthService);
   protected readonly Permission = Permission;
@@ -117,6 +120,19 @@ export class ClientListComponent implements OnInit {
   }
 
   protected readonly displayName = clientDisplayName;
+
+  /** Respects the current search/type/actif filter (Bloc 3 — "exporte ce qui est affiché/filtré"). */
+  protected onExportExcel(): void {
+    this.importExportService.exportData('clients', this.filter).subscribe((blob) => {
+      downloadBlob(blob, 'clients_export.xlsx');
+    });
+  }
+
+  protected onExportAll(): void {
+    this.importExportService.exportData('clients', {}, true).subscribe((blob) => {
+      downloadBlob(blob, 'clients_export.xlsx');
+    });
+  }
 
   protected deleteClient(client: Client): void {
     if (!window.confirm(`Supprimer le client "${this.displayName(client)}" ?`)) {

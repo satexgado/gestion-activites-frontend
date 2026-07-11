@@ -118,3 +118,20 @@ ds-card.dossier-card {
   display: inline-flex;
   margin-top: var(--space-4);
 }
+
+// ---- Loading skeleton — mirrors .dossier-cards 1:1 (see _primitives.scss
+// convention) so the page doesn't reflow once real data replaces it. ----
+.skeleton--card-title { width: 55%; max-width: 220px; height: 18px; margin-bottom: var(--space-2); }
+.skeleton--card-ref { width: 40%; max-width: 160px; }
+.skeleton--card-badge { width: 76px; height: 22px; border-radius: var(--radius-full); flex-shrink: 0; }
+.skeleton--card-message { display: block; height: 42px; border-radius: var(--radius-md); margin-top: var(--space-4); }
+
+@media (max-width: 640px) {
+  .portal-greeting {
+    flex-direction: column;
+  }
+
+  .dossier-cards {
+    max-width: none;
+  }
+}

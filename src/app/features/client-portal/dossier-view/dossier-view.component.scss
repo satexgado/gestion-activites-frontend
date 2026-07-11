@@ -3,6 +3,10 @@
 // shared with the backoffice dossier detail screen.
 
 .page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
   margin-bottom: var(--space-5);
 }
 
@@ -15,5 +19,30 @@
     margin: 0;
     font-weight: var(--font-weight-bold);
     color: var(--color-text-primary);
+  }
+}
+
+// ---- Loading skeleton — mirrors the real header/info-list/document-list
+// structure 1:1 so the page doesn't reflow once real data replaces it. ----
+.skeleton--dv-title { width: 160px; height: 26px; }
+.skeleton--dv-badge { width: 90px; height: 22px; border-radius: var(--radius-full); }
+.skeleton--dv-label { width: 90px; }
+.skeleton--dv-value { width: 130px; }
+.skeleton--dv-section-title { width: 140px; height: 20px; margin-bottom: var(--space-4); }
+.skeleton--dv-doc-label { width: 60%; max-width: 220px; }
+
+@media (max-width: 640px) {
+  .page-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .title-block {
+    flex-wrap: wrap;
+  }
+
+  .document-row {
+    flex-direction: column;
+    align-items: stretch;
   }
 }

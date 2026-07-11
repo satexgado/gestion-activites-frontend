@@ -10,7 +10,7 @@
 <div class="list-toolbar">
   <form class="toolbar" (ngSubmit)="onSearch(searchInput.value)">
     <i class="fas fa-search"></i>
-    <input #searchInput type="search" class="toolbar__input" placeholder="Rechercher un code ou un libellé…" aria-label="Rechercher un type de document" [value]="search()" />
+    <input #searchInput type="search" class="toolbar__input" placeholder="Rechercher un code ou un libellé…" aria-label="Rechercher un type de document" [value]="search()" (input)="onSearch(searchInput.value)" />
   </form>
 
   <div class="sort-control">

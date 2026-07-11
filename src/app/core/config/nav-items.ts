@@ -45,6 +45,12 @@ export const BACKOFFICE_NAV_ITEMS: NavItem[] = [
     permissions: [Permission.DossiersRead],
   },
   {
+    label: 'Analyses',
+    route: '/dossiers/analyses',
+    icon: 'fas fa-chart-bar',
+    permissions: [Permission.DossiersRead],
+  },
+  {
     label: 'Administration',
     route: '/admin',
     icon: 'fas fa-cog',
@@ -84,6 +90,12 @@ export const BACKOFFICE_NAV_ITEMS: NavItem[] = [
         label: "Journal d'activité",
         route: '/admin/activity-log',
         icon: 'fas fa-clipboard-list',
+        requiresFullAccess: true,
+      },
+      {
+        label: 'Import / Export',
+        route: '/admin/import-export',
+        icon: 'fas fa-file-excel',
         requiresFullAccess: true,
       },
     ],

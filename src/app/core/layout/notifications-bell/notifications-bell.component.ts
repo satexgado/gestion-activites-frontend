@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, OnInit, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, OnInit, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { NotificationsFeedService } from '../../services/notifications-feed.service';
 import { AppNotification } from '../../models/notification/notification.model';
@@ -29,6 +29,9 @@ export class NotificationsBellComponent implements OnInit {
   private readonly notificationsService = inject(NotificationsFeedService);
   private readonly router = inject(Router);
   private readonly elementRef = inject(ElementRef<HTMLElement>);
+
+  /** Where a notification click navigates — staff shell uses '/dossiers' (default), client portal passes '/portal'. */
+  basePath = input('/dossiers');
 
   protected readonly open = signal(false);
   protected readonly loading = signal(false);
@@ -70,7 +73,7 @@ export class NotificationsBellComponent implements OnInit {
       this.notificationsService.markReadAndUpdate(notification.id, this.notifications, this.unreadCount);
     }
     this.close();
-    this.router.navigate(['/dossiers', notification.dossierId]);
+    this.router.navigate([this.basePath(), notification.dossierId]);
   }
 
   protected markAllRead(): void {

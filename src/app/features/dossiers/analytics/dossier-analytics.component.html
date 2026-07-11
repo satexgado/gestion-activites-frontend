@@ -1,0 +1,72 @@
+<div class="page-header">
+  <h1 class="text-3xl">Analyses des dossiers</h1>
+</div>
+
+@if (!ready()) {
+  <div class="analytics-layout">
+    <ds-card class="analytics-panel">
+      <div class="skeleton-field">
+        <span class="skeleton skeleton--text skeleton--field-label"></span>
+        <span class="skeleton skeleton--field-control"></span>
+      </div>
+      <div class="skeleton-field">
+        <span class="skeleton skeleton--text skeleton--field-label"></span>
+        <span class="skeleton skeleton--field-control"></span>
+      </div>
+      <div class="skeleton-field">
+        <span class="skeleton skeleton--text skeleton--field-label"></span>
+        <span class="skeleton skeleton--field-control"></span>
+      </div>
+      <span class="skeleton skeleton--text skeleton--section-title"></span>
+      <div class="skeleton-dataset-card">
+        <span class="skeleton skeleton--dataset-icon"></span>
+        <span class="skeleton skeleton--dataset-input"></span>
+        <span class="skeleton skeleton--dataset-icon"></span>
+        <span class="skeleton skeleton--dataset-icon"></span>
+      </div>
+    </ds-card>
+
+    <div class="analytics-result">
+      <ds-card class="analytics-card">
+        <span class="skeleton skeleton--result-block"></span>
+      </ds-card>
+    </div>
+  </div>
+} @else {
+  <div class="analytics-layout">
+    <ds-card class="analytics-panel">
+      <app-chart-builder [metrics]="metrics" [dimensions]="dimensions()" [filterTypes]="filterTypes()" (submitted)="onSubmitted($event)" />
+    </ds-card>
+
+    <div class="analytics-result">
+      @if (!hasSubmitted()) {
+        <ds-card class="analytics-card">
+          <app-empty-state
+            icon="fas fa-chart-bar"
+            title="Aucune analyse encore"
+            message="Configurez les paramètres à gauche puis cliquez sur Valider pour afficher un graphique."
+          />
+        </ds-card>
+      } @else if (isEmptyResult()) {
+        <ds-card class="analytics-card">
+          <app-empty-state
+            icon="fas fa-inbox"
+            title="Aucun résultat"
+            message="Aucun dossier ne correspond à ces critères. Essayez d'élargir vos filtres."
+          />
+        </ds-card>
+      } @else {
+        <ds-card class="analytics-card">
+          <app-chart-renderer
+            [series]="series()"
+            [chartType]="chartType()"
+            [loading]="loading()"
+            [title]="chartTitle()"
+            [subtitle]="chartSubtitle()"
+            downloadFilename="dossiers-analyses"
+          />
+        </ds-card>
+      }
+    </div>
+  </div>
+}

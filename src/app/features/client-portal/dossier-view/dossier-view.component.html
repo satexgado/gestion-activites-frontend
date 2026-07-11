@@ -1,4 +1,48 @@
-@if (dossier(); as d) {
+@if (loading()) {
+  <a routerLink="/portal" class="back-link text-sm">
+    <i class="fas fa-arrow-left"></i> Mes dossiers
+  </a>
+
+  <div class="page-header">
+    <div class="title-block">
+      <span class="skeleton skeleton--text skeleton--dv-title"></span>
+      <span class="skeleton skeleton--dv-badge"></span>
+    </div>
+  </div>
+
+  <ds-card class="section-card">
+    <dl class="info-list info-list--grid">
+      @for (i of [1, 2, 3]; track i) {
+        <div class="info-list__row">
+          <dt><span class="skeleton skeleton--text skeleton--dv-label"></span></dt>
+          <dd><span class="skeleton skeleton--text skeleton--dv-value"></span></dd>
+        </div>
+      }
+    </dl>
+  </ds-card>
+
+  <ds-card class="section-card">
+    <span class="skeleton skeleton--text skeleton--dv-section-title"></span>
+    <ul class="document-list">
+      @for (i of [1, 2]; track i) {
+        <li class="document-row">
+          <div class="document-row__body">
+            <span class="skeleton skeleton--text skeleton--dv-doc-label"></span>
+          </div>
+        </li>
+      }
+    </ul>
+  </ds-card>
+} @else if (!dossier()) {
+  <a routerLink="/portal" class="back-link text-sm">
+    <i class="fas fa-arrow-left"></i> Mes dossiers
+  </a>
+  <app-empty-state
+    icon="fas fa-triangle-exclamation"
+    title="Dossier introuvable"
+    message="Ce dossier n'existe pas ou n'a pas pu être chargé."
+  />
+} @else if (dossier(); as d) {
   <a routerLink="/portal" class="back-link text-sm">
     <i class="fas fa-arrow-left"></i> Mes dossiers / {{ d.reference }}
   </a>
@@ -8,6 +52,12 @@
       <h1 class="mono text-2xl">{{ d.reference }}</h1>
       <ds-badge [variant]="statusVariant(d.statut)">{{ statusLabel(d.statut) }}</ds-badge>
     </div>
+
+    @if (d.statut === DossierStatus.EnAttenteAdmin) {
+      <button type="button" class="btn btn--secondary" [disabled]="working()" (click)="cancelDossier()">
+        <i class="fas fa-ban"></i> Annuler la demande
+      </button>
+    }
   </div>
 
   <ds-card class="section-card">
@@ -18,11 +68,11 @@
       </div>
       <div class="info-list__row">
         <dt class="text-xs">Créé le</dt>
-        <dd class="text-sm">{{ d.dateCreation | date: 'short' }}</dd>
+        <dd class="text-sm">{{ d.dateCreation | date: 'd MMMM y' }}</dd>
       </div>
       <div class="info-list__row">
         <dt class="text-xs">Clôturé le</dt>
-        <dd class="text-sm">{{ d.dateCloture ? (d.dateCloture | date: 'short') : '-' }}</dd>
+        <dd class="text-sm">{{ d.dateCloture ? (d.dateCloture | date: 'd MMMM y') : '-' }}</dd>
       </div>
     </dl>
   </ds-card>
@@ -32,6 +82,18 @@
     <ul class="document-list">
       @for (doc of d.documents; track doc.id) {
         <li class="document-row">
+          <span class="document-row__icon" [class.document-row__icon--done]="doc.statut === DocumentStatus.Valide">
+            @if (doc.statut === DocumentStatus.Valide) {
+              <i class="fas fa-check"></i>
+            } @else if (doc.statut === DocumentStatus.EnAttente) {
+              <i class="fas fa-hourglass-half"></i>
+            } @else if (doc.statut === DocumentStatus.Rejete) {
+              <i class="fas fa-times"></i>
+            } @else {
+              <i class="fas fa-clock"></i>
+            }
+          </span>
+
           <div class="document-row__body">
             <div class="document-row__top">
               <span class="text-base document-row__label">{{ doc.documentTypeLabel ?? ('#' + doc.documentTypeId) }}</span>
@@ -70,7 +132,7 @@
     <ul class="history-list">
       @for (event of d.historique; track event.id) {
         <li class="history-item">
-          <span class="text-xs history-item__date">{{ event.createdAt | date: 'short' }}</span>
+          <span class="text-xs history-item__date">{{ event.createdAt | date: 'd MMM, HH:mm' }}</span>
           <span class="text-sm history-item__label">{{ event.libelle }}</span>
         </li>
       }

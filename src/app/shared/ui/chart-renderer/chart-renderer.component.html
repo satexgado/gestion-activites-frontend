@@ -1,0 +1,56 @@
+<div class="chart-renderer">
+  <div class="chart-renderer__header">
+    <div class="chart-renderer__heading">
+      @if (title()) {
+        <h2 class="text-xl">{{ title() }}</h2>
+      }
+      @if (subtitle()) {
+        <p class="chart-renderer__subtitle text-sm">{{ subtitle() }}</p>
+      }
+    </div>
+
+    <div class="chart-renderer__actions">
+      <div class="segmented-control" role="group" aria-label="Type de graphique">
+        @for (type of availableTypes(); track type) {
+          <button
+            type="button"
+            class="segmented-control__btn"
+            [class.segmented-control__btn--active]="effectiveType() === type"
+            [attr.aria-pressed]="effectiveType() === type"
+            (click)="setChartType(type)"
+          >
+            <i [class]="chartTypeIcon(type)"></i> {{ chartTypeLabel(type) }}
+          </button>
+        }
+      </div>
+
+      <button type="button" class="icon-btn" title="Télécharger (PNG)" aria-label="Télécharger (PNG)" (click)="download()">
+        <i class="fas fa-download"></i>
+      </button>
+
+      <button type="button" class="icon-btn" title="Imprimer / PDF" aria-label="Imprimer / PDF" (click)="print()">
+        <i class="fas fa-print"></i>
+      </button>
+    </div>
+  </div>
+
+  <app-chart-summary [series]="series()" />
+
+  <div class="chart-renderer__legend">
+    @for (s of series(); track s.label) {
+      <span class="chart-renderer__legend-item">
+        <span class="color-dot" [style.background]="s.color"></span> {{ s.label }}
+      </span>
+    }
+  </div>
+
+  @if (loading()) {
+    <div class="chart-renderer__loading">
+      <i class="fas fa-circle-notch fa-spin"></i>
+    </div>
+  }
+
+  <div class="chart-renderer__canvas-wrap">
+    <canvas #canvas></canvas>
+  </div>
+</div>

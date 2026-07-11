@@ -84,6 +84,13 @@ export const routes: Routes = [
         loadChildren: () =>
           import('./features/admin/activity-log/activity-log.routes').then((m) => m.ADMIN_ACTIVITY_LOG_ROUTES),
       },
+      {
+        path: 'admin/import-export',
+        loadChildren: () =>
+          import('./features/admin/import-export/import-export.routes').then(
+            (m) => m.ADMIN_IMPORT_EXPORT_ROUTES
+          ),
+      },
     ],
   },
   { path: '**', redirectTo: '/dashboard' },

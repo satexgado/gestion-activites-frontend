@@ -5,3 +5,6 @@ export type { FileUploadValue } from './ui/file-upload/file-upload.component';
 export { DataTableComponent } from './ui/data-table/data-table.component';
 export type { TableColumn, SortChange } from './ui/data-table/data-table.component';
 export { PreviewDrawerComponent } from './ui/preview-drawer/preview-drawer.component';
+export { ChartBuilderComponent } from './ui/chart-builder/chart-builder.component';
+export { ChartRendererComponent } from './ui/chart-renderer/chart-renderer.component';
+export { ChartSummaryComponent } from './ui/chart-summary/chart-summary.component';

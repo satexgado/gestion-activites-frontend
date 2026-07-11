@@ -32,4 +32,8 @@ export class PortalDossierService extends BaseApiService {
     formData.append('fichier', file);
     return this.http.post<DossierDocument>(`${this.url(dossierId)}/documents/${documentId}/upload`, formData);
   }
+
+  cancel(id: number): Observable<Dossier> {
+    return this.http.post<Dossier>(`${this.url(id)}/cancel`, {});
+  }
 }

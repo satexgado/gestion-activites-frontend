@@ -10,7 +10,7 @@
 <div class="list-toolbar">
   <form class="toolbar" (ngSubmit)="onSearch(searchInput.value)">
     <i class="fas fa-search"></i>
-    <input #searchInput type="search" class="toolbar__input" placeholder="Rechercher un nom ou un email…" aria-label="Rechercher un client" [value]="search()" />
+    <input #searchInput type="search" class="toolbar__input" placeholder="Rechercher un nom ou un email…" aria-label="Rechercher un client" [value]="search()" (input)="onSearch(searchInput.value)" />
   </form>
 
   <div class="sort-control">
@@ -66,6 +66,13 @@
       </div>
     }
   </div>
+
+  <button type="button" class="btn btn--secondary" title="Exporter en Excel les clients affichés" (click)="onExportExcel()">
+    <i class="fas fa-file-export"></i> Exporter en Excel
+  </button>
+  <button type="button" class="btn btn--secondary" title="Exporter tous les clients, sans filtre" (click)="onExportAll()">
+    <i class="fas fa-file-excel"></i> Exporter tout
+  </button>
 </div>
 
 <ds-card class="list-card">
