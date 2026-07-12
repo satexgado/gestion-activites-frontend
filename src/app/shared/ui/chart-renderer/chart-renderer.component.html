@@ -31,6 +31,8 @@
       <button type="button" class="icon-btn" title="Imprimer / PDF" aria-label="Imprimer / PDF" (click)="print()">
         <i class="fas fa-print"></i>
       </button>
+
+      <ng-content select="[chart-actions]" />
     </div>
   </div>
 

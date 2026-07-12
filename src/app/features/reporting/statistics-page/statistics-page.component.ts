@@ -1,0 +1,449 @@
+import { Component, DestroyRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { interval, switchMap, takeWhile } from 'rxjs';
+import { ChartBuilderComponent, ChartRendererComponent, EmptyStateComponent, DataTableComponent, TableColumn } from '../../../shared';
+import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
+import {
+  ChartFilterTypeConfig,
+  ChartFormData,
+  ChartOption,
+  ChartSeries,
+  ChartType,
+} from '../../../core/models/common/chart.model';
+import { DOSSIER_STATUS_LABELS } from '../../../core/config/route-data.types';
+import { DossierStatus, Dossier } from '../../../core/models/dossier/dossier.model';
+import { vehicleTypeLabel } from '../../../core/utils/vehicle-type.util';
+import { VehicleType } from '../../../core/models/vehicle/vehicle.model';
+import { clientDisplayName } from '../../../core/utils/client-display-name.util';
+import { NotificationService } from '../../../core/services/notification.service';
+import { downloadBlob } from '../../../core/utils/download-blob.util';
+import { ProcessTemplateService } from '../../process-templates/data/process-template.service';
+import { ClientService } from '../../clients/data/client.service';
+import { StatisticsService } from '../data/statistics.service';
+import { SavedReportsService } from '../data/saved-reports.service';
+import { ReportExportService } from '../data/report-export.service';
+import {
+  ExportFormat,
+  ReportEntity,
+  SavedReport,
+} from '../../../core/models/reporting/reporting.model';
+import { DefaultReportsSectionComponent } from '../report-cards/default-reports-section.component';
+import { MyReportsSectionComponent } from '../report-cards/my-reports-section.component';
+import { ReportTableComponent, ReportTableConfig } from '../report-table/report-table.component';
+import { ExportMenuComponent } from '../export-menu/export-menu.component';
+
+const MONTHS: ChartOption[] = [
+  { value: '1', label: 'Janvier' },
+  { value: '2', label: 'Février' },
+  { value: '3', label: 'Mars' },
+  { value: '4', label: 'Avril' },
+  { value: '5', label: 'Mai' },
+  { value: '6', label: 'Juin' },
+  { value: '7', label: 'Juillet' },
+  { value: '8', label: 'Août' },
+  { value: '9', label: 'Septembre' },
+  { value: '10', label: 'Octobre' },
+  { value: '11', label: 'Novembre' },
+  { value: '12', label: 'Décembre' },
+];
+
+const METRICS: ChartOption[] = [
+  { value: 'dossiers_count', label: 'Nombre de dossiers' },
+  { value: 'dossiers_delai_moyen', label: 'Délai moyen de traitement' },
+  { value: 'vehicles_count', label: 'Nombre de véhicules' },
+  { value: 'clients_count', label: 'Nombre de clients' },
+  { value: 'clients_actifs_count', label: 'Nombre de clients actifs' },
+];
+
+const ENTITY_BY_METRIC: Record<string, ReportEntity> = {
+  dossiers_count: 'dossiers',
+  dossiers_delai_moyen: 'dossiers',
+  vehicles_count: 'vehicles',
+  clients_count: 'clients',
+  clients_actifs_count: 'clients',
+};
+
+const PRIORITY_METRIC = 'dossiers_en_retard';
+
+interface PriorityRow {
+  id: number;
+  reference: string;
+  statut: string;
+  client: string;
+  vehicle: string;
+  createdAt: string;
+}
+
+/**
+ * Statistiques et Analyse — absorbs the old dossiers/analyses page. Same two-column
+ * persistent layout (chart-builder panel fixed left, result cycling 3 states right),
+ * plus "Rapports par défaut"/"Mes rapports" card sections above it and an optional
+ * Bloc-2 table facet beneath the chart.
+ */
+@Component({
+  selector: 'app-statistics-page',
+  imports: [
+    ChartBuilderComponent,
+    ChartRendererComponent,
+    EmptyStateComponent,
+    DsCardComponent,
+    DataTableComponent,
+    DefaultReportsSectionComponent,
+    MyReportsSectionComponent,
+    ReportTableComponent,
+    ExportMenuComponent,
+  ],
+  templateUrl: './statistics-page.component.html',
+  styleUrl: './statistics-page.component.scss',
+})
+export class StatisticsPageComponent implements OnInit {
+  private readonly processTemplateService = inject(ProcessTemplateService);
+  private readonly clientService = inject(ClientService);
+  private readonly statisticsService = inject(StatisticsService);
+  private readonly savedReportsService = inject(SavedReportsService);
+  private readonly reportExportService = inject(ReportExportService);
+  private readonly notifications = inject(NotificationService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  private readonly chartRenderer = viewChild(ChartRendererComponent);
+
+  protected readonly ready = signal(false);
+  protected readonly metrics = METRICS;
+  protected readonly dimensions = signal<ChartOption[]>([]);
+  protected readonly filterTypes = signal<ChartFilterTypeConfig[]>([]);
+
+  /** Re-mounts <app-chart-builder> with a new initialValue — its own initialValue input is only read once in its ngOnInit, so "Personnaliser ce rapport" must force a fresh instance. */
+  protected readonly builderVisible = signal(true);
+  protected readonly chartBuilderInitial = signal<ChartFormData | null>(null);
+
+  protected readonly hasSubmitted = signal(false);
+  protected readonly chartTitle = signal<string | null>(null);
+  protected readonly chartType = signal<ChartType>('bar');
+  protected readonly series = signal<ChartSeries[]>([]);
+  protected readonly loading = signal(false);
+
+  protected readonly isEmptyResult = computed(
+    () => this.hasSubmitted() && !this.loading() && !this.isPriorityReport() && this.series().every((s) => s.points.length === 0)
+  );
+
+  protected readonly chartSubtitle = computed(() => {
+    const series = this.series();
+    return series.length ? `${series.length} série${series.length > 1 ? 's' : ''} · ${series.map((s) => s.label).join(', ')}` : '';
+  });
+
+  private activeMetric: string | null = null;
+  private activeDimension: string | null = null;
+  private activeDatasets: ChartFormData['datasets'] = [];
+
+  protected readonly isPriorityReport = signal(false);
+  protected readonly priorityRows = signal<PriorityRow[]>([]);
+  protected readonly priorityColumns: TableColumn<PriorityRow>[] = [
+    { key: 'reference', label: 'Référence' },
+    { key: 'statut', label: 'Statut' },
+    { key: 'client', label: 'Client' },
+    { key: 'vehicle', label: 'Véhicule' },
+    { key: 'createdAt', label: 'Créé le' },
+  ];
+
+  protected readonly showTableFacet = signal(false);
+  protected readonly tableEntity = signal<ReportEntity | null>(null);
+  protected readonly currentTableConfig = signal<ReportTableConfig | null>(null);
+
+  protected readonly defaultReports = signal<SavedReport[]>([]);
+  protected readonly myReports = signal<SavedReport[]>([]);
+  protected readonly reportsLoading = signal(false);
+
+  protected readonly exportProgress = signal<{ processedRows: number; totalRows: number } | null>(null);
+
+  ngOnInit(): void {
+    this.loadReportLists();
+
+    this.processTemplateService.list({ per_page: 100 }).subscribe((templates) => {
+      this.clientService.list({ per_page: 100 }).subscribe((clients) => {
+        this.buildVocabulary(
+          templates.data.map((t) => ({ value: String(t.id), label: t.label })),
+          clients.data.map((c) => ({ value: String(c.id), label: clientDisplayName(c) }))
+        );
+        this.ready.set(true);
+      });
+    });
+  }
+
+  private buildVocabulary(processTemplateOptions: ChartOption[], clientOptions: ChartOption[]): void {
+    this.dimensions.set([
+      { value: 'statut', label: 'Statut' },
+      { value: 'mois', label: 'Mois' },
+      { value: 'annee', label: 'Année' },
+      { value: 'process_template_id', label: 'Modèle de processus' },
+      { value: 'client_id', label: 'Client' },
+      { value: 'marque', label: 'Marque' },
+      { value: 'type', label: 'Type' },
+    ]);
+
+    this.filterTypes.set([
+      { value: 'annee', label: 'Année', kind: 'yearRange' },
+      { value: 'mois', label: 'Mois', kind: 'multiselect', options: MONTHS },
+      { value: 'statut', label: 'Statut', kind: 'multiselect', options: this.statusOptions() },
+      { value: 'process_template_id', label: 'Modèle de processus', kind: 'multiselect', options: processTemplateOptions },
+      { value: 'client_id', label: 'Client', kind: 'multiselect', options: clientOptions },
+    ]);
+  }
+
+  private statusOptions(): ChartOption[] {
+    return Object.entries(DOSSIER_STATUS_LABELS).map(([value, meta]) => ({ value, label: meta.label }));
+  }
+
+  private loadReportLists(): void {
+    this.reportsLoading.set(true);
+    this.savedReportsService.listDefault().subscribe({
+      next: (reports) => this.defaultReports.set(reports),
+      error: () => this.notifications.error('Impossible de charger les rapports par défaut.'),
+    });
+    this.savedReportsService.listMine().subscribe({
+      next: (reports) => {
+        this.myReports.set(reports);
+        this.reportsLoading.set(false);
+      },
+      error: () => this.reportsLoading.set(false),
+    });
+  }
+
+  protected onSubmitted(formData: ChartFormData): void {
+    this.isPriorityReport.set(false);
+    this.showTableFacet.set(false);
+    this.hasSubmitted.set(true);
+    this.activeMetric = formData.metric;
+    this.activeDimension = formData.qualite;
+    this.activeDatasets = formData.datasets;
+    this.tableEntity.set(ENTITY_BY_METRIC[formData.metric] ?? null);
+    this.chartTitle.set(this.buildTitle(formData.metric, formData.qualite));
+    this.chartType.set(formData.chartType);
+    this.loading.set(true);
+
+    this.statisticsService.analyze({ metric: formData.metric, dimension: formData.qualite, datasets: formData.datasets }).subscribe({
+      next: (series) => {
+        this.series.set(this.resolveLabels(series, formData.qualite));
+        this.loading.set(false);
+      },
+      error: () => {
+        this.notifications.error("Impossible de générer le graphique — vérifiez que la métrique et la dimension sont compatibles, et que vous avez les autorisations nécessaires.");
+        this.loading.set(false);
+        this.hasSubmitted.set(false);
+      },
+    });
+  }
+
+  protected onRunReport(report: SavedReport): void {
+    this.builderVisible.set(true);
+    this.hasSubmitted.set(true);
+    this.activeMetric = report.metric;
+    this.activeDimension = report.dimension;
+    this.activeDatasets = report.datasets;
+    this.chartTitle.set(report.name);
+    this.chartType.set(report.chartType);
+
+    if (report.metric === PRIORITY_METRIC) {
+      this.loadPriorityReport();
+      return;
+    }
+
+    this.isPriorityReport.set(false);
+    this.tableEntity.set(ENTITY_BY_METRIC[report.metric] ?? null);
+    this.showTableFacet.set(!!report.columns?.length);
+    this.loading.set(true);
+
+    this.savedReportsService.run(report.id).subscribe({
+      next: (series) => {
+        this.series.set(this.resolveLabels(series, report.dimension));
+        this.loading.set(false);
+      },
+      error: () => {
+        this.notifications.error('Impossible de charger ce rapport.');
+        this.loading.set(false);
+      },
+    });
+  }
+
+  private loadPriorityReport(): void {
+    this.isPriorityReport.set(true);
+    this.showTableFacet.set(false);
+    this.series.set([]);
+    this.loading.set(true);
+    this.statisticsService.priorityDossiers().subscribe({
+      next: (dossiers) => {
+        this.priorityRows.set(dossiers.map((d) => this.toPriorityRow(d)));
+        this.loading.set(false);
+      },
+      error: () => {
+        this.notifications.error('Impossible de charger les dossiers prioritaires.');
+        this.loading.set(false);
+      },
+    });
+  }
+
+  private toPriorityRow(d: Dossier): PriorityRow {
+    return {
+      id: d.id,
+      reference: d.reference,
+      statut: DOSSIER_STATUS_LABELS[d.statut]?.label ?? d.statut,
+      client: d.client?.displayName ?? `#${d.clientId}`,
+      vehicle: d.vehicle?.immatriculation ?? `${d.vehicle?.marque ?? ''} ${d.vehicle?.modele ?? ''}`.trim(),
+      createdAt: new Date(d.dateCreation).toLocaleDateString('fr-FR'),
+    };
+  }
+
+  /** "Personnaliser ce rapport" — pre-fills the Settings panel; the actual save-as-mine happens via onSaveReport() once the user clicks Valider then Enregistrer. */
+  protected onCustomizeReport(report: SavedReport): void {
+    const formData: ChartFormData = {
+      metric: report.metric,
+      qualite: report.dimension,
+      chartType: report.chartType,
+      datasets: report.datasets,
+    };
+    this.builderVisible.set(false);
+    setTimeout(() => {
+      this.chartBuilderInitial.set(formData);
+      this.builderVisible.set(true);
+    });
+  }
+
+  protected onDeleteReport(report: SavedReport): void {
+    if (!window.confirm(`Supprimer le rapport « ${report.name} » ?`)) {
+      return;
+    }
+    this.savedReportsService.delete(report.id).subscribe({
+      next: () => {
+        this.myReports.set(this.myReports().filter((r) => r.id !== report.id));
+        this.notifications.success('Rapport supprimé.');
+      },
+      error: () => this.notifications.error('Impossible de supprimer ce rapport.'),
+    });
+  }
+
+  protected onSaveReport(): void {
+    if (!this.activeMetric || !this.activeDimension) {
+      return;
+    }
+    const name = window.prompt('Nom du rapport :', this.chartTitle() ?? '');
+    if (!name) {
+      return;
+    }
+    this.savedReportsService
+      .save({
+        name,
+        metric: this.activeMetric,
+        dimension: this.activeDimension,
+        chartType: this.chartType(),
+        datasets: this.activeDatasets,
+        columns: this.showTableFacet() ? this.currentTableConfig()?.columns ?? null : null,
+      })
+      .subscribe({
+        next: (report) => {
+          this.myReports.set([report, ...this.myReports()]);
+          this.notifications.success('Rapport enregistré dans « Mes rapports ».');
+        },
+        error: () => this.notifications.error("Impossible d'enregistrer ce rapport."),
+      });
+  }
+
+  protected onToggleTableFacet(): void {
+    this.showTableFacet.set(!this.showTableFacet());
+  }
+
+  protected onTableConfigChange(config: ReportTableConfig): void {
+    this.currentTableConfig.set(config);
+  }
+
+  protected onExportRequested(format: ExportFormat): void {
+    const tableConfig = this.showTableFacet() ? this.currentTableConfig() : null;
+
+    if (tableConfig) {
+      this.runExport({ kind: 'table', entity: tableConfig.entity, columns: tableConfig.columns, filters: tableConfig.filters, name: this.exportName() }, format);
+      return;
+    }
+
+    if (!this.activeMetric || !this.activeDimension) {
+      return;
+    }
+
+    const send = (chartImage?: string) => {
+      this.runExport(
+        { kind: 'chart', metric: this.activeMetric!, dimension: this.activeDimension!, datasets: this.activeDatasets, name: this.exportName(), chartImage },
+        format
+      );
+    };
+
+    if (format === 'pdf') {
+      this.chartRenderer()
+        ?.captureImage()
+        .then((image) => send(image ?? undefined));
+    } else {
+      send();
+    }
+  }
+
+  private exportName(): string {
+    return (this.chartTitle() ?? 'rapport').replace(/[^\w\-À-ÿ ]/g, '').trim() || 'rapport';
+  }
+
+  private runExport(payload: Parameters<ReportExportService['export']>[0], format: ExportFormat): void {
+    this.reportExportService.export(payload, format).subscribe({
+      next: (result) => {
+        if (result.kind === 'file') {
+          downloadBlob(result.blob, `${payload.name}.${format}`);
+          this.notifications.success('Export téléchargé.');
+        } else {
+          this.pollExport(result.exportLogId, `${payload.name}.${format}`);
+        }
+      },
+      error: () => this.notifications.error("Impossible de générer l'export."),
+    });
+  }
+
+  private pollExport(exportLogId: number, fallbackFilename: string): void {
+    interval(1500)
+      .pipe(
+        switchMap(() => this.reportExportService.pollExportLog(exportLogId)),
+        takeWhile((log) => log.status === 'processing', true),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe((log) => {
+        if (log.status === 'processing') {
+          this.exportProgress.set({ processedRows: log.processedRows, totalRows: log.totalRows });
+          return;
+        }
+        this.exportProgress.set(null);
+        if (log.status === 'success') {
+          this.reportExportService.downloadExport(exportLogId).subscribe((blob) => {
+            downloadBlob(blob, log.outputFilename ?? fallbackFilename);
+            this.notifications.success('Export téléchargé.');
+          });
+        } else {
+          this.notifications.error("L'export a échoué.");
+        }
+      });
+  }
+
+  /** ChartRendererComponent stays domain-agnostic — only this page knows statut/type values are enum keys needing translation. */
+  private resolveLabels(series: ChartSeries[], dimension: string): ChartSeries[] {
+    if (dimension === 'statut') {
+      return series.map((s) => ({
+        ...s,
+        points: s.points.map((p) => ({ ...p, label: DOSSIER_STATUS_LABELS[p.label as DossierStatus]?.label ?? p.label })),
+      }));
+    }
+    if (dimension === 'type' && this.activeMetric === 'vehicles_count') {
+      return series.map((s) => ({
+        ...s,
+        points: s.points.map((p) => ({ ...p, label: vehicleTypeLabel(p.label as VehicleType) })),
+      }));
+    }
+    return series;
+  }
+
+  private buildTitle(metric: string, dimension: string): string {
+    const metricLabel = this.metrics.find((m) => m.value === metric)?.label ?? metric;
+    const dimensionLabel = this.dimensions().find((d) => d.value === dimension)?.label ?? dimension;
+    return `${metricLabel} par ${dimensionLabel}`;
+  }
+}

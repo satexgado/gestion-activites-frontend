@@ -1,0 +1,95 @@
+<div class="page-header">
+  <h1 class="text-3xl">Statistiques et Analyse</h1>
+</div>
+
+@if (!ready()) {
+  <div class="report-cards-grid report-cards-grid--skeleton">
+    @for (i of [1, 2, 3]; track i) {
+      <span class="skeleton report-card-skeleton"></span>
+    }
+  </div>
+} @else {
+  <app-default-reports-section
+    [reports]="defaultReports()"
+    [loading]="reportsLoading()"
+    (run)="onRunReport($event)"
+    (customize)="onCustomizeReport($event)"
+  />
+
+  <app-my-reports-section [reports]="myReports()" [loading]="reportsLoading()" (run)="onRunReport($event)" (delete)="onDeleteReport($event)" />
+}
+
+@if (!ready()) {
+  <div class="analytics-layout">
+    <ds-card class="analytics-panel">
+      <span class="skeleton skeleton--result-block"></span>
+    </ds-card>
+    <div class="analytics-result">
+      <ds-card class="analytics-card">
+        <span class="skeleton skeleton--result-block"></span>
+      </ds-card>
+    </div>
+  </div>
+} @else {
+  <div class="analytics-layout">
+    <ds-card class="analytics-panel">
+      @if (builderVisible()) {
+        <app-chart-builder
+          [metrics]="metrics"
+          [dimensions]="dimensions()"
+          [filterTypes]="filterTypes()"
+          [initialValue]="chartBuilderInitial()"
+          (submitted)="onSubmitted($event)"
+        />
+      }
+      @if (hasSubmitted() && !isPriorityReport()) {
+        <div class="analytics-panel__footer">
+          <button type="button" class="btn btn--secondary" (click)="onToggleTableFacet()">
+            <i class="fas fa-table"></i> {{ showTableFacet() ? 'Retirer le tableau' : 'Ajouter un tableau de données' }}
+          </button>
+          <button type="button" class="btn btn--secondary" (click)="onSaveReport()">
+            <i class="fas fa-floppy-disk"></i> Enregistrer ce rapport
+          </button>
+        </div>
+      }
+    </ds-card>
+
+    <div class="analytics-result">
+      @if (!hasSubmitted()) {
+        <ds-card class="analytics-card">
+          <app-empty-state
+            icon="fas fa-chart-bar"
+            title="Aucune analyse encore"
+            message="Configurez les paramètres à gauche, ou choisissez un rapport ci-dessus, puis cliquez sur Valider pour afficher un graphique."
+          />
+        </ds-card>
+      } @else if (isPriorityReport()) {
+        <ds-card class="analytics-card">
+          <h2 class="text-xl">{{ chartTitle() }}</h2>
+          <app-data-table [columns]="priorityColumns" [rows]="priorityRows()" [loading]="loading()" />
+        </ds-card>
+      } @else if (isEmptyResult()) {
+        <ds-card class="analytics-card">
+          <app-empty-state icon="fas fa-inbox" title="Aucun résultat" message="Aucune donnée ne correspond à ces critères. Essayez d'élargir vos filtres." />
+        </ds-card>
+      } @else {
+        <ds-card class="analytics-card">
+          <app-chart-renderer
+            [series]="series()"
+            [chartType]="chartType()"
+            [loading]="loading()"
+            [title]="chartTitle()"
+            [subtitle]="chartSubtitle()"
+            downloadFilename="statistiques"
+          >
+            <app-export-menu chart-actions [progress]="exportProgress()" (exportRequested)="onExportRequested($event)" />
+          </app-chart-renderer>
+        </ds-card>
+
+        @if (showTableFacet() && tableEntity()) {
+          <app-report-table [entity]="tableEntity()!" (configChange)="onTableConfigChange($event)" />
+        }
+      }
+    </div>
+  </div>
+}

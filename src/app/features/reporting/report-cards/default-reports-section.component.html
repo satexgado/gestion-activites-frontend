@@ -1,0 +1,25 @@
+<section class="report-cards-section">
+  <h2 class="text-lg report-cards-section__title">Rapports par défaut</h2>
+
+  @if (loading()) {
+    <div class="report-cards-grid">
+      @for (i of [1, 2, 3]; track i) {
+        <span class="skeleton report-card-skeleton"></span>
+      }
+    </div>
+  } @else if (reports().length === 0) {
+    <p class="text-sm report-cards-section__empty">Aucun rapport par défaut disponible.</p>
+  } @else {
+    <div class="report-cards-grid">
+      @for (report of reports(); track report.id) {
+        <app-report-card
+          [icon]="iconFor(report)"
+          [title]="report.name"
+          [customizable]="true"
+          (run)="run.emit(report)"
+          (customize)="customize.emit(report)"
+        />
+      }
+    </div>
+  }
+</section>

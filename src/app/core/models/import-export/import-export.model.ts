@@ -35,6 +35,8 @@ export interface ImportLogError {
 export interface ImportLog {
   id: number;
   entityType: ImportEntity;
+  /** 'import' (default, existing rows) | 'export' (reporting module's async CSV/Excel/PDF generation). */
+  direction?: 'import' | 'export';
   originalFilename: string;
   status: ImportLogStatus;
   totalRows: number;
@@ -42,6 +44,8 @@ export interface ImportLog {
   successCount: number;
   errorCount: number;
   errors: ImportLogError[];
+  /** Only set once an export (direction='export') reaches status 'success'. */
+  outputFilename?: string | null;
   actorName: string;
   createdAt: string;
 }

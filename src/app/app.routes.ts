@@ -49,6 +49,10 @@ export const routes: Routes = [
         loadChildren: () => import('./features/dossiers/dossiers.routes').then((m) => m.DOSSIERS_ROUTES),
       },
       {
+        path: 'statistiques',
+        loadChildren: () => import('./features/reporting/reporting.routes').then((m) => m.REPORTING_ROUTES),
+      },
+      {
         path: 'profile',
         loadChildren: () => import('./features/profile/profile.routes').then((m) => m.PROFILE_ROUTES),
       },

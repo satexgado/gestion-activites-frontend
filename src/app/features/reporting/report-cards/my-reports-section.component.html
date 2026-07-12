@@ -1,0 +1,27 @@
+<section class="report-cards-section">
+  <h2 class="text-lg report-cards-section__title">Mes rapports</h2>
+
+  @if (loading()) {
+    <div class="report-cards-grid">
+      @for (i of [1, 2]; track i) {
+        <span class="skeleton report-card-skeleton"></span>
+      }
+    </div>
+  } @else if (reports().length === 0) {
+    <p class="text-sm report-cards-section__empty">
+      Aucun rapport enregistré — configurez un graphique ci-dessous puis cliquez sur « Enregistrer » pour le retrouver ici.
+    </p>
+  } @else {
+    <div class="report-cards-grid">
+      @for (report of reports(); track report.id) {
+        <app-report-card
+          icon="fas fa-bookmark"
+          [title]="report.name"
+          [deletable]="true"
+          (run)="run.emit(report)"
+          (delete)="delete.emit(report)"
+        />
+      }
+    </div>
+  }
+</section>

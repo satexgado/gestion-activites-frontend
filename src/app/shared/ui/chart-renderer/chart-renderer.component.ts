@@ -142,6 +142,15 @@ export class ChartRendererComponent {
     });
   }
 
+  /** Public so a sibling projected into [chart-actions] (see export-menu) can embed the on-screen chart in a PDF export — same html2canvas capture as download(), but returning a data URI instead of triggering a file download. */
+  captureImage(): Promise<string | null> {
+    const canvas = this.canvasRef()?.nativeElement;
+    if (!canvas) {
+      return Promise.resolve(null);
+    }
+    return html2canvas(canvas).then((rendered) => rendered.toDataURL('image/png'));
+  }
+
   private buildLabels(series: ChartSeries[]): string[] {
     const labels = new Set<string>();
     series.forEach((s) => s.points.forEach((p) => labels.add(p.label)));

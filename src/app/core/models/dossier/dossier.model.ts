@@ -50,6 +50,11 @@ export interface DossierProcessTemplateSummary {
   etapes: { code: string; label: string; ordre: number; delai_jours?: number }[];
 }
 
+export interface DossierClientSummary {
+  id: number;
+  displayName: string;
+}
+
 export interface Dossier {
   id: number;
   reference: string;
@@ -63,7 +68,8 @@ export interface Dossier {
   dateCloture?: string;
   documents: DossierDocument[];
   historique: DossierEvent[];
-  /** Present only when eager-loaded server-side (portal endpoints — the `client` role can't resolve these itself). */
+  /** Present only when eager-loaded server-side (portal endpoints, reporting module's priority-dossiers — the `client` role can't resolve these itself). */
+  client?: DossierClientSummary;
   vehicle?: DossierVehicleSummary;
   processTemplate?: DossierProcessTemplateSummary;
 }

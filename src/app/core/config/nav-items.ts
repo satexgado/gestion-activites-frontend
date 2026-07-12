@@ -45,10 +45,10 @@ export const BACKOFFICE_NAV_ITEMS: NavItem[] = [
     permissions: [Permission.DossiersRead],
   },
   {
-    label: 'Analyses',
-    route: '/dossiers/analyses',
-    icon: 'fas fa-chart-bar',
-    permissions: [Permission.DossiersRead],
+    label: 'Statistiques et Analyse',
+    route: '/statistiques',
+    icon: 'fas fa-chart-pie',
+    permissions: [Permission.ClientsRead, Permission.VehiclesRead, Permission.DossiersRead],
   },
   {
     label: 'Administration',

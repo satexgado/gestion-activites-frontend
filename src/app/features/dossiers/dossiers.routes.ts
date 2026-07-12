@@ -26,12 +26,13 @@ export const DOSSIERS_ROUTES: Routes = [
     data: { title: 'Nouveau dossier', permissions: [Permission.DossiersWrite] },
   },
   {
-    // Must stay before the ':id' catch-all below — otherwise ':id' would
-    // capture the literal segment 'analyses' as a dossier id.
+    // The old dossiers/analyses module was absorbed into the new Statistiques et
+    // Analyse module (see features/reporting) — keep this redirect so any
+    // bookmarked/linked URL still lands somewhere valid. Must stay before the ':id'
+    // catch-all below — otherwise ':id' would capture the literal segment 'analyses'.
     path: 'analyses',
-    loadComponent: () => import('./analytics/dossier-analytics.component').then((m) => m.DossierAnalyticsComponent),
-    canActivate: [permissionGuard],
-    data: { title: 'Analyses', permissions: [Permission.DossiersRead] },
+    redirectTo: '/statistiques',
+    pathMatch: 'full',
   },
   {
     path: ':id',

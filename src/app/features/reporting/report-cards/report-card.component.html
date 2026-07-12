@@ -1,0 +1,24 @@
+<ds-card class="report-card">
+  <button type="button" class="report-card__main" (click)="run.emit()">
+    <span class="report-card__icon"><i [class]="icon()"></i></span>
+    <span class="report-card__title">{{ title() }}</span>
+    @if (description()) {
+      <span class="report-card__description">{{ description() }}</span>
+    }
+  </button>
+
+  @if (customizable() || deletable()) {
+    <div class="report-card__actions">
+      @if (customizable()) {
+        <button type="button" class="icon-btn" title="Personnaliser ce rapport" (click)="customize.emit()">
+          <i class="fas fa-pen"></i>
+        </button>
+      }
+      @if (deletable()) {
+        <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" (click)="delete.emit()">
+          <i class="fas fa-trash"></i>
+        </button>
+      }
+    </div>
+  }
+</ds-card>
