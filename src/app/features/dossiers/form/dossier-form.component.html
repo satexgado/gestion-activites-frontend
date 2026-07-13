@@ -60,6 +60,38 @@
         }
       </div>
 
+      @if (form.controls.clientId.value && form.controls.processTemplateId.value) {
+        <div class="field tarification-section">
+          <div class="section-header section-header--compact">
+            <h3 class="text-base">Tarification</h3>
+            @if (tarifSpecifique(); as ts) {
+              <ds-badge variant="info">Tarif client du {{ ts.dateEffet | date: 'dd/MM/yyyy' }}</ds-badge>
+            }
+          </div>
+
+          <p class="text-xs tarification-section__base">
+            Prix de base : <strong>{{ formatFcfa(montantBase()) }}</strong>
+          </p>
+
+          <label for="prix">Prix proposé <span class="required">*</span></label>
+          <div class="input-suffix">
+            <input
+              id="prix"
+              type="number"
+              min="0"
+              step="1"
+              class="input"
+              formControlName="prix"
+              [class.input--loading]="resolvingTarif()"
+            />
+            <span class="input-suffix__unit">FCFA</span>
+          </div>
+          @if (form.controls.prix.invalid && form.controls.prix.touched) {
+            <span class="field-error" role="alert">Prix requis (0 ou plus).</span>
+          }
+        </div>
+      }
+
       <p class="text-xs info-card__hint">L'aperçu à droite se met à jour selon le modèle choisi.</p>
     </ds-card>
 

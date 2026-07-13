@@ -21,12 +21,24 @@ import { DOSSIER_STATUS_LABELS, DOCUMENT_STATUS_LABELS } from '../../../core/con
 import { dossierStatusVariant, documentStatusVariant } from '../../../core/utils/status-variant.util';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
+import { FacturationCardComponent } from './facturation-card/facturation-card.component';
+import { PaiementsCardComponent } from './paiements-card/paiements-card.component';
 
 export type StepState = 'done' | 'current' | 'upcoming' | 'cancelled';
 
 @Component({
   selector: 'app-dossier-detail',
-  imports: [RouterLink, ReactiveFormsModule, DatePipe, FileUploadComponent, HelpTooltipComponent, DsCardComponent, DsBadgeComponent],
+  imports: [
+    RouterLink,
+    ReactiveFormsModule,
+    DatePipe,
+    FileUploadComponent,
+    HelpTooltipComponent,
+    DsCardComponent,
+    DsBadgeComponent,
+    FacturationCardComponent,
+    PaiementsCardComponent,
+  ],
   templateUrl: './dossier-detail.component.html',
   styleUrl: './dossier-detail.component.scss',
 })
@@ -229,6 +241,10 @@ export class DossierDetailComponent implements OnInit {
       },
       error: () => this.working.set(false),
     });
+  }
+
+  protected onDossierUpdated(updated: Dossier): void {
+    this.applyUpdatedDossier(updated);
   }
 
   private applyUpdatedDossier(updated: Dossier): void {

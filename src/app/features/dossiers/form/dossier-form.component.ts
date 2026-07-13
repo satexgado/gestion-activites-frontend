@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -6,11 +7,14 @@ import { ClientService } from '../../clients/data/client.service';
 import { VehicleService } from '../../vehicles/data/vehicle.service';
 import { ProcessTemplateService } from '../../process-templates/data/process-template.service';
 import { DocumentTypeService } from '../../document-types/data/document-type.service';
+import { TarifResolutionService } from '../../tarifs/data/tarif-resolution.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { Client } from '../../../core/models/client/client.model';
 import { Vehicle } from '../../../core/models/vehicle/vehicle.model';
 import { DocumentType } from '../../../core/models/document-type/document-type.model';
 import { DossierType, ProcessTemplate } from '../../../core/models/process-template/process-template.model';
+import { TarifResolutionSpecifique } from '../../../core/models/tarif/tarif-resolution.model';
+import { formatFcfa } from '../../../core/utils/currency.util';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
 
@@ -22,7 +26,7 @@ const DOSSIER_TYPE_LABELS: Record<DossierType, string> = {
 
 @Component({
   selector: 'app-dossier-form',
-  imports: [ReactiveFormsModule, RouterLink, DsCardComponent, DsBadgeComponent],
+  imports: [ReactiveFormsModule, RouterLink, DatePipe, DsCardComponent, DsBadgeComponent],
   templateUrl: './dossier-form.component.html',
   styleUrl: './dossier-form.component.scss',
 })
@@ -33,6 +37,7 @@ export class DossierFormComponent implements OnInit {
   private readonly vehicleService = inject(VehicleService);
   private readonly processTemplateService = inject(ProcessTemplateService);
   private readonly documentTypeService = inject(DocumentTypeService);
+  private readonly tarifResolutionService = inject(TarifResolutionService);
   private readonly notifications = inject(NotificationService);
   private readonly router = inject(Router);
 
@@ -43,11 +48,16 @@ export class DossierFormComponent implements OnInit {
   protected readonly processTemplates = signal<ProcessTemplate[]>([]);
   protected readonly documentTypes = signal<DocumentType[]>([]);
   protected readonly selectedTemplate = signal<ProcessTemplate | null>(null);
+  protected readonly montantBase = signal<number | null>(null);
+  protected readonly tarifSpecifique = signal<TarifResolutionSpecifique | null>(null);
+  protected readonly resolvingTarif = signal(false);
+  protected readonly formatFcfa = formatFcfa;
 
   protected readonly form = this.fb.group({
     clientId: this.fb.control<number | null>(null, Validators.required),
     vehicleId: this.fb.control<number | null>(null, Validators.required),
     processTemplateId: this.fb.control<number | null>(null, Validators.required),
+    prix: this.fb.control<number | null>(null, [Validators.required, Validators.min(0)]),
   });
 
   ngOnInit(): void {
@@ -70,6 +80,7 @@ export class DossierFormComponent implements OnInit {
             error: () => this.vehiclesLoading.set(false),
           });
       }
+      this.resolveTarif();
     });
 
     this.form.controls.processTemplateId.valueChanges.subscribe((id) => {
@@ -77,6 +88,37 @@ export class DossierFormComponent implements OnInit {
       // (e.g. "3"), not the numeric FormControl value — coerce before comparing.
       const numericId = id === null ? null : Number(id);
       this.selectedTemplate.set(this.processTemplates().find((t) => t.id === numericId) ?? null);
+      this.resolveTarif();
+    });
+  }
+
+  /**
+   * Preview only — CreateDossierAction re-resolves the same rates server-side at
+   * submit time. Skips overwriting `prix` once the admin has edited it by hand
+   * (control.dirty is only set by user interaction, never by our own setValue calls).
+   */
+  private resolveTarif(): void {
+    const clientId = this.form.controls.clientId.value;
+    const processTemplateId = this.form.controls.processTemplateId.value;
+
+    if (!clientId || !processTemplateId) {
+      this.montantBase.set(null);
+      this.tarifSpecifique.set(null);
+      return;
+    }
+
+    this.resolvingTarif.set(true);
+    this.tarifResolutionService.resolve(Number(clientId), Number(processTemplateId)).subscribe({
+      next: (resolution) => {
+        this.montantBase.set(resolution.montantBase);
+        this.tarifSpecifique.set(resolution.tarifSpecifique);
+        if (!this.form.controls.prix.dirty) {
+          const suggested = resolution.tarifSpecifique?.montant ?? resolution.montantBase;
+          this.form.controls.prix.setValue(suggested ?? null);
+        }
+        this.resolvingTarif.set(false);
+      },
+      error: () => this.resolvingTarif.set(false),
     });
   }
 
@@ -105,6 +147,7 @@ export class DossierFormComponent implements OnInit {
         clientId: raw.clientId!,
         vehicleId: raw.vehicleId!,
         processTemplateId: raw.processTemplateId!,
+        prix: raw.prix,
       })
       .subscribe({
         next: (dossier) => {

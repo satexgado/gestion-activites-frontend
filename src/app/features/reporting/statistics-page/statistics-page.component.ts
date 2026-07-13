@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { interval, switchMap, takeWhile } from 'rxjs';
+import { Observable, interval, switchMap, takeWhile } from 'rxjs';
 import { ChartBuilderComponent, ChartRendererComponent, EmptyStateComponent, DataTableComponent, TableColumn } from '../../../shared';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeVariant } from '../../../design-system/ui/ds-badge/ds-badge.component';
@@ -53,6 +53,9 @@ const MONTHS: ChartOption[] = [
 const METRICS: ChartOption[] = [
   { value: 'dossiers_count', label: 'Nombre de dossiers' },
   { value: 'dossiers_delai_moyen', label: 'Délai moyen de traitement' },
+  { value: 'dossiers_chiffre_affaires', label: "Chiffre d'affaires total" },
+  { value: 'dossiers_montant_encaisse', label: 'Montant encaissé' },
+  { value: 'dossiers_montant_restant_du', label: 'Montant restant dû' },
   { value: 'vehicles_count', label: 'Nombre de véhicules' },
   { value: 'clients_count', label: 'Nombre de clients' },
   { value: 'clients_actifs_count', label: 'Nombre de clients actifs' },
@@ -61,12 +64,16 @@ const METRICS: ChartOption[] = [
 const ENTITY_BY_METRIC: Record<string, ReportEntity> = {
   dossiers_count: 'dossiers',
   dossiers_delai_moyen: 'dossiers',
+  dossiers_chiffre_affaires: 'dossiers',
+  dossiers_montant_encaisse: 'dossiers',
+  dossiers_montant_restant_du: 'dossiers',
   vehicles_count: 'vehicles',
   clients_count: 'clients',
   clients_actifs_count: 'clients',
 };
 
 const PRIORITY_METRIC = 'dossiers_en_retard';
+const OVERDUE_PAYMENT_METRIC = 'dossiers_en_retard_paiement';
 
 interface PriorityRow {
   id: number;
@@ -250,7 +257,12 @@ export class StatisticsPageComponent implements OnInit {
     this.chartType.set(report.chartType);
 
     if (report.metric === PRIORITY_METRIC) {
-      this.loadPriorityReport();
+      this.loadPriorityReport(() => this.statisticsService.priorityDossiers(), 'Impossible de charger les dossiers prioritaires.');
+      return;
+    }
+
+    if (report.metric === OVERDUE_PAYMENT_METRIC) {
+      this.loadPriorityReport(() => this.statisticsService.overdueDossiers(), 'Impossible de charger les tranches en retard.');
       return;
     }
 
@@ -271,18 +283,19 @@ export class StatisticsPageComponent implements OnInit {
     });
   }
 
-  private loadPriorityReport(): void {
+  /** Shared by both table-only sentinel reports (Dossiers en retard / Tranches en retard) — same PriorityRow shape either way. */
+  private loadPriorityReport(fetch: () => Observable<Dossier[]>, errorMessage: string): void {
     this.isPriorityReport.set(true);
     this.showTableFacet.set(false);
     this.series.set([]);
     this.loading.set(true);
-    this.statisticsService.priorityDossiers().subscribe({
+    fetch().subscribe({
       next: (dossiers) => {
         this.priorityRows.set(dossiers.map((d) => this.toPriorityRow(d)));
         this.loading.set(false);
       },
       error: () => {
-        this.notifications.error('Impossible de charger les dossiers prioritaires.');
+        this.notifications.error(errorMessage);
         this.loading.set(false);
       },
     });

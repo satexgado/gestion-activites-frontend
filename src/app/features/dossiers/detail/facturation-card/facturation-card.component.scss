@@ -1,0 +1,14 @@
+// .section-card, .info-list(*), .btn(*) all live in styles/_primitives.scss.
+
+.facturation-card__base {
+  display: block;
+  margin-top: 2px;
+  color: var(--color-text-tertiary);
+  font-size: var(--text-xs);
+}
+
+.facturation-card__confirm {
+  width: 100%;
+  margin-top: var(--space-4);
+  justify-content: center;
+}

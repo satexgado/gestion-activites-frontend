@@ -231,9 +231,13 @@
           }
         </ul>
       </ds-card>
+
+      <app-paiements-card [dossier]="d" (dossierUpdated)="onDossierUpdated($event)" />
     </div>
 
     <div class="detail-side">
+      <app-facturation-card [dossier]="d" (dossierUpdated)="onDossierUpdated($event)" />
+
       <ds-card class="section-card">
         <h2 class="text-xl section-card__title">Informations</h2>
         <dl class="info-list">

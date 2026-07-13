@@ -73,6 +73,10 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'admin/tarifs',
+        loadChildren: () => import('./features/tarifs/tarifs.routes').then((m) => m.TARIFS_ROUTES),
+      },
+      {
         path: 'admin/users',
         loadChildren: () => import('./features/admin/users/users.routes').then((m) => m.ADMIN_USERS_ROUTES),
       },

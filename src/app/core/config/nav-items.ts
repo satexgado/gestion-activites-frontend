@@ -69,6 +69,12 @@ export const BACKOFFICE_NAV_ITEMS: NavItem[] = [
         permissions: [Permission.ProcessTemplatesManage],
       },
       {
+        label: 'Tarifs',
+        route: '/admin/tarifs',
+        icon: 'fas fa-tags',
+        permissions: [Permission.TarifsManage],
+      },
+      {
         label: 'Utilisateurs',
         route: '/admin/users',
         icon: 'fas fa-user-shield',

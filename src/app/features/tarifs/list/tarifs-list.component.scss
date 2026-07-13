@@ -1,0 +1,64 @@
+// .icon-btn, .rule-list, .rule-row(*), .list-toolbar, .sort-control, .select
+// all live in styles/_primitives.scss — shared with document-type-list /
+// process-template-list, the other Administration screens.
+
+.page-header {
+  margin-bottom: var(--space-5);
+
+  h1 {
+    margin: 0;
+    font-weight: var(--font-weight-extrabold);
+    letter-spacing: -0.02em;
+    color: var(--color-text-primary);
+  }
+}
+
+.tarifs-section {
+  margin-bottom: var(--space-6);
+}
+
+.tarifs-section__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-3);
+
+  h2 {
+    margin: 0;
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-primary);
+  }
+}
+
+.tarifs-section__empty {
+  color: var(--color-text-secondary);
+}
+
+ds-card.list-card {
+  display: block;
+  margin-bottom: var(--space-3);
+}
+
+.tarif-base-group {
+  margin-bottom: var(--space-4);
+}
+
+.tarif-base-group__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-3);
+}
+
+.tarif-base-group__label {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.list-toolbar {
+  margin-bottom: var(--space-3);
+}
+
+.list-toolbar .select {
+  max-width: 260px;
+}

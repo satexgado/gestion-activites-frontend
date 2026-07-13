@@ -1,0 +1,66 @@
+<div class="page-container">
+  <a routerLink="/admin/tarifs" class="back-link text-sm">
+    <i class="fas fa-arrow-left"></i> Tarifs
+  </a>
+  <div class="page-header">
+    <h1 class="text-3xl">Nouveau tarif spécifique</h1>
+  </div>
+  <form [formGroup]="form" (ngSubmit)="submit()" class="tarif-form">
+    <ds-card class="form-card">
+      <div class="form-grid">
+        <div class="field">
+          <label for="clientId">Client <span class="required">*</span></label>
+          <select id="clientId" class="select" formControlName="clientId">
+            <option [ngValue]="null">Choisir un client</option>
+            @for (client of clients(); track client.id) {
+              <option [ngValue]="client.id">{{ clientDisplayName(client) }}</option>
+            }
+          </select>
+          @if (form.controls.clientId.invalid && form.controls.clientId.touched) {
+            <span class="field-error" role="alert">Client requis.</span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="processTemplateId">Type de démarche <span class="required">*</span></label>
+          <select id="processTemplateId" class="select" formControlName="processTemplateId">
+            <option [ngValue]="null">Choisir un type de démarche</option>
+            @for (template of processTemplates(); track template.id) {
+              <option [ngValue]="template.id">{{ template.label }}</option>
+            }
+          </select>
+          @if (form.controls.processTemplateId.invalid && form.controls.processTemplateId.touched) {
+            <span class="field-error" role="alert">Type de démarche requis.</span>
+          }
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="montant">Montant <span class="required">*</span></label>
+        <div class="input-suffix">
+          <input id="montant" type="number" min="0" step="1" class="input" formControlName="montant" />
+          <span class="input-suffix__unit">FCFA</span>
+        </div>
+        @if (form.controls.montant.invalid && form.controls.montant.touched) {
+          <span class="field-error" role="alert">Montant requis (0 ou plus).</span>
+        }
+      </div>
+
+      <div class="field">
+        <label for="dateEffet">Date d'effet <span class="required">*</span></label>
+        <input id="dateEffet" type="date" class="input" formControlName="dateEffet" />
+        <span class="hint">Ce tarif prévaudra sur le tarif de base pour ce client, à partir de cette date.</span>
+        @if (form.controls.dateEffet.invalid && form.controls.dateEffet.touched) {
+          <span class="field-error" role="alert">Date d'effet requise.</span>
+        }
+      </div>
+    </ds-card>
+
+    <div class="form-footer">
+      <a routerLink="/admin/tarifs" class="btn btn--secondary">Annuler</a>
+      <button type="submit" class="btn btn--primary" [disabled]="saving()">
+        <i class="fas fa-check"></i> {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+      </button>
+    </div>
+  </form>
+</div>

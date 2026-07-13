@@ -1,4 +1,11 @@
 import { BaseFilter } from '../common/base-filter.model';
+import { Paiement } from '../paiement/paiement.model';
+
+export enum FinancialStatus {
+  Paye = 'paye',
+  PartiellementPaye = 'partiellement_paye',
+  Impaye = 'impaye',
+}
 
 export enum DossierStatus {
   Brouillon = 'brouillon',
@@ -55,6 +62,12 @@ export interface DossierClientSummary {
   displayName: string;
 }
 
+export interface DossierTarifSpecifiqueSummary {
+  id: number;
+  montant: number;
+  dateEffet: string;
+}
+
 export interface Dossier {
   id: number;
   reference: string;
@@ -72,6 +85,15 @@ export interface Dossier {
   client?: DossierClientSummary;
   vehicle?: DossierVehicleSummary;
   processTemplate?: DossierProcessTemplateSummary;
+  /** Frozen at creation — never recomputed even if the source tariff changes afterward. Visible to the client portal too. */
+  prix: number | null;
+  totalPaye: number;
+  resteDue: number;
+  statutFinancier: FinancialStatus;
+  /** Staff-only (DossiersRead) — always absent for the client-portal role, see DossierResource. */
+  montantBase?: number | null;
+  tarifSpecifique?: DossierTarifSpecifiqueSummary | null;
+  paiements?: Paiement[];
 }
 
 export interface DossierFilter extends BaseFilter {

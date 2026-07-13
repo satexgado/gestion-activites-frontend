@@ -17,7 +17,9 @@ export class DossierService extends BaseApiService {
     return this.getOne<Dossier>(id);
   }
 
-  createOne(payload: { clientId: number; vehicleId: number; processTemplateId: number }): Observable<Dossier> {
+  createOne(
+    payload: { clientId: number; vehicleId: number; processTemplateId: number; prix?: number | null }
+  ): Observable<Dossier> {
     return this.create<Dossier>(payload);
   }
 

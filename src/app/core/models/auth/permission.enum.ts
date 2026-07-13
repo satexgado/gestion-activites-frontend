@@ -9,6 +9,8 @@ export enum Permission {
   DossiersWrite = 'dossiers:write',
   DocumentTypesManage = 'document-types:manage',
   ProcessTemplatesManage = 'process-templates:manage',
+  TarifsManage = 'tarifs:manage',
+  PaiementsDelete = 'paiements:delete',
   PortalRead = 'portal:read',
   PortalUpload = 'portal:upload',
   PortalRequest = 'portal:request',

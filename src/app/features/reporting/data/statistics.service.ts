@@ -36,4 +36,9 @@ export class StatisticsService {
   priorityDossiers(): Observable<Dossier[]> {
     return this.http.get<Dossier[]>(`${this.apiUrl}/reporting/priority-dossiers`);
   }
+
+  /** Backs the "Tranches en retard" default report (Bloc 6) — same fixed table-only preset pattern as priorityDossiers(). */
+  overdueDossiers(): Observable<Dossier[]> {
+    return this.http.get<Dossier[]>(`${this.apiUrl}/reporting/overdue-dossiers`);
+  }
 }

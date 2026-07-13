@@ -1,0 +1,50 @@
+<ds-card class="section-card">
+  <h2 class="text-xl section-card__title">Facturation</h2>
+
+  <dl class="info-list">
+    <div class="info-list__row">
+      <dt class="text-xs">Prix du dossier</dt>
+      <dd class="text-sm">
+        {{ formatFcfa(dossier().prix) }}
+        @if (authService.hasPermission(Permission.DossiersRead) && dossier().montantBase !== undefined) {
+          <span class="facturation-card__base">(prix de base : {{ formatFcfa(dossier().montantBase) }})</span>
+        }
+      </dd>
+    </div>
+
+    @if (authService.hasPermission(Permission.DossiersRead) && dossier().tarifSpecifique) {
+      <div class="info-list__row">
+        <dt class="text-xs">Tarif client</dt>
+        <dd class="text-sm">
+          {{ formatFcfa(dossier().tarifSpecifique!.montant) }}
+          <span class="facturation-card__base">depuis le {{ dossier().tarifSpecifique!.dateEffet | date: 'dd/MM/yyyy' }}</span>
+        </dd>
+      </div>
+    }
+
+    <div class="info-list__row">
+      <dt class="text-xs">Total payé</dt>
+      <dd class="text-sm">{{ formatFcfa(dossier().totalPaye) }}</dd>
+    </div>
+
+    <div class="info-list__row">
+      <dt class="text-xs">Restant dû</dt>
+      <dd class="text-sm">{{ formatFcfa(dossier().resteDue) }}</dd>
+    </div>
+
+    <div class="info-list__row">
+      <dt class="text-xs">Statut</dt>
+      <dd class="text-sm">
+        <ds-badge [variant]="financialStatusVariant(dossier().statutFinancier)">
+          {{ financialStatusLabels[dossier().statutFinancier] }}
+        </ds-badge>
+      </dd>
+    </div>
+  </dl>
+
+  @if (dossier().prix === null && authService.hasPermission(Permission.DossiersWrite)) {
+    <button type="button" class="btn btn--secondary facturation-card__confirm" [disabled]="confirming()" (click)="confirmPrix()">
+      <i class="fas fa-tag"></i> Confirmer le prix
+    </button>
+  }
+</ds-card>
