@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { FileUploadComponent, FileUploadValue } from '../../../shared';
+import { FileUploadComponent, FileUploadValue, HelpTooltipComponent } from '../../../shared';
 import { DossierService } from '../data/dossier.service';
 import { DossierWorkflowService } from '../data/dossier-workflow.service';
 import { ClientService } from '../../clients/data/client.service';
@@ -26,7 +26,7 @@ export type StepState = 'done' | 'current' | 'upcoming' | 'cancelled';
 
 @Component({
   selector: 'app-dossier-detail',
-  imports: [RouterLink, ReactiveFormsModule, DatePipe, FileUploadComponent, DsCardComponent, DsBadgeComponent],
+  imports: [RouterLink, ReactiveFormsModule, DatePipe, FileUploadComponent, HelpTooltipComponent, DsCardComponent, DsBadgeComponent],
   templateUrl: './dossier-detail.component.html',
   styleUrl: './dossier-detail.component.scss',
 })

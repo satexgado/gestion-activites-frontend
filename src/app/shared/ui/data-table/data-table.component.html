@@ -32,7 +32,17 @@
         @for (row of rows(); track row.id) {
           <tr>
             @for (col of columns(); track col.key) {
-              <td>{{ cellValue(row, col) }}</td>
+              <td>
+                @if (col.badge; as badgeFn) {
+                  @if (badgeFn(row); as b) {
+                    <ds-badge [variant]="b.variant">{{ b.label }}</ds-badge>
+                  } @else {
+                    —
+                  }
+                } @else {
+                  {{ cellValue(row, col) }}
+                }
+              </td>
             }
             @if (actionsTemplate(); as actions) {
               <td class="actions-col">

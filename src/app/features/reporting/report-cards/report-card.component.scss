@@ -3,17 +3,39 @@
 }
 
 .report-card {
+  // ds-card is an unstyled custom element (display: inline by default) — without this,
+  // position: relative below doesn't give .report-card__actions a reliable containing
+  // block and it renders detached from the card. Same pattern as ds-card.analytics-panel
+  // etc. in statistics-page.component.scss.
+  display: block;
   position: relative;
-  padding: var(--space-4);
+  padding: var(--space-3) var(--space-4);
   height: 100%;
 }
 
+// Plain flex row — the run button (icon+title) plus the optional help-tooltip sit as
+// siblings here, not nested, since a <button> can't contain another <button> (the
+// help-tooltip's own trigger) without breaking HTML validity and double-firing run().
 .report-card__main {
   display: flex;
-  flex-direction: column;
   align-items: flex-start;
   gap: var(--space-2);
   width: 100%;
+  padding-right: var(--space-6); // room for the action icons that overlay top-right
+
+  app-help-tooltip {
+    flex-shrink: 0;
+    margin-top: 2px; // optical alignment with the title's first line
+  }
+}
+
+// Title clamps to 2 lines rather than truncating to a few characters on narrower grid columns.
+.report-card__run {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  flex: 1;
+  min-width: 0;
   background: none;
   border: none;
   padding: 0;
@@ -27,28 +49,31 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
   border-radius: var(--radius-md);
   background: var(--color-accent-tint);
   color: var(--color-accent);
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .report-card__title {
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
-}
-
-.report-card__description {
   font-size: var(--font-size-sm);
-  color: var(--color-text-secondary);
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .report-card__actions {
   position: absolute;
-  top: var(--space-3);
-  right: var(--space-3);
+  top: 50%;
+  right: var(--space-6);
+  transform: translateY(-50%);
   display: flex;
   gap: var(--space-1);
 }

@@ -8,3 +8,5 @@ export { PreviewDrawerComponent } from './ui/preview-drawer/preview-drawer.compo
 export { ChartBuilderComponent } from './ui/chart-builder/chart-builder.component';
 export { ChartRendererComponent } from './ui/chart-renderer/chart-renderer.component';
 export { ChartSummaryComponent } from './ui/chart-summary/chart-summary.component';
+export { HelpTooltipComponent } from './ui/help-tooltip/help-tooltip.component';
+export { OnboardingTourComponent } from './ui/onboarding-tour/onboarding-tour.component';

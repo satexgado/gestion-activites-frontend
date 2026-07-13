@@ -1,4 +1,10 @@
 <div class="page-container">
+  <a routerLink="/clients" class="back-link text-sm">
+    <i class="fas fa-arrow-left"></i> Clients
+  </a>
+  <div class="page-header">
+    <h1 class="text-3xl">{{ editingId() ? 'Modifier le client' : 'Nouveau client' }}</h1>
+  </div>
   <form [formGroup]="form" (ngSubmit)="submit()" class="client-form">
     <div class="form-sections">
       <ds-card class="form-section">

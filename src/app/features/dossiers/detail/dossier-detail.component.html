@@ -123,7 +123,13 @@
   <div class="detail-layout">
     <div class="detail-main">
       <ds-card class="section-card">
-        <h2 class="text-xl section-card__title">Avancement du processus</h2>
+        <h2 class="text-xl section-card__title">
+          Avancement du processus
+          <app-help-tooltip
+            text="Chaque étape doit être franchie dans l'ordre. Le dossier ne peut être clôturé que si toutes les pièces jointes attendues sont déposées et validées."
+            chapterId="dossiers"
+          />
+        </h2>
 
         @if (processTemplate(); as template) {
           <ol class="stepper">

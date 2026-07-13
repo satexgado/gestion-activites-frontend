@@ -1,11 +1,13 @@
 <ds-card class="report-card">
-  <button type="button" class="report-card__main" (click)="run.emit()">
-    <span class="report-card__icon"><i [class]="icon()"></i></span>
-    <span class="report-card__title">{{ title() }}</span>
+  <div class="report-card__main">
+    <button type="button" class="report-card__run" [title]="title()" (click)="run.emit()">
+      <span class="report-card__icon"><i [class]="icon()"></i></span>
+      <span class="report-card__title">{{ title() }}</span>
+    </button>
     @if (description()) {
-      <span class="report-card__description">{{ description() }}</span>
+      <app-help-tooltip [text]="description()" label="Pourquoi ce rapport ?" chapterId="statistiques" />
     }
-  </button>
+  </div>
 
   @if (customizable() || deletable()) {
     <div class="report-card__actions">

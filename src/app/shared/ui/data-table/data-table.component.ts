@@ -1,6 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, TemplateRef, contentChild, input, output } from '@angular/core';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
+import { DsBadgeComponent, DsBadgeVariant } from '../../../design-system/ui/ds-badge/ds-badge.component';
 
 export interface TableColumn<T> {
   key: string;
@@ -8,6 +9,8 @@ export interface TableColumn<T> {
   sortable?: boolean;
   /** Custom formatter; defaults to reading `row[key]` as a string. */
   value?: (row: T) => string;
+  /** Renders a `ds-badge` instead of plain text — same variant vocabulary as elsewhere (e.g. status-badge.component.ts). */
+  badge?: (row: T) => { label: string; variant: DsBadgeVariant } | null;
 }
 
 export interface SortChange {
@@ -22,7 +25,7 @@ export interface SortChange {
  */
 @Component({
   selector: 'app-data-table',
-  imports: [NgTemplateOutlet],
+  imports: [NgTemplateOutlet, DsBadgeComponent],
   templateUrl: './data-table.component.html',
   styleUrl: './data-table.component.scss',
 })

@@ -34,6 +34,9 @@
             <span class="sidebar__user-name">{{ user.name }}</span>
             <span class="sidebar__user-role">{{ user.role }}</span>
           </div>
+          <a routerLink="/portal/aide" class="topbar__icon-btn" title="Centre d'aide">
+            <i class="fas fa-question-circle"></i>
+          </a>
           <app-notifications-bell basePath="/portal" />
         </div>
       }
@@ -64,4 +67,8 @@
       <router-outlet />
     </main>
   </div>
+
+  @if (!onboardingService.tourCompleted()) {
+    <app-onboarding-tour [steps]="onboardingSteps" />
+  }
 </div>

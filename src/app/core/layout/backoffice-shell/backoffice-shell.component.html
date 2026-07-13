@@ -90,6 +90,9 @@
       <app-global-search />
 
       <div class="topbar__actions">
+        <a routerLink="/aide" class="topbar__icon-btn" title="Centre d'aide">
+          <i class="fas fa-question-circle"></i>
+        </a>
         <button type="button" class="topbar__icon-btn" (click)="themeService.toggle()" [title]="themeService.theme() === 'light' ? 'Mode sombre' : 'Mode clair'">
           <i class="fas" [class.fa-moon]="themeService.theme() === 'light'" [class.fa-sun]="themeService.theme() === 'dark'"></i>
         </button>
@@ -109,7 +112,10 @@
                 <a routerLink="/profile" class="topbar__user-menu-item" (click)="userMenuOpen.set(false)">
                   <i class="fas fa-user"></i> Mon profil
                 </a>
-                <button type="button" class="topbar__user-menu-item" (click)="logout()">
+                <button type="button" class="topbar__user-menu-item" (click)="restartTour()">
+                  <i class="fas fa-map-signs"></i> Revoir la visite guidée
+                </button>
+                <button type="button" class="topbar__user-menu-item topbar__user-menu-item--danger" (click)="logout()">
                   <i class="fas fa-sign-out-alt"></i> Se déconnecter
                 </button>
               </div>
@@ -123,4 +129,8 @@
       <router-outlet />
     </main>
   </div>
+
+  @if (!onboardingService.tourCompleted()) {
+    <app-onboarding-tour [steps]="onboardingSteps" />
+  }
 </div>

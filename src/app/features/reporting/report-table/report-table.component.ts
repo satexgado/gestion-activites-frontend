@@ -1,11 +1,17 @@
+import { DatePipe } from '@angular/common';
 import { Component, OnChanges, computed, inject, input, output, signal } from '@angular/core';
 import { DataTableComponent, TableColumn } from '../../../shared';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
-import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
+import { DsBadgeComponent, DsBadgeVariant } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
 import { REPORT_COLUMNS_BY_ENTITY, ReportEntity, ReportTableRow } from '../../../core/models/reporting/reporting.model';
 import { ReportTableService } from '../data/report-table.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { DOSSIER_STATUS_LABELS } from '../../../core/config/route-data.types';
+import { DossierStatus } from '../../../core/models/dossier/dossier.model';
+import { dossierStatusVariant } from '../../../core/utils/status-variant.util';
+import { vehicleTypeLabel } from '../../../core/utils/vehicle-type.util';
+import { VehicleType } from '../../../core/models/vehicle/vehicle.model';
 
 export interface ReportTableConfig {
   entity: ReportEntity;
@@ -19,10 +25,12 @@ export interface ReportTableConfig {
   imports: [DsCardComponent, DsBadgeComponent, DataTableComponent],
   templateUrl: './report-table.component.html',
   styleUrl: './report-table.component.scss',
+  providers: [DatePipe],
 })
 export class ReportTableComponent implements OnChanges {
   private readonly tableService = inject(ReportTableService);
   private readonly notifications = inject(NotificationService);
+  private readonly datePipe = inject(DatePipe);
 
   readonly entity = input.required<ReportEntity>();
   readonly filters = input<Record<string, unknown>>({});
@@ -41,7 +49,8 @@ export class ReportTableComponent implements OnChanges {
     this.selectedColumns().map((key) => ({
       key,
       label: this.availableColumns().find((c) => c.key === key)?.label ?? key,
-      value: (row: ReportTableRow) => this.formatCell(row[key]),
+      value: (row: ReportTableRow) => this.formatCell(row[key], key),
+      badge: this.entity() === 'dossiers' && key === 'statut' ? (row: ReportTableRow) => this.statutBadge(row[key]) : undefined,
     }))
   );
 
@@ -100,12 +109,30 @@ export class ReportTableComponent implements OnChanges {
     });
   }
 
-  private formatCell(value: unknown): string {
+  /** Same DOSSIER_STATUS_LABELS + variant mapping resolveLabels() uses for chart labels (statistics-page.component.ts) — keeps the statut column consistent everywhere it appears. */
+  private statutBadge(value: unknown): { label: string; variant: DsBadgeVariant } | null {
+    if (value === null || value === undefined) {
+      return null;
+    }
+    const status = value as DossierStatus;
+    return { label: DOSSIER_STATUS_LABELS[status]?.label ?? String(value), variant: dossierStatusVariant(status) };
+  }
+
+  /** Translates raw backend enum columns the same way their dedicated list/detail views do (vehicle-list's typeLabel(), client-detail's inline ternary) — this generic table has no other way to know these values are enum keys. */
+  private formatCell(value: unknown, key: string): string {
     if (value === null || value === undefined) {
       return '—';
     }
+    if (key === 'type') {
+      if (this.entity() === 'vehicles') {
+        return vehicleTypeLabel(value as VehicleType);
+      }
+      if (this.entity() === 'clients') {
+        return value === 'professionnel' ? 'Professionnel' : 'Particulier';
+      }
+    }
     if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value)) {
-      return new Date(value).toLocaleDateString('fr-FR');
+      return this.datePipe.transform(value, 'd MMM y') ?? String(value);
     }
     return String(value);
   }

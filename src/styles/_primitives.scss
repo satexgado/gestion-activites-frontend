@@ -809,3 +809,15 @@ ds-card.section-card {
     print-color-adjust: exact;
   }
 }
+
+// ---- Onboarding tour highlight — applied by OnboardingTourComponent directly (via
+// classList) to whatever arbitrary element a step points at (sidebar nav, a toolbar
+// button…), so it has to live globally rather than scoped to that component's own
+// template. Harmless no-op unless the tour is actively running. ----
+.onboarding-tour__highlight {
+  position: relative;
+  z-index: 999;
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-md);
+}

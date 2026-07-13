@@ -38,6 +38,7 @@ export interface ReportTableResult {
 export interface SavedReport {
   id: number;
   name: string;
+  description: string | null;
   ownerId: number | null;
   isDefault: boolean;
   metric: string;
@@ -51,6 +52,7 @@ export interface SavedReport {
 
 export interface SavedReportPayload {
   name: string;
+  description?: string | null;
   metric: string;
   dimension: string;
   chartType: ChartType;

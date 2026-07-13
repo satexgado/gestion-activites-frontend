@@ -3,7 +3,7 @@ import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angula
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { interval, switchMap, takeWhile } from 'rxjs';
-import { EmptyStateComponent, FileUploadComponent, FileUploadValue } from '../../../shared';
+import { EmptyStateComponent, FileUploadComponent, FileUploadValue, HelpTooltipComponent } from '../../../shared';
 import { DsBadgeComponent, DsBadgeVariant } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/ds-pagination.component';
@@ -29,7 +29,7 @@ const ENTITY_LABELS: Record<ImportEntity, string> = {
  */
 @Component({
   selector: 'app-import-export',
-  imports: [DatePipe, ReactiveFormsModule, EmptyStateComponent, FileUploadComponent, DsBadgeComponent, DsCardComponent, DsPaginationComponent],
+  imports: [DatePipe, ReactiveFormsModule, EmptyStateComponent, FileUploadComponent, HelpTooltipComponent, DsBadgeComponent, DsCardComponent, DsPaginationComponent],
   templateUrl: './import-export.component.html',
   styleUrl: './import-export.component.scss',
 })
@@ -165,8 +165,8 @@ export class ImportExportComponent implements OnInit {
   protected statusIcon(status: string): string {
     const icons: Record<string, string> = {
       valid: 'fas fa-check',
-      warning: 'fas fa-triangle-exclamation',
-      error: 'fas fa-xmark',
+      warning: 'fas fa-exclamation-triangle',
+      error: 'fas fa-times',
     };
     return icons[status] ?? '';
   }

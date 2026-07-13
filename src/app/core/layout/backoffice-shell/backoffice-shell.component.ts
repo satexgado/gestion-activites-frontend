@@ -4,10 +4,13 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet, Acti
 import { filter } from 'rxjs/operators';
 import { AuthService } from '../../services/auth.service';
 import { ThemeService } from '../../services/theme.service';
+import { OnboardingService } from '../../services/onboarding.service';
 import { BACKOFFICE_NAV_ITEMS, NavItem } from '../../config/nav-items';
 import { AppRouteData } from '../../config/route-data.types';
 import { GlobalSearchComponent } from '../global-search/global-search.component';
 import { NotificationsBellComponent } from '../notifications-bell/notifications-bell.component';
+import { OnboardingTourComponent } from '../../../shared/ui/onboarding-tour/onboarding-tour.component';
+import { BACKOFFICE_ONBOARDING_STEPS } from '../../config/onboarding-steps';
 
 /**
  * AutoSuivi back-office shell (redesign) — dark persistent sidebar
@@ -19,13 +22,15 @@ import { NotificationsBellComponent } from '../notifications-bell/notifications-
 @Component({
   selector: 'app-backoffice-shell',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, GlobalSearchComponent, NotificationsBellComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, GlobalSearchComponent, NotificationsBellComponent, OnboardingTourComponent],
   templateUrl: './backoffice-shell.component.html',
   styleUrl: './backoffice-shell.component.scss',
 })
 export class BackofficeShellComponent {
   protected readonly authService = inject(AuthService);
   protected readonly themeService = inject(ThemeService);
+  protected readonly onboardingService = inject(OnboardingService);
+  protected readonly onboardingSteps = BACKOFFICE_ONBOARDING_STEPS;
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
@@ -92,6 +97,11 @@ export class BackofficeShellComponent {
 
   protected toggleUserMenu(): void {
     this.userMenuOpen.update((v) => !v);
+  }
+
+  protected restartTour(): void {
+    this.userMenuOpen.set(false);
+    this.onboardingService.restart().subscribe();
   }
 
   protected logout(): void {

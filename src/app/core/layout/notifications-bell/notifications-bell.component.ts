@@ -43,7 +43,7 @@ export class NotificationsBellComponent implements OnInit {
   }
 
   protected typeIcon(type: string): string {
-    return TYPE_ICONS[type] ?? 'fas fa-circle-info';
+    return TYPE_ICONS[type] ?? 'fas fa-info-circle';
   }
 
   protected timeAgo(iso: string): string {

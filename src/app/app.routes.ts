@@ -57,6 +57,10 @@ export const routes: Routes = [
         loadChildren: () => import('./features/profile/profile.routes').then((m) => m.PROFILE_ROUTES),
       },
       {
+        path: 'aide',
+        loadChildren: () => import('./features/help-center/help-center.routes').then((m) => m.HELP_CENTER_ROUTES),
+      },
+      {
         path: 'admin/document-types',
         loadChildren: () =>
           import('./features/document-types/document-types.routes').then((m) => m.DOCUMENT_TYPES_ROUTES),

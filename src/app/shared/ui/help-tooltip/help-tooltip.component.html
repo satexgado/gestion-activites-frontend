@@ -1,0 +1,14 @@
+<button type="button" class="help-tooltip__trigger" (click)="toggle()" [attr.aria-label]="label()" [attr.aria-expanded]="open()">
+  <i class="fas fa-question-circle"></i>
+</button>
+
+@if (open()) {
+  <div class="help-tooltip__panel" role="tooltip">
+    <p>{{ text() }}</p>
+    @if (chapterId()) {
+      <a [routerLink]="[basePath()]" [queryParams]="{ chapter: chapterId() }" class="help-tooltip__link" (click)="close()">
+        En savoir plus <i class="fas fa-arrow-right"></i>
+      </a>
+    }
+  </div>
+}

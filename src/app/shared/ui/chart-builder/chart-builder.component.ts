@@ -12,6 +12,7 @@ import {
 } from '../../../core/models/common/chart.model';
 import { parseYearRange, yearRangeValidator } from './year-range.util';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
+import { HelpTooltipComponent } from '../help-tooltip/help-tooltip.component';
 
 type FilterGroup = FormGroup<{
   type: FormControl<string>;
@@ -35,7 +36,7 @@ type DatasetGroup = FormGroup<{
  */
 @Component({
   selector: 'app-chart-builder',
-  imports: [ReactiveFormsModule, DsBadgeComponent],
+  imports: [ReactiveFormsModule, DsBadgeComponent, HelpTooltipComponent],
   templateUrl: './chart-builder.component.html',
   styleUrl: './chart-builder.component.scss',
 })

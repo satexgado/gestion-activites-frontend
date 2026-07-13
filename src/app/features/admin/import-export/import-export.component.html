@@ -48,7 +48,13 @@
 </div>
 
 <ds-card class="import-card">
-  <h2 class="text-lg">Importer</h2>
+  <h2 class="text-lg">
+    Importer
+    <app-help-tooltip
+      text="Utilisez toujours le modèle téléchargé ci-dessus : l'ordre des colonnes doit correspondre exactement. Les lignes en erreur n'empêchent pas l'import des lignes valides."
+      chapterId="import-export"
+    />
+  </h2>
 
   @if (!preview() && !activeLog()) {
     <app-file-upload
@@ -61,7 +67,7 @@
       @if (previewing()) {
         <i class="fas fa-spinner fa-spin"></i> Analyse en cours…
       } @else {
-        <i class="fas fa-magnifying-glass"></i> Analyser le fichier
+        <i class="fas fa-search"></i> Analyser le fichier
       }
     </button>
   }
@@ -153,7 +159,7 @@
 <ds-card class="list-card">
   @if (logs().length === 0) {
     <app-empty-state
-      icon="fas fa-clock-rotate-left"
+      icon="fas fa-history"
       title="Aucun import"
       message="L'historique des imports Excel apparaîtra ici."
     />

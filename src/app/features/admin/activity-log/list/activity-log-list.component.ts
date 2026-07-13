@@ -26,6 +26,8 @@ const GROUP_LABELS: Record<string, string> = {
   documents: 'Documents',
   'document-types': 'Types de documents',
   'process-templates': 'Modèles de processus',
+  'import-export': 'Import / Export',
+  reporting: 'Statistiques et Analyse',
 };
 
 /** The verb half of every action slug currently written by ActivityLog::record() (backend) — see the grep-confirmed
@@ -46,6 +48,8 @@ const VERB_LABELS: Record<string, string> = {
   uploaded: 'Déposé',
   validated: 'Validé',
   'uploaded-by-client': 'Déposé par le client',
+  'template-downloaded': 'Modèle téléchargé',
+  analyzed: 'Analyse générée',
 };
 
 function actionLabel(action: string): string {

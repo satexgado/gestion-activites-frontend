@@ -2,6 +2,10 @@
   <h1 class="text-3xl">Tableau de bord</h1>
 </div>
 
+@if (!loading() && authService.isFullAccess && summary(); as s) {
+  <app-getting-started-checklist [summary]="s" />
+}
+
 @if (loading()) {
   <div class="kpi-grid">
     @for (i of [1, 2, 3]; track i) {
@@ -110,7 +114,7 @@
     </ul>
   </ds-card>
 
-  <ds-card class="section-card">
+  <ds-card class="section-card" data-tour="priority-list">
     <div class="section-card__header">
       <h2 class="text-xl section-card__title">À traiter en priorité</h2>
       <a routerLink="/dossiers" class="text-sm section-card__link">Tout voir</a>

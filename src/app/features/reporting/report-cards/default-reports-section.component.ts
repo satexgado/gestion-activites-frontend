@@ -6,7 +6,8 @@ const DEFAULT_REPORT_ICONS: Record<string, string> = {
   dossiers_count: 'fas fa-chart-pie',
   dossiers_delai_moyen: 'fas fa-hourglass-half',
   vehicles_count: 'fas fa-car',
-  dossiers_en_retard: 'fas fa-triangle-exclamation',
+  dossiers_en_retard: 'fas fa-exclamation-triangle',
+  clients_actifs_count: 'fas fa-user-check',
 };
 
 /** "Rapports par défaut" — read-only cards seeded by DefaultReportsSeeder, see SavedReportController::index({default:1}). */

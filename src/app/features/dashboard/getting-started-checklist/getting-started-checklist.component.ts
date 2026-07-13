@@ -1,0 +1,48 @@
+import { Component, OnDestroy, computed, inject, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { DashboardSummary } from '../../../core/models/dashboard/dashboard.model';
+import { ChecklistVisibilityService } from '../../../core/services/checklist-visibility.service';
+import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
+
+interface ChecklistItem {
+  label: string;
+  done: boolean;
+  icon: string;
+  route: string;
+}
+
+/**
+ * Admin-only "getting started" card — every item is derived from real data (see
+ * DashboardController::summary()), never a manually-ticked checkbox. Hides itself once
+ * everything is done; ChecklistVisibilityService lets the Help Center force it back open.
+ */
+@Component({
+  selector: 'app-getting-started-checklist',
+  imports: [RouterLink, DsCardComponent],
+  templateUrl: './getting-started-checklist.component.html',
+  styleUrl: './getting-started-checklist.component.scss',
+})
+export class GettingStartedChecklistComponent implements OnDestroy {
+  private readonly checklistVisibility = inject(ChecklistVisibilityService);
+
+  readonly summary = input.required<DashboardSummary>();
+
+  protected readonly items = computed<ChecklistItem[]>(() => {
+    const s = this.summary();
+    return [
+      { label: 'Créer ou importer votre premier client', done: s.totalClients > 0, icon: 'fas fa-users', route: '/clients/new' },
+      { label: 'Créer ou importer votre premier véhicule', done: s.totalVehicles > 0, icon: 'fas fa-car', route: '/vehicles/new' },
+      { label: 'Créer votre premier dossier', done: s.totalDossiers > 0, icon: 'fas fa-folder-open', route: '/dossiers/new' },
+      { label: 'Télécharger un modèle Excel d\'import', done: s.hasDownloadedTemplate, icon: 'fas fa-file-excel', route: '/admin/import-export' },
+      { label: 'Configurer un type de document', done: s.hasDocumentType, icon: 'fas fa-file-alt', route: '/admin/document-types' },
+      { label: 'Consulter Statistiques et Analyse', done: s.hasUsedStatistics, icon: 'fas fa-chart-pie', route: '/statistiques' },
+    ];
+  });
+
+  protected readonly allDone = computed(() => this.items().every((item) => item.done));
+  protected readonly visible = computed(() => !this.allDone() || this.checklistVisibility.forceShow());
+
+  ngOnDestroy(): void {
+    this.checklistVisibility.reset();
+  }
+}

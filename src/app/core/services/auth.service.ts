@@ -64,6 +64,11 @@ export class AuthService {
     return this.currentUserSubject.value;
   }
 
+  /** Pushes a freshly-fetched user (e.g. from OnboardingService's PATCH) without a full re-login. */
+  setCurrentUser(user: User): void {
+    this.currentUserSubject.next(user);
+  }
+
   get token(): string | null {
     return this.storageService.getItem('token');
   }

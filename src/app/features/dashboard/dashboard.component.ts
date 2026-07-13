@@ -11,14 +11,17 @@ import { dossierStatusVariant } from '../../core/utils/status-variant.util';
 import { clientDisplayName } from '../../core/utils/client-display-name.util';
 import { DsCardComponent } from '../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../design-system/ui/ds-badge/ds-badge.component';
+import { AuthService } from '../../core/services/auth.service';
+import { GettingStartedChecklistComponent } from './getting-started-checklist/getting-started-checklist.component';
 
 @Component({
   selector: 'app-dashboard',
-  imports: [RouterLink, DsCardComponent, DsBadgeComponent],
+  imports: [RouterLink, DsCardComponent, DsBadgeComponent, GettingStartedChecklistComponent],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
 })
 export class DashboardComponent implements OnInit {
+  protected readonly authService = inject(AuthService);
   private readonly dashboardService = inject(DashboardService);
   private readonly clientService = inject(ClientService);
   private readonly vehicleService = inject(VehicleService);

@@ -15,9 +15,12 @@
   </button>
 
   @if (progress(); as p) {
-    <span class="export-menu__progress" [title]="p.processedRows + ' / ' + p.totalRows + ' lignes'">
-      {{ p.processedRows }}/{{ p.totalRows }}
-    </span>
+    <div class="export-menu__progress-bar">
+      <span class="export-menu__progress-label">Génération de l'export… {{ p.processedRows }}/{{ p.totalRows }} lignes</span>
+      <span class="export-menu__progress-track">
+        <span class="export-menu__progress-fill" [style.width.%]="p.totalRows ? (p.processedRows / p.totalRows) * 100 : 0"></span>
+      </span>
+    </div>
   }
 
   @if (open()) {

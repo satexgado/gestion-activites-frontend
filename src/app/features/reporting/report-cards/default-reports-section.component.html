@@ -1,6 +1,4 @@
 <section class="report-cards-section">
-  <h2 class="text-lg report-cards-section__title">Rapports par défaut</h2>
-
   @if (loading()) {
     <div class="report-cards-grid">
       @for (i of [1, 2, 3]; track i) {
@@ -15,6 +13,7 @@
         <app-report-card
           [icon]="iconFor(report)"
           [title]="report.name"
+          [description]="report.description ?? ''"
           [customizable]="true"
           (run)="run.emit(report)"
           (customize)="customize.emit(report)"

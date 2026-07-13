@@ -11,6 +11,9 @@ import { ExportFormat } from '../../../core/models/reporting/reporting.model';
   selector: 'app-export-menu',
   templateUrl: './export-menu.component.html',
   styleUrl: './export-menu.component.scss',
+  // Forces this whole component onto its own line within the parent toolbar's flex-wrap
+  // row while an export is running, so the progress bar never crowds the icon buttons.
+  host: { '[class.export-menu--exporting]': '!!progress()' },
 })
 export class ExportMenuComponent {
   private readonly elementRef = inject(ElementRef);

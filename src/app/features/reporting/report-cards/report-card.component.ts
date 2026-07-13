@@ -1,10 +1,11 @@
 import { Component, input, output } from '@angular/core';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
+import { HelpTooltipComponent } from '../../../shared/ui/help-tooltip/help-tooltip.component';
 
 /** Clickable icon/title/description card — "Rapports par défaut" and "Mes rapports" grids. */
 @Component({
   selector: 'app-report-card',
-  imports: [DsCardComponent],
+  imports: [DsCardComponent, HelpTooltipComponent],
   templateUrl: './report-card.component.html',
   styleUrl: './report-card.component.scss',
 })

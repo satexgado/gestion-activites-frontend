@@ -1,8 +1,10 @@
+import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { interval, switchMap, takeWhile } from 'rxjs';
 import { ChartBuilderComponent, ChartRendererComponent, EmptyStateComponent, DataTableComponent, TableColumn } from '../../../shared';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
+import { DsBadgeVariant } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import {
   ChartFilterTypeConfig,
   ChartFormData,
@@ -12,6 +14,7 @@ import {
 } from '../../../core/models/common/chart.model';
 import { DOSSIER_STATUS_LABELS } from '../../../core/config/route-data.types';
 import { DossierStatus, Dossier } from '../../../core/models/dossier/dossier.model';
+import { dossierStatusVariant } from '../../../core/utils/status-variant.util';
 import { vehicleTypeLabel } from '../../../core/utils/vehicle-type.util';
 import { VehicleType } from '../../../core/models/vehicle/vehicle.model';
 import { clientDisplayName } from '../../../core/utils/client-display-name.util';
@@ -95,6 +98,7 @@ interface PriorityRow {
   ],
   templateUrl: './statistics-page.component.html',
   styleUrl: './statistics-page.component.scss',
+  providers: [DatePipe],
 })
 export class StatisticsPageComponent implements OnInit {
   private readonly processTemplateService = inject(ProcessTemplateService);
@@ -104,6 +108,7 @@ export class StatisticsPageComponent implements OnInit {
   private readonly reportExportService = inject(ReportExportService);
   private readonly notifications = inject(NotificationService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly datePipe = inject(DatePipe);
 
   private readonly chartRenderer = viewChild(ChartRendererComponent);
 
@@ -139,7 +144,7 @@ export class StatisticsPageComponent implements OnInit {
   protected readonly priorityRows = signal<PriorityRow[]>([]);
   protected readonly priorityColumns: TableColumn<PriorityRow>[] = [
     { key: 'reference', label: 'Référence' },
-    { key: 'statut', label: 'Statut' },
+    { key: 'statut', label: 'Statut', badge: (row) => this.statutBadge(row.statut) },
     { key: 'client', label: 'Client' },
     { key: 'vehicle', label: 'Véhicule' },
     { key: 'createdAt', label: 'Créé le' },
@@ -152,6 +157,8 @@ export class StatisticsPageComponent implements OnInit {
   protected readonly defaultReports = signal<SavedReport[]>([]);
   protected readonly myReports = signal<SavedReport[]>([]);
   protected readonly reportsLoading = signal(false);
+  /** Which of the two report grids is shown — merged into one toggled section so both don't compete for vertical space at once. */
+  protected readonly reportsView = signal<'default' | 'mine'>('default');
 
   protected readonly exportProgress = signal<{ processedRows: number; totalRows: number } | null>(null);
 
@@ -285,11 +292,16 @@ export class StatisticsPageComponent implements OnInit {
     return {
       id: d.id,
       reference: d.reference,
-      statut: DOSSIER_STATUS_LABELS[d.statut]?.label ?? d.statut,
+      statut: d.statut,
       client: d.client?.displayName ?? `#${d.clientId}`,
       vehicle: d.vehicle?.immatriculation ?? `${d.vehicle?.marque ?? ''} ${d.vehicle?.modele ?? ''}`.trim(),
-      createdAt: new Date(d.dateCreation).toLocaleDateString('fr-FR'),
+      createdAt: this.datePipe.transform(d.dateCreation, 'd MMM y') ?? d.dateCreation,
     };
+  }
+
+  /** Same DOSSIER_STATUS_LABELS + variant mapping resolveLabels() uses for chart labels, and report-table.component.ts uses for its own statut column — keeps every statut display in this module consistent. */
+  private statutBadge(status: string): { label: string; variant: DsBadgeVariant } {
+    return { label: DOSSIER_STATUS_LABELS[status as DossierStatus]?.label ?? status, variant: dossierStatusVariant(status) };
   }
 
   /** "Personnaliser ce rapport" — pre-fills the Settings panel; the actual save-as-mine happens via onSaveReport() once the user clicks Valider then Enregistrer. */

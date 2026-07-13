@@ -1,6 +1,6 @@
 <form [formGroup]="form" (ngSubmit)="submit()" class="chart-builder">
   <div class="section-card__header chart-builder__header">
-    <h3 class="text-base section-card__title"><i class="fas fa-sliders"></i> Paramètres</h3>
+    <h3 class="text-base section-card__title"><i class="fas fa-sliders-h"></i> Paramètres</h3>
   </div>
 
   <div class="field">
@@ -42,7 +42,10 @@
 
   <div class="chart-builder__datasets">
     <div class="section-header">
-      <h3 class="text-base">Séries <ds-badge variant="neutral">{{ datasets.length }}</ds-badge></h3>
+      <h3 class="text-base">
+        Séries <ds-badge variant="neutral">{{ datasets.length }}</ds-badge>
+        <app-help-tooltip text="Chaque série ajoute une courbe ou un groupe de barres au même graphique, avec sa propre couleur et ses propres filtres." />
+      </h3>
     </div>
 
     @for (dataset of datasets.controls; track dataset; let i = $index) {
@@ -110,7 +113,10 @@
             </div>
 
             <div class="dataset-card__filters-header">
-              <span class="text-sm">Filtres</span>
+              <span class="text-sm">
+                Filtres
+                <app-help-tooltip text="Restreignez cette série à une période, un statut ou une autre valeur précise — sans filtre, elle prend en compte toutes les données." />
+              </span>
               <button type="button" class="btn btn--ghost" (click)="addFilter(dataset)">
                 <i class="fas fa-plus"></i> Ajouter
               </button>
@@ -207,7 +213,12 @@
   </div>
 
   <div class="form-footer">
-    <button type="submit" class="btn btn--primary chart-builder__submit">
+    <button
+      type="submit"
+      class="btn btn--primary chart-builder__submit"
+      [disabled]="form.controls.metric.invalid || form.controls.qualite.invalid"
+      [title]="form.controls.metric.invalid || form.controls.qualite.invalid ? 'Choisissez une métrique et une dimension pour continuer.' : ''"
+    >
       <i class="fas fa-play"></i> Valider
     </button>
   </div>

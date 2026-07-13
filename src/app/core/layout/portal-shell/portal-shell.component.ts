@@ -2,8 +2,11 @@ import { Component, HostListener, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { ThemeService } from '../../services/theme.service';
+import { OnboardingService } from '../../services/onboarding.service';
 import { PORTAL_NAV_ITEMS, NavItem } from '../../config/nav-items';
+import { PORTAL_ONBOARDING_STEPS } from '../../config/onboarding-steps';
 import { NotificationsBellComponent } from '../notifications-bell/notifications-bell.component';
+import { OnboardingTourComponent } from '../../../shared/ui/onboarding-tour/onboarding-tour.component';
 
 /**
  * Client-portal shell (redesign) — sidebar layout matching the AutoSuivi
@@ -12,13 +15,15 @@ import { NotificationsBellComponent } from '../notifications-bell/notifications-
 @Component({
   selector: 'app-portal-shell',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, NotificationsBellComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, NotificationsBellComponent, OnboardingTourComponent],
   templateUrl: './portal-shell.component.html',
   styleUrl: './portal-shell.component.scss',
 })
 export class PortalShellComponent {
   protected readonly authService = inject(AuthService);
   protected readonly themeService = inject(ThemeService);
+  protected readonly onboardingService = inject(OnboardingService);
+  protected readonly onboardingSteps = PORTAL_ONBOARDING_STEPS;
 
   protected readonly currentUser = this.authService.currentUser;
   protected readonly isMobile = signal(this.computeIsMobile());

@@ -1,29 +1,41 @@
 <div class="chart-renderer">
-  <div class="chart-renderer__header">
-    <div class="chart-renderer__heading">
-      @if (title()) {
-        <h2 class="text-xl">{{ title() }}</h2>
-      }
-      @if (subtitle()) {
-        <p class="chart-renderer__subtitle text-sm">{{ subtitle() }}</p>
+  <div class="chart-renderer__heading">
+    @if (title()) {
+      <h2 class="text-xl">{{ title() }}</h2>
+    }
+    @if (subtitle()) {
+      <p class="chart-renderer__subtitle text-sm">{{ subtitle() }}</p>
+    }
+  </div>
+
+  <div class="chart-renderer__toolbar">
+    <div class="chart-type-dropdown">
+      <button type="button" class="btn btn--secondary" (click)="toggleTypeMenu()">
+        <i [class]="chartTypeIcon(effectiveType())"></i> Afficher en : {{ chartTypeLabel(effectiveType()) }}
+        <i class="fas fa-chevron-down chart-type-dropdown__caret"></i>
+      </button>
+
+      @if (typeMenuOpen()) {
+        <div class="chart-type-dropdown__panel" role="menu" aria-label="Type de graphique">
+          @for (type of availableTypes(); track type) {
+            <button
+              type="button"
+              role="menuitemradio"
+              class="chart-type-dropdown__option"
+              [class.chart-type-dropdown__option--active]="effectiveType() === type"
+              [attr.aria-checked]="effectiveType() === type"
+              (click)="setChartType(type)"
+            >
+              <i [class]="chartTypeIcon(type)"></i> {{ chartTypeLabel(type) }}
+            </button>
+          }
+        </div>
       }
     </div>
 
-    <div class="chart-renderer__actions">
-      <div class="segmented-control" role="group" aria-label="Type de graphique">
-        @for (type of availableTypes(); track type) {
-          <button
-            type="button"
-            class="segmented-control__btn"
-            [class.segmented-control__btn--active]="effectiveType() === type"
-            [attr.aria-pressed]="effectiveType() === type"
-            (click)="setChartType(type)"
-          >
-            <i [class]="chartTypeIcon(type)"></i> {{ chartTypeLabel(type) }}
-          </button>
-        }
-      </div>
+    <span class="chart-renderer__toolbar-divider"></span>
 
+    <div class="chart-renderer__actions">
       <button type="button" class="icon-btn" title="Télécharger (PNG)" aria-label="Télécharger (PNG)" (click)="download()">
         <i class="fas fa-download"></i>
       </button>

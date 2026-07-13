@@ -412,14 +412,23 @@
   padding: var(--space-3);
   border: none;
   background: transparent;
-  color: var(--color-danger);
+  color: var(--color-text-primary);
   font-size: var(--text-sm);
   font-weight: var(--font-weight-medium);
   cursor: pointer;
   text-align: left;
+  text-decoration: none;
 
   &:hover {
-    background: var(--color-danger-tint);
+    background: var(--color-sunken);
+  }
+
+  &--danger {
+    color: var(--color-danger);
+
+    &:hover {
+      background: var(--color-danger-tint);
+    }
   }
 
   &:focus-visible {

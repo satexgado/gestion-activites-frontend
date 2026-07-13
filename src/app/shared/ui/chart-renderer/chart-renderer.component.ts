@@ -1,4 +1,4 @@
-import { Component, DestroyRef, ElementRef, computed, effect, inject, input, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, HostListener, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import Chart from 'chart.js/auto';
 import html2canvas from 'html2canvas';
 import { CHART_TYPE_ICONS, CHART_TYPE_LABELS, ChartSeries, ChartType } from '../../../core/models/common/chart.model';
@@ -23,6 +23,7 @@ import { ChartSummaryComponent } from '../chart-summary/chart-summary.component'
 })
 export class ChartRendererComponent {
   private readonly notifications = inject(NotificationService);
+  private readonly elementRef = inject(ElementRef);
 
   series = input<ChartSeries[]>([]);
   chartType = input<ChartType>('bar');
@@ -42,8 +43,11 @@ export class ChartRendererComponent {
    */
   protected readonly localChartType = signal<ChartType | null>(null);
 
-  /** Drives the toolbar toggle's active state — the override once set, otherwise the configured default. */
+  /** Drives the "Afficher en" dropdown's active state — the override once set, otherwise the configured default. */
   protected readonly effectiveType = computed(() => this.localChartType() ?? this.chartType());
+
+  /** "Afficher en" dropdown open state — same popover pattern as export-menu.component.ts. */
+  protected readonly typeMenuOpen = signal(false);
 
   private readonly canvasRef = viewChild<ElementRef<HTMLCanvasElement>>('canvas');
 
@@ -105,8 +109,20 @@ export class ChartRendererComponent {
     });
   }
 
+  protected toggleTypeMenu(): void {
+    this.typeMenuOpen.set(!this.typeMenuOpen());
+  }
+
   protected setChartType(type: ChartType): void {
     this.localChartType.set(type);
+    this.typeMenuOpen.set(false);
+  }
+
+  @HostListener('document:click', ['$event'])
+  protected onDocumentClick(event: MouseEvent): void {
+    if (this.typeMenuOpen() && !this.elementRef.nativeElement.contains(event.target)) {
+      this.typeMenuOpen.set(false);
+    }
   }
 
   protected print(): void {

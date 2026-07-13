@@ -18,4 +18,8 @@ export interface DashboardSummary {
   dossiersByStatus: DossierStatusCount[];
   /** Oldest dossiers currently awaiting a client or admin action, for the "priority" queue. */
   priorityDossiers: Dossier[];
+  /** Getting-started checklist signals (GettingStartedChecklistComponent) — data-driven, no manual checkbox state. */
+  hasDocumentType: boolean;
+  hasDownloadedTemplate: boolean;
+  hasUsedStatistics: boolean;
 }
