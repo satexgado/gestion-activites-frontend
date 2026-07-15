@@ -51,6 +51,7 @@ export class ReportTableComponent implements OnChanges {
       label: this.availableColumns().find((c) => c.key === key)?.label ?? key,
       value: (row: ReportTableRow) => this.formatCell(row[key], key),
       badge: this.entity() === 'dossiers' && key === 'statut' ? (row: ReportTableRow) => this.statutBadge(row[key]) : undefined,
+      mono: key === 'reference' || key === 'immatriculation',
     }))
   );
 

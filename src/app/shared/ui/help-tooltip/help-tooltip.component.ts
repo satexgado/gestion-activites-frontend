@@ -14,7 +14,12 @@ import { RouterLink } from '@angular/router';
   styleUrl: './help-tooltip.component.scss',
 })
 export class HelpTooltipComponent {
+  private static nextId = 0;
+
   private readonly elementRef = inject(ElementRef);
+
+  /** Unique per instance so `aria-describedby` on the trigger can target this instance's panel, not just any one on the page. */
+  protected readonly panelId = `help-tooltip-panel-${HelpTooltipComponent.nextId++}`;
 
   readonly text = input.required<string>();
   /** Help-center chapter id (see help-chapters.ts) for an optional "En savoir plus" link. */

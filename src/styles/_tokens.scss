@@ -51,6 +51,13 @@
 
   --focus-ring: rgba(12, 126, 145, .30);
 
+  // ---- Text/icon color for solid vivid backgrounds (--color-accent/-success/-warning/-danger) ----
+  // Light theme's accent/status colors are dark enough that white reads fine on them.
+  --color-on-accent: #fff;
+  --color-on-success: #fff;
+  --color-on-warning: #fff;
+  --color-on-danger: #fff;
+
   // ---- Semantic status ----
   --color-success: #15A34A;
   --color-success-tint: #DCFCE7;
@@ -58,7 +65,9 @@
 
   --color-warning: #D97706;
   --color-warning-tint: #FDF0D5;
-  --color-warning-text: #A85C05;
+  // Darkened from #A85C05 — that value was 4.43:1 on --color-warning-tint, just under
+  // WCAG AA's 4.5:1 for the badge text that uses this pairing (ds-badge--warning).
+  --color-warning-text: #9A5804;
 
   --color-danger: #DC2626;
   --color-danger-tint: #FCE4E4;
@@ -72,6 +81,10 @@
   --shadow-sm: 0 1px 2px rgba(15, 27, 42, .06);
   --shadow: 0 4px 14px -4px rgba(15, 27, 42, .10);
   --shadow-lg: 0 24px 48px -18px rgba(15, 27, 42, .24);
+
+  // ---- Overlay scrim — modal/drawer backdrop, same value everywhere it's used
+  // (preview-drawer, welcome-setup, mobile sidebar overlays) regardless of theme. ----
+  --color-backdrop: rgba(10, 18, 26, .5);
 
   // ---- Typography ----
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -143,6 +156,15 @@
   --color-accent-2: #33C3D9;
 
   --focus-ring: rgba(34, 182, 206, .35);
+
+  // Dark theme's accent/success/warning/danger are deliberately lighter/more
+  // vivid than their light-theme counterparts (so they read against a dark
+  // surface) — white text/icons on top of them drops as low as ~2:1, well
+  // under WCAG AA. A dark ink reads correctly against all four instead.
+  --color-on-accent: #0A121B;
+  --color-on-success: #0A121B;
+  --color-on-warning: #0A121B;
+  --color-on-danger: #0A121B;
 
   --color-success: #34D07A;
   --color-success-tint: rgba(34, 197, 94, .15);

@@ -47,7 +47,7 @@
   border-radius: var(--radius-md);
   border: 1px dashed var(--color-border);
   color: var(--color-text-secondary);
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 
 .report-card-ghost__text {

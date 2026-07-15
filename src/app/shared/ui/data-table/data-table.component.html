@@ -32,7 +32,7 @@
         @for (row of rows(); track row.id) {
           <tr>
             @for (col of columns(); track col.key) {
-              <td>
+              <td [class.mono]="col.mono" [attr.data-label]="col.label">
                 @if (col.badge; as badgeFn) {
                   @if (badgeFn(row); as b) {
                     <ds-badge [variant]="b.variant">{{ b.label }}</ds-badge>
@@ -56,14 +56,6 @@
   </table>
 
   @if (meta(); as m) {
-    <div class="pagination">
-      <button type="button" [disabled]="m.current_page <= 1" (click)="onPageChange(m.current_page - 1)">
-        <i class="fas fa-chevron-left"></i>
-      </button>
-      <span>Page {{ m.current_page }} / {{ m.last_page }} ({{ m.total }} résultats)</span>
-      <button type="button" [disabled]="m.current_page >= m.last_page" (click)="onPageChange(m.current_page + 1)">
-        <i class="fas fa-chevron-right"></i>
-      </button>
-    </div>
+    <ds-pagination [meta]="m" (pageChange)="onPageChange($event)" />
   }
 </div>

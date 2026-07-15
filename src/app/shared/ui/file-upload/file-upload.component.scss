@@ -28,6 +28,12 @@
   padding: var(--space-6);
   text-align: center;
   cursor: pointer;
+  border-radius: var(--radius-lg);
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--focus-ring);
+  }
 }
 
 .file-upload__icon {

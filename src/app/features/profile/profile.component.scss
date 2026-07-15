@@ -1,5 +1,10 @@
 // .field(*), .input, .btn(*) all live in styles/_primitives.scss.
 
+.page-container {
+  max-width: 640px;
+  margin: 0 auto;
+}
+
 .page-header {
   margin-bottom: var(--space-5);
 

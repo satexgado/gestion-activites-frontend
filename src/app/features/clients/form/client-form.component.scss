@@ -140,7 +140,7 @@ ds-card.form-section {
 
   .type-option--selected & {
     background: var(--color-accent);
-    color: #fff;
+    color: var(--color-on-accent);
   }
 }
 

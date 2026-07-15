@@ -10,17 +10,31 @@
       <div class="form-grid">
         <div class="field">
           <label for="code">Code <span class="required">*</span></label>
-          <input id="code" type="text" class="input mono" formControlName="code" />
+          <input
+            id="code"
+            type="text"
+            class="input mono"
+            formControlName="code"
+            [attr.aria-invalid]="form.controls.code.invalid && form.controls.code.touched ? true : null"
+            [attr.aria-describedby]="form.controls.code.invalid && form.controls.code.touched ? 'code-error' : null"
+          />
           @if (form.controls.code.invalid && form.controls.code.touched) {
-            <span class="field-error" role="alert">Code requis (max 50 caractères).</span>
+            <span id="code-error" class="field-error" role="alert">Code requis (max 50 caractères).</span>
           }
         </div>
 
         <div class="field">
           <label for="label">Libellé <span class="required">*</span></label>
-          <input id="label" type="text" class="input" formControlName="label" />
+          <input
+            id="label"
+            type="text"
+            class="input"
+            formControlName="label"
+            [attr.aria-invalid]="form.controls.label.invalid && form.controls.label.touched ? true : null"
+            [attr.aria-describedby]="form.controls.label.invalid && form.controls.label.touched ? 'label-error' : null"
+          />
           @if (form.controls.label.invalid && form.controls.label.touched) {
-            <span class="field-error" role="alert">Libellé requis.</span>
+            <span id="label-error" class="field-error" role="alert">Libellé requis.</span>
           }
         </div>
       </div>
@@ -32,7 +46,13 @@
 
       <div class="field">
         <label id="extensionsLabel">Extensions autorisées <span class="required">*</span></label>
-        <div class="chip-list" role="group" aria-labelledby="extensionsLabel">
+        <div
+          class="chip-list"
+          role="group"
+          aria-labelledby="extensionsLabel"
+          [attr.aria-invalid]="form.controls.extensionsAutorisees.invalid && form.controls.extensionsAutorisees.touched ? true : null"
+          [attr.aria-describedby]="form.controls.extensionsAutorisees.invalid && form.controls.extensionsAutorisees.touched ? 'extensions-error' : null"
+        >
           @for (ext of extensionsList(); track ext) {
             <span class="chip">
               <span class="mono">{{ ext }}</span>
@@ -56,16 +76,27 @@
           </span>
         </div>
         @if (form.controls.extensionsAutorisees.invalid && form.controls.extensionsAutorisees.touched) {
-          <span class="field-error" role="alert">Au moins une extension requise.</span>
+          <span id="extensions-error" class="field-error" role="alert">Au moins une extension requise.</span>
         }
       </div>
 
       <div class="field">
         <label for="tailleMax">Taille max <span class="required">*</span></label>
         <div class="input-suffix">
-          <input id="tailleMax" type="number" min="1" class="input" formControlName="tailleMaxMo" />
+          <input
+            id="tailleMax"
+            type="number"
+            min="1"
+            class="input"
+            formControlName="tailleMaxMo"
+            [attr.aria-invalid]="form.controls.tailleMaxMo.invalid && form.controls.tailleMaxMo.touched ? true : null"
+            [attr.aria-describedby]="form.controls.tailleMaxMo.invalid && form.controls.tailleMaxMo.touched ? 'tailleMax-error' : null"
+          />
           <span class="input-suffix__unit">Mo</span>
         </div>
+        @if (form.controls.tailleMaxMo.invalid && form.controls.tailleMaxMo.touched) {
+          <span id="tailleMax-error" class="field-error" role="alert">Taille max requise (au moins 1 Mo).</span>
+        }
       </div>
 
       <div class="toggle-row">

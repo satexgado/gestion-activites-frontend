@@ -3,6 +3,7 @@ import Chart from 'chart.js/auto';
 import html2canvas from 'html2canvas';
 import { CHART_TYPE_ICONS, CHART_TYPE_LABELS, ChartSeries, ChartType } from '../../../core/models/common/chart.model';
 import { NotificationService } from '../../../core/services/notification.service';
+import { ThemeService } from '../../../core/services/theme.service';
 import { ChartSummaryComponent } from '../chart-summary/chart-summary.component';
 
 /**
@@ -24,6 +25,7 @@ import { ChartSummaryComponent } from '../chart-summary/chart-summary.component'
 export class ChartRendererComponent {
   private readonly notifications = inject(NotificationService);
   private readonly elementRef = inject(ElementRef);
+  private readonly themeService = inject(ThemeService);
 
   series = input<ChartSeries[]>([]);
   chartType = input<ChartType>('bar');
@@ -80,11 +82,13 @@ export class ChartRendererComponent {
       const defaultType = this.chartType();
       const override = this.localChartType();
       const canvasRef = this.canvasRef();
+      this.themeService.theme(); // re-render with the right tick/grid colors when the theme toggles
       if (!canvasRef) {
         return;
       }
 
       const labels = this.buildLabels(series);
+      const { textColor, gridColor } = this.themeColors(canvasRef.nativeElement);
       this.chart?.destroy();
       this.chart = new Chart(canvasRef.nativeElement, {
         type: override ?? defaultType,
@@ -102,7 +106,10 @@ export class ChartRendererComponent {
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          scales: { y: { min: 0 } },
+          scales: {
+            x: { ticks: { color: textColor }, grid: { color: gridColor } },
+            y: { min: 0, ticks: { color: textColor }, grid: { color: gridColor } },
+          },
           plugins: { legend: { display: false } },
         },
       });
@@ -165,6 +172,15 @@ export class ChartRendererComponent {
       return Promise.resolve(null);
     }
     return html2canvas(canvas).then((rendered) => rendered.toDataURL('image/png'));
+  }
+
+  /** Chart.js has no notion of our CSS custom properties, so axis ticks/gridlines default to a mid-gray tuned for a white canvas — reading the live computed token values keeps them legible once the surface flips dark. */
+  private themeColors(canvas: HTMLCanvasElement): { textColor: string; gridColor: string } {
+    const computed = getComputedStyle(canvas);
+    return {
+      textColor: computed.getPropertyValue('--color-text-tertiary').trim() || '#8291A3',
+      gridColor: computed.getPropertyValue('--color-border').trim() || '#E4E9F0',
+    };
   }
 
   private buildLabels(series: ChartSeries[]): string[] {

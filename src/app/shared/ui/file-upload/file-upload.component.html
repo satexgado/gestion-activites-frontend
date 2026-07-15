@@ -16,7 +16,15 @@
     (change)="onFileSelected($event)"
   />
 
-  <div class="file-upload__content" (click)="fileInput.click()">
+  <div
+    class="file-upload__content"
+    role="button"
+    [attr.tabindex]="disabled() ? null : 0"
+    [attr.aria-label]="fileLabel()"
+    (click)="fileInput.click()"
+    (keydown.enter)="fileInput.click()"
+    (keydown.space)="$event.preventDefault(); fileInput.click()"
+  >
     <i class="fas fa-cloud-upload-alt file-upload__icon"></i>
     <p class="file-upload__label">{{ fileLabel() }}</p>
     <p class="file-upload__hint">{{ hint() }}</p>

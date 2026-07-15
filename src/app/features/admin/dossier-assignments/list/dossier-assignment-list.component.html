@@ -111,6 +111,80 @@
       </table>
     </div>
 
+    <!-- Mobile stacked cards -->
+    <ul class="assignments-cards">
+      @if (loading()) {
+        @for (i of skeletonRows; track i) {
+          <li class="assignment-card">
+            <div class="assignment-card__header">
+              <span class="skeleton skeleton--text skeleton--ref"></span>
+              <span class="skeleton skeleton--badge"></span>
+            </div>
+            <span class="skeleton skeleton--text skeleton--name"></span>
+            <span class="skeleton skeleton--text skeleton--name"></span>
+          </li>
+        }
+      } @else {
+        @for (dossier of rows(); track dossier.id) {
+          <li class="assignment-card">
+            <div class="assignment-card__header">
+              <div class="cell-link">
+                <a [routerLink]="['/dossiers', dossier.id]" class="mono text-base cell-link__text">{{ dossier.reference }}</a>
+                <button type="button" class="icon-btn cell-link__preview" title="Aperçu rapide du dossier" (click)="openDossierPreview(dossier.id)">
+                  <i class="fas fa-search-plus"></i>
+                </button>
+              </div>
+              <ds-badge [variant]="statusVariant(dossier.statut)">{{ statusLabel(dossier.statut) }}</ds-badge>
+            </div>
+
+            <div class="assignment-card__row">
+              <span class="assignment-card__label">Client</span>
+              @if (dossier.client) {
+                <div class="cell-link">
+                  <a [routerLink]="['/clients', dossier.client.id]" class="text-sm cell-link__text">{{ dossier.client.nom }}</a>
+                  <button type="button" class="icon-btn cell-link__preview" title="Aperçu rapide du client" (click)="openClientPreview(dossier.client.id)">
+                    <i class="fas fa-search-plus"></i>
+                  </button>
+                </div>
+              } @else {
+                <span class="text-sm">—</span>
+              }
+            </div>
+
+            <div class="assignment-card__row">
+              <span class="assignment-card__label">Véhicule</span>
+              @if (dossier.vehicle) {
+                <div class="cell-link">
+                  <a [routerLink]="['/vehicles', dossier.vehicle.id]" class="text-sm cell-link__text">{{ dossier.vehicle.label }}</a>
+                  <button type="button" class="icon-btn cell-link__preview" title="Aperçu rapide du véhicule" (click)="openVehiclePreview(dossier.vehicle.id)">
+                    <i class="fas fa-search-plus"></i>
+                  </button>
+                </div>
+              } @else {
+                <span class="text-sm">—</span>
+              }
+            </div>
+
+            <div class="assignment-card__footer">
+              <label class="assignment-card__label" [attr.for]="'assignee-' + dossier.id">Responsable</label>
+              <select
+                [id]="'assignee-' + dossier.id"
+                class="assignee-select"
+                aria-label="Responsable du dossier"
+                [ngModel]="dossier.assignee?.id ?? null"
+                (ngModelChange)="onReassign(dossier, $event)"
+              >
+                <option [ngValue]="null">Non assigné</option>
+                @for (user of assignableUsers(); track user.id) {
+                  <option [ngValue]="user.id">{{ user.name }}</option>
+                }
+              </select>
+            </div>
+          </li>
+        }
+      }
+    </ul>
+
     @if (meta(); as m) {
       <ds-pagination [meta]="m" itemLabel="dossiers" (pageChange)="onPageChange($event)" />
     }

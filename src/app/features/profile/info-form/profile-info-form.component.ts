@@ -39,6 +39,21 @@ export class ProfileInfoFormComponent implements OnInit {
       }
       currentPasswordControl.updateValueAndValidity();
     });
+
+    this.form.controls.password.valueChanges.subscribe(() => this.syncPasswordMismatch());
+    this.form.controls.passwordConfirmation.valueChanges.subscribe(() => this.syncPasswordMismatch());
+  }
+
+  /** Surfaces a mismatch as an inline field error (not just a toast) on the confirmation field, same convention as every other validated field on this form. */
+  private syncPasswordMismatch(): void {
+    const { password, passwordConfirmation } = this.form.getRawValue();
+    const confirmControl = this.form.controls.passwordConfirmation;
+    if (password && password !== passwordConfirmation) {
+      confirmControl.setErrors({ ...confirmControl.errors, mismatch: true });
+    } else if (confirmControl.hasError('mismatch')) {
+      const { mismatch, ...rest } = confirmControl.errors ?? {};
+      confirmControl.setErrors(Object.keys(rest).length ? rest : null);
+    }
   }
 
   protected invalidFieldsCount(): number {
@@ -52,10 +67,6 @@ export class ProfileInfoFormComponent implements OnInit {
     }
 
     const raw = this.form.getRawValue();
-    if (raw.password && raw.password !== raw.passwordConfirmation) {
-      this.notifications.error('Les mots de passe ne correspondent pas.');
-      return;
-    }
 
     this.saving.set(true);
     this.authService

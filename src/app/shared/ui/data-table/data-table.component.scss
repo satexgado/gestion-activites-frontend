@@ -10,17 +10,17 @@
   th,
   td {
     text-align: left;
-    padding: 0.75rem 1rem;
-    border-bottom: 1px solid #e2e8f0;
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--color-border);
   }
 
   th {
-    color: #374151;
-    font-weight: 600;
-    font-size: 0.85rem;
+    color: var(--color-text-secondary);
+    font-weight: var(--font-weight-semibold);
+    font-size: var(--text-sm);
     text-transform: uppercase;
     letter-spacing: 0.03em;
-    background: #f9fafb;
+    background: var(--color-surface-2);
 
     &.sortable {
       cursor: pointer;
@@ -28,7 +28,7 @@
     }
 
     i {
-      margin-left: 0.35rem;
+      margin-left: var(--space-1);
     }
   }
 
@@ -39,30 +39,79 @@
 
   .state-row {
     text-align: center;
-    color: #6b7280;
-    padding: 2rem;
+    color: var(--color-text-tertiary);
+    padding: var(--space-8);
   }
 }
 
-.pagination {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 1rem;
-  padding: 1rem 0 0.5rem;
-  color: #374151;
-  font-size: 0.9rem;
+// ---- Stacked-card layout below 768px — matches the breakpoint every other
+// list screen uses (client-list, dossier-list). This table is generic
+// (arbitrary caller-supplied columns), so unlike those screens it can't
+// hand-author bespoke card markup per consumer — instead each <td> carries
+// its own column label via [attr.data-label], surfaced with a ::before
+// pseudo-element, and the row itself becomes a card. ----
+@media (max-width: 768px) {
+  .data-table {
+    overflow-x: visible;
 
-  button {
-    border: 1px solid #d1d5db;
-    background: #fff;
-    border-radius: 4px;
-    padding: 0.35rem 0.6rem;
-    cursor: pointer;
+    table,
+    thead,
+    tbody,
+    th,
+    td,
+    tr {
+      display: block;
+    }
 
-    &:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
+    thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+
+    tbody tr {
+      margin-bottom: var(--space-4);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    tbody tr:last-child {
+      margin-bottom: 0;
+    }
+
+    td {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-4);
+      border-bottom: 1px solid var(--color-border);
+      white-space: normal;
+    }
+
+    tr td:last-child {
+      border-bottom: none;
+    }
+
+    td[data-label]::before {
+      content: attr(data-label);
+      flex-shrink: 0;
+      color: var(--color-text-tertiary);
+      font-weight: var(--font-weight-semibold);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      font-size: var(--text-xs);
+    }
+
+    .actions-col {
+      justify-content: flex-end;
+    }
+
+    .state-row {
+      display: flex;
     }
   }
 }

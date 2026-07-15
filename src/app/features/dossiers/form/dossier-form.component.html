@@ -14,7 +14,13 @@
 
       <div class="field numbered-field">
         <label for="clientId"><span class="numbered-field__badge">1</span> Client <span class="required">*</span></label>
-        <select id="clientId" class="select select--lg" formControlName="clientId">
+        <select
+          id="clientId"
+          class="select select--lg"
+          formControlName="clientId"
+          [attr.aria-invalid]="form.controls.clientId.invalid && form.controls.clientId.touched ? true : null"
+          [attr.aria-describedby]="form.controls.clientId.invalid && form.controls.clientId.touched ? 'clientId-error' : null"
+        >
           <option [value]="null" disabled>Choisir un client</option>
           @for (client of clients(); track client.id) {
             <option [value]="client.id">{{ client.nom }} {{ client.prenom }} · {{ client.email }}</option>
@@ -24,13 +30,20 @@
           <span class="hint">Dernier client consulté — modifiable</span>
         }
         @if (form.controls.clientId.invalid && form.controls.clientId.touched) {
-          <span class="field-error" role="alert">Client requis.</span>
+          <span id="clientId-error" class="field-error" role="alert">Client requis.</span>
         }
       </div>
 
       <div class="field numbered-field">
         <label for="vehicleId"><span class="numbered-field__badge">2</span> Véhicule <span class="required">*</span></label>
-        <select id="vehicleId" class="select select--lg" formControlName="vehicleId" [disabled]="!form.controls.clientId.value || vehiclesLoading()">
+        <select
+          id="vehicleId"
+          class="select select--lg"
+          formControlName="vehicleId"
+          [disabled]="!form.controls.clientId.value || vehiclesLoading()"
+          [attr.aria-invalid]="form.controls.vehicleId.invalid && form.controls.vehicleId.touched ? true : null"
+          [attr.aria-describedby]="form.controls.vehicleId.invalid && form.controls.vehicleId.touched ? 'vehicleId-error' : null"
+        >
           @if (!form.controls.clientId.value) {
             <option [value]="null" disabled>Choisissez d'abord un client</option>
           } @else if (vehiclesLoading()) {
@@ -49,13 +62,19 @@
           <span class="hint">Seul véhicule enregistré pour ce client — modifiable</span>
         }
         @if (form.controls.vehicleId.invalid && form.controls.vehicleId.touched) {
-          <span class="field-error" role="alert">Véhicule requis.</span>
+          <span id="vehicleId-error" class="field-error" role="alert">Véhicule requis.</span>
         }
       </div>
 
       <div class="field numbered-field">
         <label for="processTemplateId"><span class="numbered-field__badge">3</span> Modèle de processus <span class="required">*</span></label>
-        <select id="processTemplateId" class="select select--lg" formControlName="processTemplateId">
+        <select
+          id="processTemplateId"
+          class="select select--lg"
+          formControlName="processTemplateId"
+          [attr.aria-invalid]="form.controls.processTemplateId.invalid && form.controls.processTemplateId.touched ? true : null"
+          [attr.aria-describedby]="form.controls.processTemplateId.invalid && form.controls.processTemplateId.touched ? 'processTemplateId-error' : null"
+        >
           <option [value]="null" disabled>Choisir un modèle</option>
           @for (template of processTemplates(); track template.id) {
             <option [value]="template.id">
@@ -64,7 +83,7 @@
           }
         </select>
         @if (form.controls.processTemplateId.invalid && form.controls.processTemplateId.touched) {
-          <span class="field-error" role="alert">Modèle de processus requis.</span>
+          <span id="processTemplateId-error" class="field-error" role="alert">Modèle de processus requis.</span>
         }
       </div>
 
@@ -91,11 +110,13 @@
               class="input"
               formControlName="prix"
               [class.input--loading]="resolvingTarif()"
+              [attr.aria-invalid]="form.controls.prix.invalid && form.controls.prix.touched ? true : null"
+              [attr.aria-describedby]="form.controls.prix.invalid && form.controls.prix.touched ? 'prix-error' : null"
             />
             <span class="input-suffix__unit">FCFA</span>
           </div>
           @if (form.controls.prix.invalid && form.controls.prix.touched) {
-            <span class="field-error" role="alert">Prix requis (0 ou plus).</span>
+            <span id="prix-error" class="field-error" role="alert">Prix requis (0 ou plus).</span>
           }
         </div>
       }

@@ -91,7 +91,7 @@ ds-card.section-card {
   border-radius: var(--radius-md);
   background: var(--color-accent-tint);
   color: var(--color-accent);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 .checklist-item__label {

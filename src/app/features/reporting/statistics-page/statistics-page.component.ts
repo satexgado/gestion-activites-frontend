@@ -151,7 +151,7 @@ export class StatisticsPageComponent implements OnInit {
   protected readonly isPriorityReport = signal(false);
   protected readonly priorityRows = signal<PriorityRow[]>([]);
   protected readonly priorityColumns: TableColumn<PriorityRow>[] = [
-    { key: 'reference', label: 'Référence' },
+    { key: 'reference', label: 'Référence', mono: true },
     { key: 'statut', label: 'Statut', badge: (row) => this.statutBadge(row.statut) },
     { key: 'client', label: 'Client' },
     { key: 'vehicle', label: 'Véhicule' },

@@ -14,16 +14,25 @@
         <div class="field">
           <label for="paiementMontant">Montant <span class="required">*</span></label>
           <div class="input-suffix">
-            <input id="paiementMontant" type="number" min="0" step="1" class="input" formControlName="montant" />
+            <input
+              id="paiementMontant"
+              type="number"
+              min="0"
+              step="1"
+              class="input"
+              formControlName="montant"
+              [attr.aria-invalid]="form.controls.montant.invalid && form.controls.montant.touched ? true : null"
+              [attr.aria-describedby]="form.controls.montant.invalid && form.controls.montant.touched ? 'paiementMontant-error' : null"
+            />
             <span class="input-suffix__unit">FCFA</span>
           </div>
           @if (dossier().prix !== null) {
             <p class="hint">Restant dû : {{ formatFcfa(dossier().resteDue) }}</p>
           }
           @if (form.controls.montant.touched && form.controls.montant.errors?.['exceedsResteDue']; as err) {
-            <span class="field-error" role="alert">Ce montant dépasse le restant dû ({{ formatFcfa(err.max) }}).</span>
+            <span id="paiementMontant-error" class="field-error" role="alert">Ce montant dépasse le restant dû ({{ formatFcfa(err.max) }}).</span>
           } @else if (form.controls.montant.invalid && form.controls.montant.touched) {
-            <span class="field-error" role="alert">Montant requis (supérieur à 0).</span>
+            <span id="paiementMontant-error" class="field-error" role="alert">Montant requis (supérieur à 0).</span>
           }
         </div>
 
@@ -67,6 +76,7 @@
                 type="button"
                 class="icon-btn icon-btn--danger"
                 title="Supprimer"
+                aria-label="Supprimer ce paiement"
                 [disabled]="deletingId() === paiement.id"
                 (click)="deletePaiement(paiement.id)"
               >

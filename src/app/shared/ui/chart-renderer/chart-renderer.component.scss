@@ -89,6 +89,11 @@
     background: var(--color-surface-2);
   }
 
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--focus-ring);
+  }
+
   &--active {
     color: var(--color-accent);
     font-weight: var(--font-weight-semibold);

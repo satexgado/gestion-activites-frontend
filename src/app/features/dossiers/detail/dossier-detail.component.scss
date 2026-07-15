@@ -105,7 +105,7 @@
 
 .stepper__item--done .stepper__marker {
   background: var(--color-success);
-  color: #fff;
+  color: var(--color-on-success);
 
   &::after {
     background: var(--color-success);
@@ -114,7 +114,7 @@
 
 .stepper__item--current .stepper__marker {
   background: var(--color-warning);
-  color: #fff;
+  color: var(--color-on-warning);
 }
 
 .stepper__item--cancelled .stepper__marker {

@@ -15,14 +15,20 @@
 
         <div class="field">
           <label for="clientId">Client <span class="required">*</span></label>
-          <select id="clientId" class="select" formControlName="clientId">
+          <select
+            id="clientId"
+            class="select"
+            formControlName="clientId"
+            [attr.aria-invalid]="form.controls.clientId.invalid && form.controls.clientId.touched ? true : null"
+            [attr.aria-describedby]="form.controls.clientId.invalid && form.controls.clientId.touched ? 'clientId-error' : null"
+          >
             <option [value]="null" disabled>Choisir un client</option>
             @for (client of clients(); track client.id) {
               <option [value]="client.id">{{ client.nom }} {{ client.prenom }} ({{ client.email }})</option>
             }
           </select>
           @if (form.controls.clientId.invalid && form.controls.clientId.touched) {
-            <span class="field-error" role="alert">Client requis.</span>
+            <span id="clientId-error" class="field-error" role="alert">Client requis.</span>
           }
         </div>
       </ds-card>
@@ -36,30 +42,50 @@
         <div class="form-grid">
           <div class="field">
             <label for="marque">Marque <span class="required">*</span></label>
-            <input id="marque" type="text" class="input" formControlName="marque" />
+            <input
+              id="marque"
+              type="text"
+              class="input"
+              formControlName="marque"
+              [attr.aria-invalid]="form.controls.marque.invalid && form.controls.marque.touched ? true : null"
+              [attr.aria-describedby]="form.controls.marque.invalid && form.controls.marque.touched ? 'marque-error' : null"
+            />
             @if (form.controls.marque.invalid && form.controls.marque.touched) {
-              <span class="field-error" role="alert">Marque requise.</span>
+              <span id="marque-error" class="field-error" role="alert">Marque requise.</span>
             }
           </div>
 
           <div class="field">
             <label for="modele">Modèle <span class="required">*</span></label>
-            <input id="modele" type="text" class="input" formControlName="modele" />
+            <input
+              id="modele"
+              type="text"
+              class="input"
+              formControlName="modele"
+              [attr.aria-invalid]="form.controls.modele.invalid && form.controls.modele.touched ? true : null"
+              [attr.aria-describedby]="form.controls.modele.invalid && form.controls.modele.touched ? 'modele-error' : null"
+            />
             @if (form.controls.modele.invalid && form.controls.modele.touched) {
-              <span class="field-error" role="alert">Modèle requis.</span>
+              <span id="modele-error" class="field-error" role="alert">Modèle requis.</span>
             }
           </div>
 
           <div class="field">
             <label for="type">Type</label>
-            <select id="type" class="select" formControlName="type">
+            <select
+              id="type"
+              class="select"
+              formControlName="type"
+              [attr.aria-invalid]="form.controls.type.invalid && form.controls.type.touched ? true : null"
+              [attr.aria-describedby]="form.controls.type.invalid && form.controls.type.touched ? 'type-error' : null"
+            >
               <option value="" disabled>Choisir un type</option>
               @for (type of vehicleTypes; track type) {
                 <option [value]="type">{{ type }}</option>
               }
             </select>
             @if (form.controls.type.invalid && form.controls.type.touched) {
-              <span class="field-error" role="alert">Type requis.</span>
+              <span id="type-error" class="field-error" role="alert">Type requis.</span>
             }
           </div>
 

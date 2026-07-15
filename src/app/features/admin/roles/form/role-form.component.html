@@ -24,17 +24,32 @@
       <div class="form-grid">
         <div class="field">
           <label for="label">Libellé <span class="required">*</span></label>
-          <input id="label" type="text" class="input" formControlName="label" />
+          <input
+            id="label"
+            type="text"
+            class="input"
+            formControlName="label"
+            [attr.aria-invalid]="form.controls.label.invalid && form.controls.label.touched ? true : null"
+            [attr.aria-describedby]="form.controls.label.invalid && form.controls.label.touched ? 'label-error' : null"
+          />
           @if (form.controls.label.invalid && form.controls.label.touched) {
-            <span class="field-error" role="alert">Libellé requis.</span>
+            <span id="label-error" class="field-error" role="alert">Libellé requis.</span>
           }
         </div>
 
         <div class="field">
           <label for="name">Identifiant <span class="required">*</span></label>
-          <input id="name" type="text" class="input mono" formControlName="name" placeholder="ex. superviseur" />
+          <input
+            id="name"
+            type="text"
+            class="input mono"
+            formControlName="name"
+            placeholder="ex. superviseur"
+            [attr.aria-invalid]="form.controls.name.invalid && form.controls.name.touched ? true : null"
+            [attr.aria-describedby]="form.controls.name.invalid && form.controls.name.touched ? 'name-error' : null"
+          />
           @if (form.controls.name.invalid && form.controls.name.touched) {
-            <span class="field-error" role="alert">Lettres minuscules, chiffres et tirets uniquement.</span>
+            <span id="name-error" class="field-error" role="alert">Lettres minuscules, chiffres et tirets uniquement.</span>
           }
         </div>
       </div>

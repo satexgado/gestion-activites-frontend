@@ -10,27 +10,39 @@
       <div class="form-grid">
         <div class="field">
           <label for="clientId">Client <span class="required">*</span></label>
-          <select id="clientId" class="select" formControlName="clientId">
+          <select
+            id="clientId"
+            class="select"
+            formControlName="clientId"
+            [attr.aria-invalid]="form.controls.clientId.invalid && form.controls.clientId.touched ? true : null"
+            [attr.aria-describedby]="form.controls.clientId.invalid && form.controls.clientId.touched ? 'clientId-error' : null"
+          >
             <option [ngValue]="null">Choisir un client</option>
             @for (client of clients(); track client.id) {
               <option [ngValue]="client.id">{{ clientDisplayName(client) }}</option>
             }
           </select>
           @if (form.controls.clientId.invalid && form.controls.clientId.touched) {
-            <span class="field-error" role="alert">Client requis.</span>
+            <span id="clientId-error" class="field-error" role="alert">Client requis.</span>
           }
         </div>
 
         <div class="field">
           <label for="processTemplateId">Type de démarche <span class="required">*</span></label>
-          <select id="processTemplateId" class="select" formControlName="processTemplateId">
+          <select
+            id="processTemplateId"
+            class="select"
+            formControlName="processTemplateId"
+            [attr.aria-invalid]="form.controls.processTemplateId.invalid && form.controls.processTemplateId.touched ? true : null"
+            [attr.aria-describedby]="form.controls.processTemplateId.invalid && form.controls.processTemplateId.touched ? 'processTemplateId-error' : null"
+          >
             <option [ngValue]="null">Choisir un type de démarche</option>
             @for (template of processTemplates(); track template.id) {
               <option [ngValue]="template.id">{{ template.label }}</option>
             }
           </select>
           @if (form.controls.processTemplateId.invalid && form.controls.processTemplateId.touched) {
-            <span class="field-error" role="alert">Type de démarche requis.</span>
+            <span id="processTemplateId-error" class="field-error" role="alert">Type de démarche requis.</span>
           }
         </div>
       </div>
@@ -38,20 +50,36 @@
       <div class="field">
         <label for="montant">Montant <span class="required">*</span></label>
         <div class="input-suffix">
-          <input id="montant" type="number" min="0" step="1" class="input" formControlName="montant" />
+          <input
+            id="montant"
+            type="number"
+            min="0"
+            step="1"
+            class="input"
+            formControlName="montant"
+            [attr.aria-invalid]="form.controls.montant.invalid && form.controls.montant.touched ? true : null"
+            [attr.aria-describedby]="form.controls.montant.invalid && form.controls.montant.touched ? 'montant-error' : null"
+          />
           <span class="input-suffix__unit">FCFA</span>
         </div>
         @if (form.controls.montant.invalid && form.controls.montant.touched) {
-          <span class="field-error" role="alert">Montant requis (0 ou plus).</span>
+          <span id="montant-error" class="field-error" role="alert">Montant requis (0 ou plus).</span>
         }
       </div>
 
       <div class="field">
         <label for="dateEffet">Date d'effet <span class="required">*</span></label>
-        <input id="dateEffet" type="date" class="input" formControlName="dateEffet" />
+        <input
+          id="dateEffet"
+          type="date"
+          class="input"
+          formControlName="dateEffet"
+          [attr.aria-invalid]="form.controls.dateEffet.invalid && form.controls.dateEffet.touched ? true : null"
+          [attr.aria-describedby]="form.controls.dateEffet.invalid && form.controls.dateEffet.touched ? 'dateEffet-error' : null"
+        />
         <span class="hint">Ce tarif prévaudra sur le tarif de base pour ce client, à partir de cette date.</span>
         @if (form.controls.dateEffet.invalid && form.controls.dateEffet.touched) {
-          <span class="field-error" role="alert">Date d'effet requise.</span>
+          <span id="dateEffet-error" class="field-error" role="alert">Date d'effet requise.</span>
         }
       </div>
     </ds-card>
