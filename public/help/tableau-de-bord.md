@@ -13,3 +13,4 @@ Le tableau de bord donne une vue d'ensemble en un coup d'œil : le nombre de dos
 
 - Le pourcentage d'évolution des dossiers n'apparaît que s'il existe des dossiers créés le mois précédent — c'est normal qu'il soit absent sur une base toute neuve.
 - La liste "À traiter en priorité" ne montre qu'un aperçu ; pour voir tous les dossiers en attente, utilisez la liste complète des dossiers actifs.
+- Pour un gestionnaire (rôle Agent), ce tableau de bord affiche uniquement ses propres dossiers assignés ("Mes dossiers actifs", "Mes dossiers par statut", "Mes dossiers à traiter en priorité") plutôt que les totaux de toute l'organisation — ce n'est pas une erreur, c'est le comportement attendu pour ce rôle.

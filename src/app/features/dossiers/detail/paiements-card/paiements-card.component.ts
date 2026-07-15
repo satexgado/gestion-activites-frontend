@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { NonNullableFormBuilder, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
 import { PaiementService } from '../../data/paiement.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { NotificationService } from '../../../../core/services/notification.service';
@@ -33,8 +34,27 @@ export class PaiementsCardComponent {
 
   protected readonly paiements = computed(() => this.dossier().paiements ?? []);
 
+  /** Mirrors PaiementController::store()'s own resteDue check — read live off
+   * the dossier() signal so it always reflects the amount actually being
+   * submitted against, giving an inline error before the server ever sees it.
+   * Guarded with try/catch: this validator runs as soon as the FormGroup is
+   * constructed (a field initializer, i.e. before Angular has populated the
+   * required `dossier` input), when reading the signal throws NG0950. */
+  private readonly maxResteDueValidator: ValidatorFn = (control) => {
+    let resteDue: number | undefined;
+    try {
+      resteDue = this.dossier()?.resteDue;
+    } catch {
+      return null;
+    }
+    if (control.value == null || resteDue == null) {
+      return null;
+    }
+    return control.value > resteDue ? { exceedsResteDue: { max: resteDue } } : null;
+  };
+
   protected readonly form = this.fb.group({
-    montant: this.fb.control<number | null>(null, [Validators.required, Validators.min(0.01)]),
+    montant: this.fb.control<number | null>(null, [Validators.required, Validators.min(0.01), this.maxResteDueValidator]),
     datePaiement: this.fb.control(new Date().toISOString().slice(0, 10), Validators.required),
     note: this.fb.control(''),
   });
@@ -69,7 +89,10 @@ export class PaiementsCardComponent {
           this.saving.set(false);
           this.formOpen.set(false);
         },
-        error: () => this.saving.set(false),
+        error: (err: HttpErrorResponse) => {
+          this.saving.set(false);
+          this.notifications.error(err.error?.message ?? "Impossible d'enregistrer ce paiement.");
+        },
       });
   }
 
@@ -84,7 +107,10 @@ export class PaiementsCardComponent {
         this.notifications.success('Paiement supprimé.');
         this.deletingId.set(null);
       },
-      error: () => this.deletingId.set(null),
+      error: () => {
+        this.deletingId.set(null);
+        this.notifications.error('Impossible de supprimer ce paiement.');
+      },
     });
   }
 }

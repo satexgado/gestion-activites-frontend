@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { BaseApiService } from '../../../core/services/http/base-api.service';
 import { ProcessTemplate } from '../../../core/models/process-template/process-template.model';
 import { ProcessTemplateFilter } from '../../../core/models/process-template/process-template-filter.model';
@@ -11,6 +11,20 @@ export class ProcessTemplateService extends BaseApiService {
 
   list(filter?: ProcessTemplateFilter): Observable<PaginatedResponse<ProcessTemplate>> {
     return this.getList<ProcessTemplate>(filter);
+  }
+
+  /** Anchoring/contrast: most-used template first (real dossier counts, already returned by
+   * list()'s `dossiersCount`), alphabetical among ties/never-used ones — not a re-sort by
+   * price or manipulation, just a more relevant reference point than raw alphabetical order. */
+  listSortedByUsage(filter?: ProcessTemplateFilter): Observable<ProcessTemplate[]> {
+    return this.list(filter).pipe(
+      map((response) =>
+        [...response.data].sort((a, b) => {
+          const countDiff = (b.dossiersCount ?? 0) - (a.dossiersCount ?? 0);
+          return countDiff !== 0 ? countDiff : a.label.localeCompare(b.label);
+        })
+      )
+    );
   }
 
   get(id: number): Observable<ProcessTemplate> {

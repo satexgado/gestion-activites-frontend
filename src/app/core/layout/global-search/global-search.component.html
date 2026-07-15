@@ -1,17 +1,55 @@
 <div class="global-search">
   <i class="fas fa-search"></i>
   <input
+    #input
     type="search"
-    placeholder="Rechercher un dossier, un client, un véhicule…"
+    placeholder="Rechercher un dossier, un client, un véhicule… (Ctrl+K)"
     aria-label="Recherche globale"
     [value]="query()"
     (input)="onInput($any($event.target).value)"
     (focus)="onFocus()"
   />
 
-  @if (open() && query().trim().length >= 2) {
+  @if (open() && (query().trim().length >= 2 || suggestions())) {
     <div class="global-search__panel">
-      @if (loading()) {
+      @if (query().trim().length < 2) {
+        @if (suggestions(); as s) {
+          @if (!s.lastViewed && !s.mostViewed && !s.mostUsedCommand) {
+            <div class="global-search__state">Commencez à taper pour rechercher…</div>
+          } @else {
+            <div class="global-search__group">
+              <span class="global-search__group-title">Suggestions</span>
+              @if (s.lastViewed; as item) {
+                <button type="button" class="global-search__result" (click)="navigateTo(item.route)">
+                  <i class="fas fa-history global-search__result-icon"></i>
+                  <span class="global-search__result-body">
+                    <span class="global-search__result-title">{{ item.label }}</span>
+                    <span class="global-search__result-meta">Dernier consulté · {{ item.meta }}</span>
+                  </span>
+                </button>
+              }
+              @if (s.mostViewed; as item) {
+                <button type="button" class="global-search__result" (click)="navigateTo(item.route)">
+                  <i class="fas fa-star global-search__result-icon"></i>
+                  <span class="global-search__result-body">
+                    <span class="global-search__result-title">{{ item.label }}</span>
+                    <span class="global-search__result-meta">Le plus consulté · {{ item.meta }}</span>
+                  </span>
+                </button>
+              }
+              @if (mostUsedCommandDefinition(); as cmd) {
+                <button type="button" class="global-search__result" (click)="navigateTo(cmd.route)">
+                  <i class="{{ cmd.icon }} global-search__result-icon"></i>
+                  <span class="global-search__result-body">
+                    <span class="global-search__result-title">{{ cmd.label }}</span>
+                    <span class="global-search__result-meta">Commande la plus utilisée</span>
+                  </span>
+                </button>
+              }
+            </div>
+          }
+        }
+      } @else if (loading()) {
         <div class="global-search__state">
           <i class="fas fa-circle-notch fa-spin"></i> Recherche…
         </div>
@@ -59,6 +97,20 @@
                   <span class="global-search__result-meta">{{ processTemplateLabel(dossier.processTemplateId) }}</span>
                 </span>
                 <ds-badge [variant]="statusVariant(dossier.statut)">{{ dossierStatusLabel(dossier.statut) }}</ds-badge>
+              </button>
+            }
+          </div>
+        }
+
+        @if (matchedCommands().length) {
+          <div class="global-search__group">
+            <span class="global-search__group-title">Commandes</span>
+            @for (cmd of matchedCommands(); track cmd.key) {
+              <button type="button" class="global-search__result" (click)="navigateTo(cmd.route)">
+                <i class="{{ cmd.icon }} global-search__result-icon"></i>
+                <span class="global-search__result-body">
+                  <span class="global-search__result-title">{{ cmd.label }}</span>
+                </span>
               </button>
             }
           </div>

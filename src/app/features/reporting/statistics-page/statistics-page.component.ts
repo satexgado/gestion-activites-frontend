@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, interval, switchMap, takeWhile } from 'rxjs';
-import { ChartBuilderComponent, ChartRendererComponent, EmptyStateComponent, DataTableComponent, TableColumn } from '../../../shared';
+import { ChartBuilderComponent, ChartRendererComponent, EmptyStateComponent, DataTableComponent, TableColumn, PreviewDrawerComponent } from '../../../shared';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeVariant } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import {
@@ -102,6 +102,7 @@ interface PriorityRow {
     MyReportsSectionComponent,
     ReportTableComponent,
     ExportMenuComponent,
+    PreviewDrawerComponent,
   ],
   templateUrl: './statistics-page.component.html',
   styleUrl: './statistics-page.component.scss',
@@ -167,6 +168,15 @@ export class StatisticsPageComponent implements OnInit {
   /** Which of the two report grids is shown — merged into one toggled section so both don't compete for vertical space at once. */
   protected readonly reportsView = signal<'default' | 'mine'>('default');
 
+  // Progressive disclosure: both panels used to render permanently inline above/beside
+  // the chart. Now tucked behind app-preview-drawer (already used elsewhere for
+  // dossier-assignment quick previews) — the report picker starts OPEN (it's the
+  // fastest path to a first chart — pick a default report — before any custom config
+  // exists to look at), the builder starts closed, and both close once a chart is
+  // actually showing.
+  protected readonly reportsDrawerOpen = signal(true);
+  protected readonly builderDrawerOpen = signal(false);
+
   protected readonly exportProgress = signal<{ processedRows: number; totalRows: number } | null>(null);
 
   ngOnInit(): void {
@@ -226,6 +236,7 @@ export class StatisticsPageComponent implements OnInit {
     this.isPriorityReport.set(false);
     this.showTableFacet.set(false);
     this.hasSubmitted.set(true);
+    this.builderDrawerOpen.set(false);
     this.activeMetric = formData.metric;
     this.activeDimension = formData.qualite;
     this.activeDatasets = formData.datasets;
@@ -248,8 +259,9 @@ export class StatisticsPageComponent implements OnInit {
   }
 
   protected onRunReport(report: SavedReport): void {
-    this.builderVisible.set(true);
     this.hasSubmitted.set(true);
+    this.reportsDrawerOpen.set(false);
+    this.builderDrawerOpen.set(false);
     this.activeMetric = report.metric;
     this.activeDimension = report.dimension;
     this.activeDatasets = report.datasets;
@@ -270,6 +282,20 @@ export class StatisticsPageComponent implements OnInit {
     this.tableEntity.set(ENTITY_BY_METRIC[report.metric] ?? null);
     this.showTableFacet.set(!!report.columns?.length);
     this.loading.set(true);
+
+    // Pre-fill the settings panel to match what's about to render — otherwise
+    // "Valider" stays disabled (métrique/dimension still empty) and controls
+    // like "Type de graphique" look interactive but can never be applied.
+    this.builderVisible.set(false);
+    setTimeout(() => {
+      this.chartBuilderInitial.set({
+        metric: report.metric,
+        qualite: report.dimension,
+        chartType: report.chartType,
+        datasets: report.datasets,
+      });
+      this.builderVisible.set(true);
+    });
 
     this.savedReportsService.run(report.id).subscribe({
       next: (series) => {
@@ -330,6 +356,8 @@ export class StatisticsPageComponent implements OnInit {
       this.chartBuilderInitial.set(formData);
       this.builderVisible.set(true);
     });
+    this.reportsDrawerOpen.set(false);
+    this.builderDrawerOpen.set(true);
   }
 
   protected onDeleteReport(report: SavedReport): void {
@@ -425,15 +453,24 @@ export class StatisticsPageComponent implements OnInit {
     });
   }
 
+  /** 40 × 1.5s = 60s — if the queue worker is down, stop polling and surface an explicit error instead of spinning forever. */
+  private static readonly POLL_TIMEOUT_ATTEMPTS = 40;
+
   private pollExport(exportLogId: number, fallbackFilename: string): void {
+    let attempts = 0;
     interval(1500)
       .pipe(
         switchMap(() => this.reportExportService.pollExportLog(exportLogId)),
-        takeWhile((log) => log.status === 'processing', true),
+        takeWhile((log) => log.status === 'processing' && ++attempts <= StatisticsPageComponent.POLL_TIMEOUT_ATTEMPTS, true),
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe((log) => {
         if (log.status === 'processing') {
+          if (attempts > StatisticsPageComponent.POLL_TIMEOUT_ATTEMPTS) {
+            this.exportProgress.set(null);
+            this.notifications.error("L'export prend plus de temps que prévu. Le service de traitement est peut-être indisponible — réessayez plus tard.");
+            return;
+          }
           this.exportProgress.set({ processedRows: log.processedRows, totalRows: log.totalRows });
           return;
         }

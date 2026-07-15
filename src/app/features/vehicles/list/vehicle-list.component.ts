@@ -1,9 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
 import { EmptyStateComponent } from '../../../shared';
 import { VehicleService } from '../data/vehicle.service';
-import { ClientService } from '../../clients/data/client.service';
 import { Vehicle } from '../../../core/models/vehicle/vehicle.model';
 import { VehicleFilter } from '../../../core/models/vehicle/vehicle-filter.model';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
@@ -30,7 +28,6 @@ interface VehicleRow extends Vehicle {
 })
 export class VehicleListComponent implements OnInit {
   private readonly vehicleService = inject(VehicleService);
-  private readonly clientService = inject(ClientService);
   private readonly importExportService = inject(ImportExportService);
   private readonly notifications = inject(NotificationService);
   protected readonly authService = inject(AuthService);
@@ -108,17 +105,12 @@ export class VehicleListComponent implements OnInit {
 
   private load(): void {
     this.loading.set(true);
-    // Resolve owner names into each row before rows ever hits the signal —
-    // no imperative Map lookup at render time, so there's nothing left to
-    // change out from under a completed change-detection pass (NG0100).
-    forkJoin({
-      vehicles: this.vehicleService.list(this.filter),
-      clients: this.clientService.list({ per_page: 100 }),
-    }).subscribe({
-      next: ({ vehicles, clients }) => {
-        const clientNames = new Map(clients.data.map((c) => [c.id, `${c.nom} ${c.prenom ?? ''}`.trim()]));
+    // Owner name comes straight from the eager-loaded `client` field (see
+    // VehicleController@index) — no separate bulk client-list fetch needed.
+    this.vehicleService.list(this.filter).subscribe({
+      next: (vehicles) => {
         this.rows.set(
-          vehicles.data.map((v) => ({ ...v, ownerName: clientNames.get(v.clientId) ?? `Client #${v.clientId}` }))
+          vehicles.data.map((v) => ({ ...v, ownerName: v.client?.displayName ?? `Client #${v.clientId}` }))
         );
         this.meta.set(vehicles.meta);
         this.loading.set(false);

@@ -1,16 +1,11 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
 import { EmptyStateComponent } from '../../../shared';
 import { DossierService } from '../data/dossier.service';
-import { ClientService } from '../../clients/data/client.service';
-import { VehicleService } from '../../vehicles/data/vehicle.service';
-import { ProcessTemplateService } from '../../process-templates/data/process-template.service';
 import { Dossier, DossierFilter } from '../../../core/models/dossier/dossier.model';
 import { DOSSIER_STATUS_LABELS, AppRouteData } from '../../../core/config/route-data.types';
 import { dossierStatusVariant } from '../../../core/utils/status-variant.util';
-import { clientDisplayName } from '../../../core/utils/client-display-name.util';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
@@ -37,9 +32,6 @@ interface DossierRow extends Dossier {
 export class DossierListComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly dossierService = inject(DossierService);
-  private readonly clientService = inject(ClientService);
-  private readonly vehicleService = inject(VehicleService);
-  private readonly processTemplateService = inject(ProcessTemplateService);
   private readonly importExportService = inject(ImportExportService);
   private readonly notifications = inject(NotificationService);
   protected readonly authService = inject(AuthService);
@@ -121,23 +113,16 @@ export class DossierListComponent implements OnInit {
 
   private load(): void {
     this.loading.set(true);
-    forkJoin({
-      dossiers: this.dossierService.list(this.filter),
-      clients: this.clientService.list({ per_page: 100 }),
-      vehicles: this.vehicleService.list({ per_page: 100 }),
-      processTemplates: this.processTemplateService.list({ per_page: 100 }),
-    }).subscribe({
-      next: ({ dossiers, clients, vehicles, processTemplates }) => {
-        const clientNames = new Map(clients.data.map((c) => [c.id, clientDisplayName(c)]));
-        const vehicleLabels = new Map(vehicles.data.map((v) => [v.id, `${v.marque} ${v.modele}`]));
-        const processTemplateLabels = new Map(processTemplates.data.map((p) => [p.id, p.label]));
-
+    // Client/vehicle/processTemplate come straight from the eager-loaded resource
+    // fields (see DossierController@index) — no separate bulk fetches needed.
+    this.dossierService.list(this.filter).subscribe({
+      next: (dossiers) => {
         this.rows.set(
           dossiers.data.map((d) => ({
             ...d,
-            clientName: clientNames.get(d.clientId) ?? `Client #${d.clientId}`,
-            vehicleLabel: vehicleLabels.get(d.vehicleId) ?? `Véhicule #${d.vehicleId}`,
-            processTemplateLabel: processTemplateLabels.get(d.processTemplateId) ?? `Modèle #${d.processTemplateId}`,
+            clientName: d.client?.displayName ?? `Client #${d.clientId}`,
+            vehicleLabel: d.vehicle ? `${d.vehicle.marque} ${d.vehicle.modele}` : `Véhicule #${d.vehicleId}`,
+            processTemplateLabel: d.processTemplate?.label ?? `Modèle #${d.processTemplateId}`,
           }))
         );
         this.meta.set(dossiers.meta);

@@ -6,11 +6,14 @@ import { AuthService } from '../../services/auth.service';
 import { ThemeService } from '../../services/theme.service';
 import { OnboardingService } from '../../services/onboarding.service';
 import { BACKOFFICE_NAV_ITEMS, NavItem } from '../../config/nav-items';
+import { canSeeNavItem } from '../../utils/nav-visibility.util';
 import { AppRouteData } from '../../config/route-data.types';
 import { GlobalSearchComponent } from '../global-search/global-search.component';
 import { NotificationsBellComponent } from '../notifications-bell/notifications-bell.component';
 import { OnboardingTourComponent } from '../../../shared/ui/onboarding-tour/onboarding-tour.component';
+import { WelcomeSetupComponent } from '../../../shared/ui/welcome-setup/welcome-setup.component';
 import { BACKOFFICE_ONBOARDING_STEPS } from '../../config/onboarding-steps';
+import { WorkspaceProfileService } from '../../services/workspace-profile.service';
 
 /**
  * AutoSuivi back-office shell (redesign) — dark persistent sidebar
@@ -22,7 +25,7 @@ import { BACKOFFICE_ONBOARDING_STEPS } from '../../config/onboarding-steps';
 @Component({
   selector: 'app-backoffice-shell',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, GlobalSearchComponent, NotificationsBellComponent, OnboardingTourComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, GlobalSearchComponent, NotificationsBellComponent, OnboardingTourComponent, WelcomeSetupComponent],
   templateUrl: './backoffice-shell.component.html',
   styleUrl: './backoffice-shell.component.scss',
 })
@@ -31,6 +34,7 @@ export class BackofficeShellComponent {
   protected readonly themeService = inject(ThemeService);
   protected readonly onboardingService = inject(OnboardingService);
   protected readonly onboardingSteps = BACKOFFICE_ONBOARDING_STEPS;
+  protected readonly workspaceProfile = inject(WorkspaceProfileService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
@@ -45,7 +49,7 @@ export class BackofficeShellComponent {
 
   protected readonly breadcrumb = signal(this.computeBreadcrumb());
 
-  protected readonly navItems = computed(() => BACKOFFICE_NAV_ITEMS.filter((item) => this.canSeeNavItem(item)));
+  protected readonly navItems = computed(() => BACKOFFICE_NAV_ITEMS.filter((item) => canSeeNavItem(item, this.authService)));
 
   constructor() {
     this.router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe(() => {
@@ -63,24 +67,8 @@ export class BackofficeShellComponent {
     }
   }
 
-  protected canSeeNavItem(item: NavItem): boolean {
-    if (item.roles?.length && !this.authService.hasRole(item.roles)) {
-      return false;
-    }
-    if (item.permissions?.length && !this.authService.hasAnyPermission(item.permissions)) {
-      return false;
-    }
-    if (item.requiresFullAccess && !this.authService.isFullAccess) {
-      return false;
-    }
-    if (item.children?.length) {
-      return item.children.some((child) => this.canSeeNavItem(child));
-    }
-    return true;
-  }
-
   protected visibleChildren(item: NavItem): NavItem[] {
-    return (item.children ?? []).filter((child) => this.canSeeNavItem(child));
+    return (item.children ?? []).filter((child) => canSeeNavItem(child, this.authService));
   }
 
   protected toggleCollapsed(): void {

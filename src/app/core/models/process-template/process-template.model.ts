@@ -28,6 +28,8 @@ export interface ProcessTemplate {
   actif: boolean;
   etapes: ProcessStep[];
   documentsRequis: TemplateDocumentRequirement[];
+  /** Only present on list responses (index() eager-counts it) — total dossiers ever created for this template. */
+  dossiersCount?: number;
   createdAt: string;
   updatedAt: string;
 }

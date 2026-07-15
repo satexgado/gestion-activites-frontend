@@ -41,6 +41,26 @@
   flex-wrap: wrap;
 }
 
+// ---- Summary strip (Véhicules/Dossiers/Impayés at a glance) — replaces the old "En bref"
+// sidebar card, so .detail-layout no longer has a side column on this page. ----
+.summary-strip {
+  margin-bottom: var(--space-5);
+}
+
+.summary-strip__tiles {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.stat-tile__value--danger {
+  color: var(--color-danger);
+}
+
+// This page's .detail-layout has no side column anymore — override the shared
+// 1fr/320px grid (still used as-is by vehicle-detail/dossier-detail) to a single column.
+.detail-layout {
+  display: block;
+}
+
 // ---- Loading skeleton — .skeleton/.skeleton--text base in _primitives.scss ----
 .skeleton--avatar { width: 40px; height: 40px; border-radius: 50%; }
 .skeleton--name { width: 160px; height: 18px; margin-bottom: 4px; }

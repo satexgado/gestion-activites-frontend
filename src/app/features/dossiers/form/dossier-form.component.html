@@ -20,6 +20,9 @@
             <option [value]="client.id">{{ client.nom }} {{ client.prenom }} · {{ client.email }}</option>
           }
         </select>
+        @if (prefilledClientId() && prefilledClientId() === form.controls.clientId.value) {
+          <span class="hint">Dernier client consulté — modifiable</span>
+        }
         @if (form.controls.clientId.invalid && form.controls.clientId.touched) {
           <span class="field-error" role="alert">Client requis.</span>
         }
@@ -42,6 +45,9 @@
         @if (form.controls.clientId.value && !vehiclesLoading() && !vehicles().length) {
           <span class="hint">Ce client n'a aucun véhicule enregistré.</span>
         }
+        @if (vehicles().length === 1) {
+          <span class="hint">Seul véhicule enregistré pour ce client — modifiable</span>
+        }
         @if (form.controls.vehicleId.invalid && form.controls.vehicleId.touched) {
           <span class="field-error" role="alert">Véhicule requis.</span>
         }
@@ -52,7 +58,9 @@
         <select id="processTemplateId" class="select select--lg" formControlName="processTemplateId">
           <option [value]="null" disabled>Choisir un modèle</option>
           @for (template of processTemplates(); track template.id) {
-            <option [value]="template.id">{{ template.label }} · {{ dossierTypeLabel(template.dossierType) }}</option>
+            <option [value]="template.id">
+              {{ template.label }} · {{ dossierTypeLabel(template.dossierType) }}{{ isMostUsedTemplate(template) ? ' (le plus utilisé)' : '' }}
+            </option>
           }
         </select>
         @if (form.controls.processTemplateId.invalid && form.controls.processTemplateId.touched) {

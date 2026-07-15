@@ -32,12 +32,27 @@ export class TarifBaseFormComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.processTemplateService.list({ per_page: 100 }).subscribe((response) => this.processTemplates.set(response.data));
-
     const preselected = this.route.snapshot.queryParamMap.get('processTemplateId');
-    if (preselected) {
-      this.form.controls.processTemplateId.setValue(Number(preselected));
-    }
+
+    this.processTemplateService.list({ per_page: 100 }).subscribe((response) => {
+      this.processTemplates.set(response.data);
+
+      if (preselected) {
+        this.form.controls.processTemplateId.setValue(Number(preselected));
+        return;
+      }
+
+      // Smart default: no explicit target passed in — most likely to be configuring
+      // whichever type de démarche has no base tarif at all yet (same cross-reference
+      // TarifsListComponent already does, just to pick a default here instead of a badge).
+      this.tarifBaseService.list({ per_page: 200 }).subscribe((tarifResponse) => {
+        const templatesWithTarif = new Set(tarifResponse.data.map((t) => t.processTemplateId));
+        const missing = response.data.find((t) => t.actif && !templatesWithTarif.has(t.id));
+        if (missing) {
+          this.form.controls.processTemplateId.setValue(missing.id);
+        }
+      });
+    });
   }
 
   protected submit(): void {

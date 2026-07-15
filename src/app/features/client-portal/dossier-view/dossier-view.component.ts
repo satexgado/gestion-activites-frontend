@@ -11,10 +11,20 @@ import { documentStatusVariant } from '../../../core/utils/status-variant.util';
 import { portalStatusLabel, portalStatusVariant } from '../portal-status.util';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
+import { FacturationCardComponent } from '../../dossiers/detail/facturation-card/facturation-card.component';
 
 @Component({
   selector: 'app-portal-dossier-view',
-  imports: [FileUploadComponent, ReactiveFormsModule, DatePipe, RouterLink, DsCardComponent, DsBadgeComponent, EmptyStateComponent],
+  imports: [
+    FileUploadComponent,
+    ReactiveFormsModule,
+    DatePipe,
+    RouterLink,
+    DsCardComponent,
+    DsBadgeComponent,
+    EmptyStateComponent,
+    FacturationCardComponent,
+  ],
   templateUrl: './dossier-view.component.html',
   styleUrl: './dossier-view.component.scss',
 })

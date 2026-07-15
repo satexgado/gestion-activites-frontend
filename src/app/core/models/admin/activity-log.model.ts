@@ -14,7 +14,21 @@ export interface ActivityLog {
 
 export interface ActivityLogFilter extends BaseFilter {
   action?: string;
+  group?: string;
+  verb?: string;
   actor_id?: number;
   date_from?: string;
   date_to?: string;
+}
+
+/** One point of the activity-log sparkline — see ActivityLogController::dailyCounts(). */
+export interface ActivityLogDailyCount {
+  date: string;
+  count: number;
+}
+
+/** Most active actor over the sparkline's date range — see ActivityLogController::dailyCounts(). */
+export interface ActivityLogTopActor {
+  name: string;
+  count: number;
 }

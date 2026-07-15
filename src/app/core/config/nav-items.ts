@@ -1,4 +1,4 @@
-import { AppUserRole, UserRole } from '../models/auth/user-role.enum';
+import { UserRole } from '../models/auth/user-role.enum';
 import { Permission } from '../models/auth/permission.enum';
 
 /** Sidebar / portal navigation item definition. */
@@ -54,7 +54,10 @@ export const BACKOFFICE_NAV_ITEMS: NavItem[] = [
     label: 'Administration',
     route: '/admin',
     icon: 'fas fa-cog',
-    roles: [AppUserRole.Admin],
+    // No roles/permissions gate here on purpose — visibility falls through to
+    // canSeeNavItem's "at least one visible child" rule below, so a custom role
+    // granted e.g. just tarifs:manage still sees this section (each child already
+    // carries its own correct permission/requiresFullAccess gate).
     children: [
       {
         label: 'Types de documents',

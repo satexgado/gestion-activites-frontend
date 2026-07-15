@@ -1,4 +1,4 @@
-<div class="page-header">
+<div class="page-header" data-tour="import-export-page">
   <h1 class="text-3xl">Import / Export</h1>
 </div>
 
@@ -124,7 +124,7 @@
 
   @if (activeLog(); as log) {
     <div class="import-progress">
-      @if (log.status === 'processing') {
+      @if (log.status === 'processing' && !pollTimedOut()) {
         <p class="text-sm">Import en cours… {{ log.processedRows }} / {{ log.totalRows }}</p>
         <div class="progress-bar">
           <div
@@ -132,12 +132,26 @@
             [style.width.%]="log.totalRows ? (log.processedRows / log.totalRows) * 100 : 0"
           ></div>
         </div>
+      } @else if (pollTimedOut()) {
+        <p class="text-sm import-progress__timeout">
+          <i class="fas fa-exclamation-triangle"></i>
+          L'import prend plus de temps que prévu ({{ log.processedRows }} / {{ log.totalRows }} traitées). Le service de traitement est peut-être indisponible — réessayez plus tard.
+        </p>
+        <button type="button" class="btn btn--secondary" (click)="onCancelPreview()">
+          <i class="fas fa-plus"></i> Nouvel import
+        </button>
       } @else {
         <div class="import-progress__result">
           <ds-badge [variant]="badgeVariant(log.status)">{{ statusLabel(log.status) }}</ds-badge>
           <p class="text-sm">{{ log.successCount }} ligne(s) importée(s), {{ log.errorCount }} ligne(s) ignorée(s).</p>
         </div>
         @if (log.errorCount > 0) {
+          @if (log.errorCount > log.errors.length) {
+            <p class="text-xs import-progress__truncated">
+              <i class="fas fa-exclamation-triangle"></i>
+              Seules les {{ log.errors.length }} premières erreurs (sur {{ log.errorCount }}) sont conservées ; le rapport téléchargé ci-dessous ne contiendra que celles-ci.
+            </p>
+          }
           <div class="import-actions">
             <button type="button" class="btn btn--secondary" (click)="onDownloadErrorReport('xlsx')">
               <i class="fas fa-file-excel"></i> Rapport des erreurs (.xlsx)

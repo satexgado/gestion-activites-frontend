@@ -1,19 +1,29 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { forkJoin } from 'rxjs';
-import { EmptyStateComponent } from '../../../../shared';
+import { EmptyStateComponent, SparklineComponent, SparklinePoint } from '../../../../shared';
 import { ActivityLogService } from '../data/activity-log.service';
 import { AdminUserService } from '../../users/data/admin-user.service';
-import { ActivityLog, ActivityLogFilter } from '../../../../core/models/admin/activity-log.model';
+import { ActivityLog, ActivityLogFilter, ActivityLogTopActor } from '../../../../core/models/admin/activity-log.model';
 import { AdminUser } from '../../../../core/models/admin/admin-user.model';
 import { PaginationMeta } from '../../../../core/models/common/pagination.model';
 import { DsCardComponent } from '../../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent, DsBadgeVariant } from '../../../../design-system/ui/ds-badge/ds-badge.component';
 import { DsPaginationComponent } from '../../../../design-system/ui/ds-pagination/ds-pagination.component';
+import { DsAvatarComponent } from '../../../../design-system/ui/ds-avatar/ds-avatar.component';
 
 interface ActionGroup {
   group: string;
   actions: string[];
+}
+
+/** Quick-filter chips for the most frequent lookups — orthogonal to the detailed popover
+ * filters below (action/actor/dates), which stay for finer combinations. */
+type ChipFilter = 'all' | 'connexions' | 'dossiers' | 'suppressions';
+
+interface DayGroup {
+  label: string;
+  logs: ActivityLog[];
 }
 
 const GROUP_LABELS: Record<string, string> = {
@@ -38,6 +48,7 @@ const VERB_LABELS: Record<string, string> = {
   updated: 'Modifié',
   deleted: 'Supprimé',
   'status-changed': 'Statut modifié',
+  'role-changed': 'Rôle modifié',
   login: 'Connexion',
   logout: 'Déconnexion',
   'profile-updated': 'Profil mis à jour',
@@ -66,13 +77,15 @@ function actionVariant(action: string): DsBadgeVariant {
 
 @Component({
   selector: 'app-activity-log-list',
-  imports: [DatePipe, EmptyStateComponent, DsCardComponent, DsBadgeComponent, DsPaginationComponent],
+  imports: [DatePipe, EmptyStateComponent, DsCardComponent, DsBadgeComponent, DsPaginationComponent, SparklineComponent, DsAvatarComponent],
   templateUrl: './activity-log-list.component.html',
   styleUrl: './activity-log-list.component.scss',
 })
 export class ActivityLogListComponent implements OnInit {
   private readonly activityLogService = inject(ActivityLogService);
   private readonly userService = inject(AdminUserService);
+
+  @ViewChild('filtersRef') private readonly filtersRef?: ElementRef<HTMLElement>;
 
   protected readonly actionLabel = actionLabel;
   protected readonly actionVariant = actionVariant;
@@ -87,9 +100,50 @@ export class ActivityLogListComponent implements OnInit {
   protected readonly dateTo = signal('');
   protected readonly actors = signal<AdminUser[]>([]);
   protected readonly actionGroups = signal<ActionGroup[]>([]);
+  protected readonly sparklinePoints = signal<SparklinePoint[]>([]);
+  protected readonly topActor = signal<ActivityLogTopActor | null>(null);
+  protected readonly chipFilter = signal<ChipFilter>('all');
+
+  // Progressive disclosure: these 4 filters used to sit permanently inline in the
+  // toolbar — tucked behind the same .filters/.filters__panel popover pattern already
+  // established on the Clients list, not a new UI idiom.
+  protected readonly filtersOpen = signal(false);
+  protected readonly activeFilterCount = computed(
+    () => (this.actorFilter() ? 1 : 0) + (this.actionFilter() ? 1 : 0) + (this.dateFrom() ? 1 : 0) + (this.dateTo() ? 1 : 0)
+  );
+
+  /** Derived purely from the sparkline points already on screen — no extra network call. */
+  protected readonly peakDay = computed(() => {
+    const points = this.sparklinePoints();
+    if (points.length === 0) return null;
+    return points.reduce((max, point) => (point.count > max.count ? point : max), points[0]);
+  });
+
+  protected readonly weekTotal = computed(() => {
+    const points = this.sparklinePoints();
+    return points.slice(-7).reduce((sum, point) => sum + point.count, 0);
+  });
+
+  /** DatePipe's 'EEEE' format falls back to en-US (no locale registered) — format manually to stay in French.
+   * Appends a local midnight time so the YYYY-MM-DD string isn't parsed as UTC (which can shift the weekday). */
+  protected peakDayLabel(dateKey: string): string {
+    return new Date(`${dateKey}T00:00:00`).toLocaleDateString('fr-FR', { weekday: 'long' });
+  }
 
   /** Fixed-length placeholder array for skeleton rows while loading(). */
   protected readonly skeletonRows = Array.from({ length: 8 }, (_, i) => i);
+
+  /** Match component to data shape: this is timestamped/event data, better read as a
+   * chronological timeline (grouped by day) than as flat table rows — reuses the same
+   * .history-list/.history-item primitive already used for a dossier's own event history. */
+  protected readonly groupedRows = computed<DayGroup[]>(() => {
+    const groups = new Map<string, ActivityLog[]>();
+    for (const log of this.rows()) {
+      const key = new Date(log.createdAt).toDateString();
+      groups.set(key, [...(groups.get(key) ?? []), log]);
+    }
+    return Array.from(groups.entries()).map(([key, logs]) => ({ label: this.dayLabel(key), logs }));
+  });
 
   private filter: ActivityLogFilter = { page: 1, per_page: 15 };
 
@@ -109,6 +163,7 @@ export class ActivityLogListComponent implements OnInit {
       },
       error: () => this.loading.set(false),
     });
+    this.loadSparkline();
   }
 
   protected onSearch(value: string): void {
@@ -126,6 +181,15 @@ export class ActivityLogListComponent implements OnInit {
   protected onActionFilterChange(value: string): void {
     this.actionFilter.set(value);
     this.filter = { ...this.filter, action: value || undefined, page: 1 };
+    this.load();
+  }
+
+  /** Quick-filter chips — combined in AND with the popover filters and search above. */
+  protected onChipFilterChange(chip: ChipFilter): void {
+    this.chipFilter.set(chip);
+    const group = chip === 'dossiers' ? 'dossiers' : chip === 'connexions' ? 'auth' : undefined;
+    const verb = chip === 'suppressions' ? 'deleted' : undefined;
+    this.filter = { ...this.filter, group, verb, page: 1 };
     this.load();
   }
 
@@ -152,8 +216,45 @@ export class ActivityLogListComponent implements OnInit {
     this.actionFilter.set('');
     this.dateFrom.set('');
     this.dateTo.set('');
+    this.chipFilter.set('all');
     this.filter = { page: 1, per_page: 15 };
     this.load();
+  }
+
+  /** Clicking a name/avatar in a row reuses the existing actor filter — same state the popover select reflects. */
+  protected onActorNameClick(log: ActivityLog): void {
+    if (log.actorId === null) return;
+    this.onActorFilterChange(String(log.actorId));
+  }
+
+  protected toggleFiltersPanel(): void {
+    this.filtersOpen.update((v) => !v);
+  }
+
+  @HostListener('document:click', ['$event.target'])
+  protected onDocumentClick(target: EventTarget | null): void {
+    if (this.filtersOpen() && target instanceof Node && !this.filtersRef?.nativeElement.contains(target)) {
+      this.filtersOpen.set(false);
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  protected onEscape(): void {
+    this.filtersOpen.set(false);
+  }
+
+  private dayLabel(dateKey: string): string {
+    const date = new Date(dateKey);
+    const today = new Date();
+    const yesterday = new Date();
+    yesterday.setDate(today.getDate() - 1);
+    if (date.toDateString() === today.toDateString()) {
+      return "Aujourd'hui";
+    }
+    if (date.toDateString() === yesterday.toDateString()) {
+      return 'Hier';
+    }
+    return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
   }
 
   private groupActions(actions: string[]): ActionGroup[] {
@@ -177,6 +278,22 @@ export class ActivityLogListComponent implements OnInit {
         this.loading.set(false);
       },
       error: () => this.loading.set(false),
+    });
+    this.loadSparkline();
+  }
+
+  /** Reflects the same actor/action/group/verb/search/date filters as the list below it. */
+  private loadSparkline(): void {
+    const { action, group, verb, actor_id, date_from, date_to, search } = this.filter;
+    this.activityLogService.dailyCounts({ action, group, verb, actor_id, date_from, date_to, search }).subscribe({
+      next: ({ points, topActor }) => {
+        this.sparklinePoints.set(points);
+        this.topActor.set(topActor);
+      },
+      error: () => {
+        this.sparklinePoints.set([]);
+        this.topActor.set(null);
+      },
     });
   }
 }

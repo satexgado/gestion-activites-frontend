@@ -17,7 +17,12 @@
             <input id="paiementMontant" type="number" min="0" step="1" class="input" formControlName="montant" />
             <span class="input-suffix__unit">FCFA</span>
           </div>
-          @if (form.controls.montant.invalid && form.controls.montant.touched) {
+          @if (dossier().prix !== null) {
+            <p class="hint">Restant dû : {{ formatFcfa(dossier().resteDue) }}</p>
+          }
+          @if (form.controls.montant.touched && form.controls.montant.errors?.['exceedsResteDue']; as err) {
+            <span class="field-error" role="alert">Ce montant dépasse le restant dû ({{ formatFcfa(err.max) }}).</span>
+          } @else if (form.controls.montant.invalid && form.controls.montant.touched) {
             <span class="field-error" role="alert">Montant requis (supérieur à 0).</span>
           }
         </div>

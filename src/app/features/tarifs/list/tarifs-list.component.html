@@ -1,5 +1,11 @@
-<div class="page-header">
-  <h1 class="text-3xl">Tarifs</h1>
+<div class="page-header" data-tour="tarifs-page">
+  <h1 class="text-3xl">
+    Tarifs
+    <app-help-tooltip
+      text="Un dossier utilise le tarif spécifique du client s'il en a un, sinon le tarif de base du type de démarche. Un tarif spécifique marqué « à revoir » signale que le tarif de base a changé depuis."
+      chapterId="tarifs"
+    />
+  </h1>
 </div>
 
 <section class="tarifs-section">
@@ -16,7 +22,12 @@
     @for (group of baseGroups(); track group.processTemplate.id) {
       <ds-card class="list-card tarif-base-group">
         <div class="tarif-base-group__header">
-          <span class="text-base tarif-base-group__label">{{ group.processTemplate.label }}</span>
+          <span class="text-base tarif-base-group__label">
+            {{ group.processTemplate.label }}
+            @if (isMostUsedTemplate(group.processTemplate)) {
+              <ds-badge variant="info">★ le plus utilisé</ds-badge>
+            }
+          </span>
           <a [routerLink]="['base', 'new']" [queryParams]="{ processTemplateId: group.processTemplate.id }" class="btn btn--secondary">
             <i class="fas fa-plus"></i> Nouveau tarif
           </a>
@@ -102,6 +113,12 @@
               <div class="rule-row__body">
                 <span class="text-base rule-row__label">{{ tarif.clientDisplayName }} · {{ tarif.processTemplateLabel }}</span>
                 <span class="text-xs rule-row__meta">{{ formatFcfa(tarif.montant) }} — à partir du {{ tarif.dateEffet | date: 'dd/MM/yyyy' }}</span>
+                @if (staleSpecifiques().get(tarif.id); as newerBase) {
+                  <span class="text-xs tarifs-section__stale-hint">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    Tarif de base changé depuis le {{ newerBase.dateEffet | date: 'dd/MM/yyyy' }} — à revoir
+                  </span>
+                }
               </div>
               @if (tarif.isCurrent) {
                 <ds-badge variant="success">Actuel</ds-badge>

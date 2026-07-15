@@ -10,6 +10,7 @@ Le module Administration regroupe les réglages qui définissent comment l'appli
 - **Rôles & permissions** : définir ce que chaque rôle a le droit de voir et de faire dans l'application.
 - **Attribution des dossiers** : répartir ou réassigner les dossiers entre les gestionnaires.
 - **Journal d'activité** : consulter l'historique de toutes les actions effectuées, par qui et quand.
+- **Tarifs** : définir les tarifs de base par type de démarche et les tarifs spécifiques par client — voir le chapitre dédié « Tarifs » pour le détail.
 
 ## Pièges courants
 

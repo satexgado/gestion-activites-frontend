@@ -1,4 +1,4 @@
-<div class="page-header">
+<div class="page-header" data-tour="statistiques-page">
   <h1 class="text-3xl">Statistiques et Analyse</h1>
 </div>
 
@@ -11,6 +11,12 @@
 } @else {
   <div class="reports-section-header">
     <h2 class="text-lg reports-section-header__title">Rapports</h2>
+    <button type="button" class="btn btn--secondary" (click)="reportsDrawerOpen.set(true)">
+      <i class="fas fa-list"></i> Choisir un rapport
+    </button>
+  </div>
+
+  <app-preview-drawer [open]="reportsDrawerOpen()" title="Choisir un rapport" (closed)="reportsDrawerOpen.set(false)">
     <div class="segmented-control" role="group" aria-label="Afficher">
       <button
         type="button"
@@ -31,18 +37,18 @@
         Mes rapports
       </button>
     </div>
-  </div>
 
-  @if (reportsView() === 'default') {
-    <app-default-reports-section
-      [reports]="defaultReports()"
-      [loading]="reportsLoading()"
-      (run)="onRunReport($event)"
-      (customize)="onCustomizeReport($event)"
-    />
-  } @else {
-    <app-my-reports-section [reports]="myReports()" [loading]="reportsLoading()" (run)="onRunReport($event)" (delete)="onDeleteReport($event)" />
-  }
+    @if (reportsView() === 'default') {
+      <app-default-reports-section
+        [reports]="defaultReports()"
+        [loading]="reportsLoading()"
+        (run)="onRunReport($event)"
+        (customize)="onCustomizeReport($event)"
+      />
+    } @else {
+      <app-my-reports-section [reports]="myReports()" [loading]="reportsLoading()" (run)="onRunReport($event)" (delete)="onDeleteReport($event)" />
+    }
+  </app-preview-drawer>
 }
 
 @if (!ready()) {
@@ -59,15 +65,22 @@
 } @else {
   <div class="analytics-layout">
     <ds-card class="analytics-panel">
-      @if (builderVisible()) {
-        <app-chart-builder
-          [metrics]="metrics"
-          [dimensions]="dimensions()"
-          [filterTypes]="filterTypes()"
-          [initialValue]="chartBuilderInitial()"
-          (submitted)="onSubmitted($event)"
-        />
-      }
+      <button type="button" class="btn btn--secondary analytics-panel__settings-btn" (click)="builderDrawerOpen.set(true)">
+        <i class="fas fa-sliders-h"></i> Paramètres du graphique
+      </button>
+
+      <app-preview-drawer [open]="builderDrawerOpen()" title="Paramètres du graphique" (closed)="builderDrawerOpen.set(false)">
+        @if (builderVisible()) {
+          <app-chart-builder
+            [metrics]="metrics"
+            [dimensions]="dimensions()"
+            [filterTypes]="filterTypes()"
+            [initialValue]="chartBuilderInitial()"
+            (submitted)="onSubmitted($event)"
+          />
+        }
+      </app-preview-drawer>
+
       @if (hasSubmitted() && !isPriorityReport()) {
         <div class="analytics-panel__footer">
           <label class="table-facet-toggle">

@@ -31,6 +31,11 @@ ds-card.analytics-panel {
   display: block;
 }
 
+.analytics-panel__settings-btn {
+  width: 100%;
+  justify-content: center;
+}
+
 .analytics-panel__footer {
   display: flex;
   flex-direction: column;

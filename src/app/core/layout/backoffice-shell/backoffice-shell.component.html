@@ -15,7 +15,7 @@
         @for (item of navItems(); track item.route) {
           <li>
             @if (item.children?.length) {
-              <span class="sidebar__group-label" [title]="item.label">
+              <span class="sidebar__group-label" [title]="item.label" data-tour="admin-nav">
                 <i class="sidebar__icon" [class]="item.icon"></i>
                 @if (!collapsed() || isMobile()) {
                   <span>{{ item.label }}</span>
@@ -130,7 +130,9 @@
     </main>
   </div>
 
-  @if (!onboardingService.tourCompleted()) {
+  @if (!workspaceProfile.configured()) {
+    <app-welcome-setup />
+  } @else if (!onboardingService.tourCompleted()) {
     <app-onboarding-tour [steps]="onboardingSteps" />
   }
 </div>

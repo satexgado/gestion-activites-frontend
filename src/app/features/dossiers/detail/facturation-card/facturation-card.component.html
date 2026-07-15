@@ -43,8 +43,45 @@
   </dl>
 
   @if (dossier().prix === null && authService.hasPermission(Permission.DossiersWrite)) {
-    <button type="button" class="btn btn--secondary facturation-card__confirm" [disabled]="confirming()" (click)="confirmPrix()">
-      <i class="fas fa-tag"></i> Confirmer le prix
+    @if (!confirmFormOpen()) {
+      <button type="button" class="btn btn--secondary facturation-card__confirm" (click)="openConfirmForm()">
+        <i class="fas fa-tag"></i> Confirmer le prix
+      </button>
+    } @else {
+      <form [formGroup]="confirmForm" (ngSubmit)="confirmPrix()" class="confirm-prix-form">
+        <div class="field">
+          <label for="confirmPrixMontant">Prix à confirmer <span class="required">*</span></label>
+          <div class="input-suffix">
+            <input id="confirmPrixMontant" type="number" min="0" step="1" class="input" formControlName="prix" />
+            <span class="input-suffix__unit">FCFA</span>
+          </div>
+          @if (confirmForm.controls.prix.invalid && confirmForm.controls.prix.touched) {
+            <span class="field-error" role="alert">Montant requis (0 ou plus).</span>
+          }
+        </div>
+
+        <div class="confirm-prix-form__actions">
+          <button type="button" class="btn btn--secondary" (click)="cancelConfirmForm()">Annuler</button>
+          <button type="submit" class="btn btn--primary" [disabled]="confirming()">
+            {{ confirming() ? 'Confirmation…' : 'Confirmer' }}
+          </button>
+        </div>
+      </form>
+    }
+  }
+
+  @if (canDownloadInvoice() && authService.hasPermission(Permission.DossiersRead)) {
+    <button
+      type="button"
+      class="btn btn--secondary facturation-card__confirm"
+      [disabled]="downloadingInvoice()"
+      (click)="downloadInvoice()"
+    >
+      @if (downloadingInvoice()) {
+        <i class="fas fa-spinner fa-spin"></i> Génération…
+      } @else {
+        <i class="fas fa-file-invoice"></i> Télécharger la facture
+      }
     </button>
   }
 </ds-card>

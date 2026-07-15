@@ -10,6 +10,7 @@ import { ProcessTemplate } from '../../../core/models/process-template/process-t
 import { formatFcfa } from '../../../core/utils/currency.util';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
+import { HelpTooltipComponent } from '../../../shared';
 
 interface TarifBaseGroup {
   processTemplate: ProcessTemplate;
@@ -18,7 +19,7 @@ interface TarifBaseGroup {
 
 @Component({
   selector: 'app-tarifs-list',
-  imports: [RouterLink, DatePipe, DsCardComponent, DsBadgeComponent],
+  imports: [RouterLink, DatePipe, DsCardComponent, DsBadgeComponent, HelpTooltipComponent],
   templateUrl: './tarifs-list.component.html',
   styleUrl: './tarifs-list.component.scss',
 })
@@ -48,10 +49,46 @@ export class TarifsListComponent implements OnInit {
       .map((template) => ({ processTemplate: template, tarifs: byTemplate.get(template.id) ?? [] }));
   });
 
+  private readonly currentBaseByTemplate = computed(() => {
+    const map = new Map<number, TarifBase>();
+    for (const tarif of this.tarifsBase()) {
+      if (tarif.isCurrent) {
+        map.set(tarif.processTemplateId, tarif);
+      }
+    }
+    return map;
+  });
+
+  /** Specific rates left unrevised since the base rate moved on: the base rate they were set
+   * against has since been superseded, so their flat montant may no longer make sense — a purely
+   * informational nudge, the specific rate stays valid and in force either way. */
+  protected readonly staleSpecifiques = computed(() => {
+    const baseByTemplate = this.currentBaseByTemplate();
+    const result = new Map<number, TarifBase>();
+    for (const tarif of this.tarifsSpecifiques()) {
+      if (!tarif.isCurrent) {
+        continue;
+      }
+      const base = baseByTemplate.get(tarif.processTemplateId);
+      if (base && base.dateEffet > tarif.dateEffet) {
+        result.set(tarif.id, base);
+      }
+    }
+    return result;
+  });
+
   protected readonly formatFcfa = formatFcfa;
 
+  /** Anchoring reference point — flags only the single top entry actually rendered in
+   * baseGroups() (active templates only, already sorted by usage), and only when it has
+   * genuinely been used at least once. */
+  protected isMostUsedTemplate(template: ProcessTemplate): boolean {
+    const top = this.baseGroups()[0]?.processTemplate;
+    return !!top && top.id === template.id && (top.dossiersCount ?? 0) > 0;
+  }
+
   ngOnInit(): void {
-    this.processTemplateService.list({ per_page: 100 }).subscribe((response) => this.processTemplates.set(response.data));
+    this.processTemplateService.listSortedByUsage({ per_page: 100 }).subscribe((templates) => this.processTemplates.set(templates));
     this.loadTarifsBase();
     this.loadTarifsSpecifiques();
   }

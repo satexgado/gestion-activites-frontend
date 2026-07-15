@@ -10,3 +10,6 @@ export { ChartRendererComponent } from './ui/chart-renderer/chart-renderer.compo
 export { ChartSummaryComponent } from './ui/chart-summary/chart-summary.component';
 export { HelpTooltipComponent } from './ui/help-tooltip/help-tooltip.component';
 export { OnboardingTourComponent } from './ui/onboarding-tour/onboarding-tour.component';
+export { WelcomeSetupComponent } from './ui/welcome-setup/welcome-setup.component';
+export { SparklineComponent } from './ui/sparkline/sparkline.component';
+export type { SparklinePoint } from './ui/sparkline/sparkline.component';

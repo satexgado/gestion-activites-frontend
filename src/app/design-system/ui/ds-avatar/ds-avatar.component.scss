@@ -28,3 +28,29 @@
   height: 48px;
   font-size: var(--text-lg);
 }
+
+// ---- 'auto' variant palette — opt-in only, default 'accent' variant above is untouched ----
+.ds-avatar--palette-0 {
+  background: var(--color-accent-tint);
+  color: var(--color-accent);
+}
+
+.ds-avatar--palette-1 {
+  background: var(--color-success-tint);
+  color: var(--color-success);
+}
+
+.ds-avatar--palette-2 {
+  background: var(--color-warning-tint);
+  color: var(--color-warning);
+}
+
+.ds-avatar--palette-3 {
+  background: var(--color-danger-tint);
+  color: var(--color-danger);
+}
+
+.ds-avatar--palette-4 {
+  background: var(--color-info-tint);
+  color: var(--color-info);
+}

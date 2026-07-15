@@ -77,6 +77,8 @@
     </dl>
   </ds-card>
 
+  <app-facturation-card [dossier]="d" (dossierUpdated)="dossier.set($event)" />
+
   <ds-card class="section-card">
     <h2 class="text-xl section-card__title">Documents</h2>
     <ul class="document-list">

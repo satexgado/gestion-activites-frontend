@@ -49,6 +49,14 @@ export const HELP_CHAPTERS: HelpChapter[] = [
     permissions: [Permission.DossiersRead],
   },
   {
+    id: 'tarifs',
+    title: 'Tarifs',
+    icon: 'fas fa-tags',
+    mdFile: 'tarifs.md',
+    route: '/admin/tarifs',
+    permissions: [Permission.TarifsManage],
+  },
+  {
     id: 'administration',
     title: 'Administration',
     icon: 'fas fa-cog',

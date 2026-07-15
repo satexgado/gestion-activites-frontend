@@ -9,6 +9,7 @@ import { ProcessTemplateService } from '../../process-templates/data/process-tem
 import { DocumentTypeService } from '../../document-types/data/document-type.service';
 import { TarifResolutionService } from '../../tarifs/data/tarif-resolution.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { RecentSelectionService } from '../../../core/services/recent-selection.service';
 import { Client } from '../../../core/models/client/client.model';
 import { Vehicle } from '../../../core/models/vehicle/vehicle.model';
 import { DocumentType } from '../../../core/models/document-type/document-type.model';
@@ -39,6 +40,7 @@ export class DossierFormComponent implements OnInit {
   private readonly documentTypeService = inject(DocumentTypeService);
   private readonly tarifResolutionService = inject(TarifResolutionService);
   private readonly notifications = inject(NotificationService);
+  private readonly recentSelection = inject(RecentSelectionService);
   private readonly router = inject(Router);
 
   protected readonly saving = signal(false);
@@ -52,6 +54,7 @@ export class DossierFormComponent implements OnInit {
   protected readonly tarifSpecifique = signal<TarifResolutionSpecifique | null>(null);
   protected readonly resolvingTarif = signal(false);
   protected readonly formatFcfa = formatFcfa;
+  protected readonly prefilledClientId = signal<number | null>(null);
 
   protected readonly form = this.fb.group({
     clientId: this.fb.control<number | null>(null, Validators.required),
@@ -61,8 +64,19 @@ export class DossierFormComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.clientService.list({ per_page: 100 }).subscribe((response) => this.clients.set(response.data));
-    this.processTemplateService.list({ per_page: 100 }).subscribe((response) => this.processTemplates.set(response.data));
+    this.clientService.list({ per_page: 100 }).subscribe((response) => {
+      this.clients.set(response.data);
+
+      // Smart default: re-select the last client picked on this browser, if they still
+      // exist — saves a click for the common case of creating several dossiers in a row
+      // for the same client. Never auto-selected server-side, never sent anywhere.
+      const recentClientId = this.recentSelection.getRecentClientId();
+      if (recentClientId && response.data.some((c) => c.id === recentClientId)) {
+        this.form.controls.clientId.setValue(recentClientId);
+        this.prefilledClientId.set(recentClientId);
+      }
+    });
+    this.processTemplateService.listSortedByUsage({ per_page: 100 }).subscribe((templates) => this.processTemplates.set(templates));
     this.documentTypeService.list({ per_page: 100 }).subscribe((response) => this.documentTypes.set(response.data));
 
     this.form.controls.clientId.valueChanges.subscribe((clientId) => {
@@ -76,6 +90,11 @@ export class DossierFormComponent implements OnInit {
             next: (response) => {
               this.vehicles.set(response.data);
               this.vehiclesLoading.set(false);
+              // Smart default: a single vehicle for this client is almost certainly the
+              // one being registered — pre-select it, but leave it fully editable.
+              if (response.data.length === 1) {
+                this.form.controls.vehicleId.setValue(response.data[0].id);
+              }
             },
             error: () => this.vehiclesLoading.set(false),
           });
@@ -134,6 +153,13 @@ export class DossierFormComponent implements OnInit {
     return template.etapes.reduce((sum, e) => sum + (e.delaiJours ?? 0), 0);
   }
 
+  /** Anchoring reference point — flags only the single top entry (list is already sorted
+   * by usage), and only when it has genuinely been used at least once. */
+  protected isMostUsedTemplate(template: ProcessTemplate): boolean {
+    const top = this.processTemplates()[0];
+    return !!top && top.id === template.id && (top.dossiersCount ?? 0) > 0;
+  }
+
   protected submit(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
@@ -151,6 +177,7 @@ export class DossierFormComponent implements OnInit {
       })
       .subscribe({
         next: (dossier) => {
+          this.recentSelection.setRecentClientId(raw.clientId!);
           this.notifications.success('Dossier créé.');
           this.router.navigate(['/dossiers', dossier.id]);
         },

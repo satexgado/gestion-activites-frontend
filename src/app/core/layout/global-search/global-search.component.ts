@@ -1,4 +1,5 @@
-import { Component, ElementRef, HostListener, OnInit, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { debounceTime, distinctUntilChanged, switchMap } from 'rxjs/operators';
@@ -14,11 +15,21 @@ import { DOSSIER_STATUS_LABELS } from '../../config/route-data.types';
 import { dossierStatusVariant } from '../../utils/status-variant.util';
 import { clientDisplayName } from '../../utils/client-display-name.util';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
+import { AuthService } from '../../services/auth.service';
+import { environment } from '../../../../environments/environment';
+import { CommandDefinition, buildCommandDefinitions } from './command-definitions';
+import { EntityViewItem } from '../../models/entity-view-item.model';
 
 interface SearchResults {
   clients: Client[];
   vehicles: Vehicle[];
   dossiers: Dossier[];
+}
+
+interface CommandPaletteSuggestions {
+  lastViewed: EntityViewItem | null;
+  mostViewed: EntityViewItem | null;
+  mostUsedCommand: { actionSlug: string } | null;
 }
 
 const EMPTY_RESULTS: SearchResults = { clients: [], vehicles: [], dossiers: [] };
@@ -45,12 +56,30 @@ export class GlobalSearchComponent implements OnInit {
   private readonly dossierService = inject(DossierService);
   private readonly processTemplateService = inject(ProcessTemplateService);
   private readonly elementRef = inject(ElementRef<HTMLElement>);
+  private readonly authService = inject(AuthService);
+  private readonly http = inject(HttpClient);
+  private readonly apiUrl = environment.apiUrl;
+
+  @ViewChild('input') private readonly inputRef!: ElementRef<HTMLInputElement>;
 
   protected readonly query = signal('');
   protected readonly open = signal(false);
   protected readonly loading = signal(false);
   protected readonly results = signal<SearchResults>(EMPTY_RESULTS);
   protected readonly statusVariant = dossierStatusVariant;
+
+  private readonly allCommands = buildCommandDefinitions().filter((c) => this.isCommandVisible(c));
+
+  protected readonly matchedCommands = computed(() => {
+    const q = this.query().trim().toLowerCase();
+    if (q.length < MIN_QUERY_LENGTH) {
+      return [];
+    }
+    return this.allCommands.filter((c) => c.label.toLowerCase().includes(q));
+  });
+
+  protected readonly suggestions = signal<CommandPaletteSuggestions | null>(null);
+  private suggestionsFetched = false;
 
   private processTemplateLabels = new Map<number, string>();
 
@@ -96,7 +125,7 @@ export class GlobalSearchComponent implements OnInit {
 
   protected hasResults(): boolean {
     const r = this.results();
-    return r.clients.length > 0 || r.vehicles.length > 0 || r.dossiers.length > 0;
+    return r.clients.length > 0 || r.vehicles.length > 0 || r.dossiers.length > 0 || this.matchedCommands().length > 0;
   }
 
   protected readonly clientLabel = clientDisplayName;
@@ -109,6 +138,19 @@ export class GlobalSearchComponent implements OnInit {
     return DOSSIER_STATUS_LABELS[status as keyof typeof DOSSIER_STATUS_LABELS]?.label ?? status;
   }
 
+  /** The "most used command" suggestion — resolved from the backend's actionSlug against our own static command list. */
+  protected mostUsedCommandDefinition(): CommandDefinition | null {
+    const slug = this.suggestions()?.mostUsedCommand?.actionSlug;
+    if (!slug) {
+      return null;
+    }
+    return this.allCommands.find((c) => c.key === slug) ?? null;
+  }
+
+  protected suggestionIcon(type: 'client' | 'vehicle' | 'dossier'): string {
+    return { client: 'fas fa-user', vehicle: 'fas fa-car', dossier: 'fas fa-folder-open' }[type];
+  }
+
   protected onInput(value: string): void {
     this.query.set(value);
     this.open.set(true);
@@ -116,9 +158,8 @@ export class GlobalSearchComponent implements OnInit {
   }
 
   protected onFocus(): void {
-    if (this.query().trim().length >= MIN_QUERY_LENGTH) {
-      this.open.set(true);
-    }
+    this.open.set(true);
+    this.fetchSuggestionsOnce();
   }
 
   protected navigateTo(path: (string | number)[]): void {
@@ -130,10 +171,37 @@ export class GlobalSearchComponent implements OnInit {
     this.open.set(false);
   }
 
+  private fetchSuggestionsOnce(): void {
+    if (this.suggestionsFetched) {
+      return;
+    }
+    this.suggestionsFetched = true;
+    this.http
+      .get<CommandPaletteSuggestions>(`${this.apiUrl}/command-palette/suggestions`)
+      .subscribe((s) => this.suggestions.set(s));
+  }
+
+  private isCommandVisible(c: CommandDefinition): boolean {
+    return (
+      (!c.roles?.length || this.authService.hasRole(c.roles)) &&
+      (!c.permissions?.length || this.authService.hasAnyPermission(c.permissions)) &&
+      (!c.requiresFullAccess || this.authService.isFullAccess)
+    );
+  }
+
   @HostListener('document:click', ['$event.target'])
   protected onDocumentClick(target: EventTarget | null): void {
     if (target instanceof Node && !this.elementRef.nativeElement.contains(target)) {
       this.close();
+    }
+  }
+
+  @HostListener('document:keydown', ['$event'])
+  protected onGlobalKeydown(event: KeyboardEvent): void {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      this.inputRef.nativeElement.focus();
+      this.onFocus();
     }
   }
 

@@ -19,6 +19,9 @@ const ENTITY_LABELS: Record<ImportEntity, string> = {
   dossiers: 'dossiers',
 };
 
+/** 40 × 1.5s = 60s — if the queue worker is down, stop polling and surface an explicit error instead of spinning forever. */
+const POLL_TIMEOUT_ATTEMPTS = 40;
+
 /**
  * Admin-only (route-guarded via requiresFullAccess, backend-enforced too — see
  * ImportExportController::ensureAdmin()) Excel import/export screen. Two-phase import:
@@ -47,6 +50,7 @@ export class ImportExportComponent implements OnInit {
 
   protected readonly committing = signal(false);
   protected readonly activeLog = signal<ImportLog | null>(null);
+  protected readonly pollTimedOut = signal(false);
 
   protected readonly logs = signal<ImportLog[]>([]);
   protected readonly logsMeta = signal<PaginationMeta | null>(null);
@@ -100,6 +104,7 @@ export class ImportExportComponent implements OnInit {
     this.preview.set(null);
     this.fileControl.setValue(null);
     this.activeLog.set(null);
+    this.pollTimedOut.set(false);
   }
 
   protected onCommitValid(): void {
@@ -177,10 +182,12 @@ export class ImportExportComponent implements OnInit {
   }
 
   private pollLog(importLogId: number): void {
+    this.pollTimedOut.set(false);
+    let attempts = 0;
     interval(1500)
       .pipe(
         switchMap(() => this.service.getLog(importLogId)),
-        takeWhile((log) => log.status === 'processing', true),
+        takeWhile((log) => log.status === 'processing' && ++attempts <= POLL_TIMEOUT_ATTEMPTS, true),
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe({
@@ -188,6 +195,8 @@ export class ImportExportComponent implements OnInit {
           this.activeLog.set(log);
           if (log.status !== 'processing') {
             this.loadLogs();
+          } else if (attempts > POLL_TIMEOUT_ATTEMPTS) {
+            this.pollTimedOut.set(true);
           }
         },
       });

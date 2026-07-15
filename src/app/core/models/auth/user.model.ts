@@ -13,4 +13,11 @@ export interface User {
   isFullAccess: boolean;
   /** ISO timestamp, null until the user finishes or skips the onboarding tour (see OnboardingService). */
   onboardingCompletedAt: string | null;
+  /** Per-user workspace setup + dashboard widget layout (see WorkspaceProfileService). Null until the welcome-setup flow is completed or skipped. */
+  workspacePreferences: {
+    configured: boolean;
+    agencyName: string;
+    priorities: string[];
+    dashboardLayout: { widgets: string[] } | null;
+  } | null;
 }

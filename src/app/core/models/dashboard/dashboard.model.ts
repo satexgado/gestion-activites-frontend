@@ -5,8 +5,25 @@ export interface DossierStatusCount {
   count: number;
 }
 
+export type TodaysActionType = 'dossier-bloque' | 'tarif-a-revoir' | 'document-manquant';
+
+export interface TodaysAction {
+  type: TodaysActionType;
+  label: string;
+  meta: string;
+  route: (string | number)[];
+}
+
+export interface AgentWorkload {
+  agentId: number;
+  agentName: string;
+  count: number;
+}
+
 /** Aggregate figures shown on the dashboard overview. */
 export interface DashboardSummary {
+  /** True for the 'agent' role — dossier figures below are scoped to this user's assigned dossiers, not organization-wide. */
+  isPersonalView: boolean;
   totalDossiers: number;
   /** Dossiers not in a final state (finalisé/annulé) — same definition as the `/dossiers` list's `status=active` filter. */
   activeDossiers: number;
@@ -22,4 +39,9 @@ export interface DashboardSummary {
   hasDocumentType: boolean;
   hasDownloadedTemplate: boolean;
   hasUsedStatistics: boolean;
+  hasTarifBase: boolean;
+  /** "À traiter aujourd'hui" widget — blocked dossiers, stale client rates, missing documents, merged and capped at 5 each. */
+  todaysActions: TodaysAction[];
+  /** "Charge par agent" widget — null unless the current user has full access. */
+  agentWorkload: AgentWorkload[] | null;
 }

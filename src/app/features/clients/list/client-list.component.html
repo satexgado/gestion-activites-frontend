@@ -1,7 +1,7 @@
 <div class="page-header">
   <h1 class="text-3xl">Clients</h1>
   @if (authService.hasPermission(Permission.ClientsWrite)) {
-    <a routerLink="new" class="btn btn--primary">
+    <a routerLink="new" class="btn btn--primary" data-tour="new-client">
       <i class="fas fa-plus"></i> Nouveau client
     </a>
   }
@@ -17,6 +17,8 @@
     <select id="sort-field" [value]="sortField() ?? ''" (change)="onSortFieldChange($any($event.target).value)" aria-label="Trier par">
       <option value="">Trier par…</option>
       <option value="nom">Client</option>
+      <option value="vehicles_count">Nombre de véhicules</option>
+      <option value="dossiers_count">Nombre de dossiers</option>
     </select>
     @if (sortField()) {
       <button
@@ -148,19 +150,21 @@
                   }
                 </td>
                 <td>
-                  @if (client.hasAccount) {
-                    <a [routerLink]="['/admin/users', client.accountUserId, 'edit']" class="account-link" title="Voir le compte portail">
-                      <ds-badge variant="neutral">Compte</ds-badge>
-                    </a>
-                  } @else {
-                    <a
-                      [routerLink]="['/admin/users/new']"
-                      [queryParams]="{ role: 'client', clientId: client.id }"
-                      class="icon-btn"
-                      title="Créer un compte portail"
-                    >
-                      <i class="fas fa-user-plus"></i>
-                    </a>
+                  @if (authService.isFullAccess) {
+                    @if (client.hasAccount) {
+                      <a [routerLink]="['/admin/users', client.accountUserId, 'edit']" class="account-link" title="Voir le compte portail">
+                        <ds-badge variant="neutral">Compte</ds-badge>
+                      </a>
+                    } @else {
+                      <a
+                        [routerLink]="['/admin/users/new']"
+                        [queryParams]="{ role: 'client', clientId: client.id }"
+                        class="icon-btn"
+                        title="Créer un compte portail"
+                      >
+                        <i class="fas fa-user-plus"></i>
+                      </a>
+                    }
                   }
                 </td>
                 <td class="actions-col">
@@ -223,7 +227,7 @@
             @if (client.actif !== undefined) {
               <ds-badge [variant]="client.actif ? 'success' : 'neutral'">{{ client.actif ? 'Actif' : 'Inactif' }}</ds-badge>
             }
-            @if (client.hasAccount) {
+            @if (authService.isFullAccess && client.hasAccount) {
               <a [routerLink]="['/admin/users', client.accountUserId, 'edit']" class="account-link" title="Voir le compte portail">
                 <ds-badge variant="neutral">Compte</ds-badge>
               </a>
@@ -247,7 +251,7 @@
             }
             <div class="client-card__actions">
               <a [routerLink]="[client.id]" class="icon-btn" title="Voir le détail"><i class="fas fa-eye"></i></a>
-              @if (!client.hasAccount) {
+              @if (authService.isFullAccess && !client.hasAccount) {
                 <a
                   [routerLink]="['/admin/users/new']"
                   [queryParams]="{ role: 'client', clientId: client.id }"

@@ -36,9 +36,27 @@ export const BACKOFFICE_ONBOARDING_STEPS: OnboardingStep[] = [
     id: 'priority',
     route: '/dashboard',
     targetSelector: '[data-tour="priority-list"]',
-    title: 'À traiter en priorité',
-    body: 'Ce bloc met en avant les dossiers qui attendent une action depuis un moment — un bon point de départ chaque matin.',
+    title: 'Dossiers à traiter en priorité',
+    body: 'Ce bloc met en avant les dossiers qui attendent une action depuis un moment (tous ceux de l\'organisation, ou vos propres dossiers assignés si vous êtes gestionnaire) — un bon point de départ chaque matin.',
     placement: 'top',
+  },
+  {
+    id: 'clients',
+    route: '/clients',
+    targetSelector: '[data-tour="new-client"]',
+    title: 'Créer un client',
+    body: 'Enregistrez un particulier ou une entreprise pour pouvoir lui associer des véhicules et des dossiers.',
+    placement: 'bottom',
+    permissions: [Permission.ClientsWrite],
+  },
+  {
+    id: 'vehicules',
+    route: '/vehicles',
+    targetSelector: '[data-tour="new-vehicle"]',
+    title: 'Créer un véhicule',
+    body: 'Enregistrez un véhicule et associez-le à son propriétaire pour pouvoir ouvrir des dossiers à son sujet.',
+    placement: 'bottom',
+    permissions: [Permission.VehiclesWrite],
   },
   {
     id: 'new-dossier',
@@ -48,6 +66,57 @@ export const BACKOFFICE_ONBOARDING_STEPS: OnboardingStep[] = [
     body: 'Démarrez une nouvelle démarche pour un client et un véhicule déjà enregistrés.',
     placement: 'bottom',
     permissions: [Permission.DossiersWrite],
+  },
+  {
+    id: 'dossier-financials',
+    route: '/dossiers',
+    targetSelector: '[data-tour="dossiers-page"]',
+    title: 'Avancement, paiements et facturation',
+    body: 'En ouvrant un dossier, vous retrouvez son avancement, ses pièces jointes, ses paiements et sa facturation — avec, une fois le dossier finalisé et son prix défini, un bouton pour télécharger la facture en PDF.',
+    placement: 'bottom',
+    permissions: [Permission.DossiersRead],
+  },
+  {
+    id: 'statistiques',
+    route: '/statistiques',
+    targetSelector: '[data-tour="statistiques-page"]',
+    title: 'Statistiques et Analyse',
+    body: 'Consultez des rapports prêts à l\'emploi ou construisez les vôtres (métrique, dimension, séries), et exportez-les en CSV, Excel ou PDF.',
+    placement: 'bottom',
+    permissions: [Permission.ClientsRead, Permission.VehiclesRead, Permission.DossiersRead],
+  },
+  {
+    id: 'admin-nav',
+    route: '/dashboard',
+    targetSelector: '[data-tour="admin-nav"]',
+    title: 'Administration',
+    body: 'Configurez ici les types de documents, les modèles de processus, les tarifs, les comptes utilisateurs et leurs rôles.',
+    placement: 'right',
+    permissions: [Permission.DocumentTypesManage, Permission.ProcessTemplatesManage, Permission.TarifsManage],
+  },
+  {
+    id: 'tarifs',
+    route: '/admin/tarifs',
+    targetSelector: '[data-tour="tarifs-page"]',
+    title: 'Tarifs',
+    body: 'Définissez un tarif de base par type de démarche, ou un tarif spécifique pour un client donné — c\'est ce qui fixe automatiquement le prix des nouveaux dossiers.',
+    placement: 'bottom',
+    permissions: [Permission.TarifsManage],
+  },
+  {
+    id: 'import-export',
+    route: '/admin/import-export',
+    targetSelector: '[data-tour="import-export-page"]',
+    title: 'Import / Export Excel',
+    body: 'Importez des clients, véhicules ou dossiers en masse depuis un fichier Excel, ou exportez les données existantes.',
+    placement: 'bottom',
+    // This screen is actually gated by requiresFullAccess (see nav-items.ts), which
+    // OnboardingStep has no equivalent for — these three are the closest approximation
+    // (any one of them already implies a role rich enough to reach admin screens).
+    // Without this, a non-full-access user gets redirected away from the route, the
+    // target never appears, and the resulting auto-skip raced with the final "help"
+    // step's own navigation and ended the tour early, before "help" ever showed.
+    permissions: [Permission.DocumentTypesManage, Permission.ProcessTemplatesManage, Permission.TarifsManage],
   },
   {
     id: 'help',

@@ -1,4 +1,4 @@
-<div class="page-header">
+<div class="page-header" data-tour="dossiers-page">
   <h1 class="text-3xl">{{ title() }}</h1>
   @if (authService.hasPermission(Permission.DossiersWrite)) {
     <a routerLink="/dossiers/new" class="btn btn--primary" data-tour="new-dossier">

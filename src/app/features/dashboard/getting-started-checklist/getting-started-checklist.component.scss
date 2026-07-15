@@ -30,6 +30,26 @@ ds-card.section-card {
   }
 }
 
+.checklist-card__progress-count {
+  color: var(--color-text-tertiary);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+}
+
+.checklist-progress-bar {
+  height: 6px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+  overflow: hidden;
+  margin-bottom: var(--space-4);
+}
+
+.checklist-progress-bar__fill {
+  height: 100%;
+  background: var(--color-accent);
+  transition: width 0.3s ease;
+}
+
 .checklist-list {
   display: flex;
   flex-direction: column;

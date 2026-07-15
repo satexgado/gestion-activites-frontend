@@ -35,6 +35,10 @@ export class DossierWorkflowService {
     return this.http.post<Dossier>(`${this.apiUrl}/dossiers/${dossierId}/confirm-prix`, { prix });
   }
 
+  downloadInvoice(dossierId: number): Observable<Blob> {
+    return this.http.get(`${this.apiUrl}/dossiers/${dossierId}/facture`, { responseType: 'blob' });
+  }
+
   uploadDocument(dossierId: number, documentId: number, file: File): Observable<DossierDocument> {
     const formData = new FormData();
     formData.append('fichier', file);
