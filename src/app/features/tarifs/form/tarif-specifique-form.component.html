@@ -47,6 +47,19 @@
         </div>
       </div>
 
+      @if (form.controls.clientId.value && form.controls.processTemplateId.value) {
+        <p class="text-xs hint">
+          @if (resolution(); as r) {
+            Tarif de base actuel : <strong>{{ formatFcfa(r.montantBase) }}</strong>
+            @if (r.tarifSpecifique; as ts) {
+              — tarif spécifique actuel : <strong>{{ formatFcfa(ts.montant) }}</strong> (depuis le {{ ts.dateEffet | date: 'dd/MM/yyyy' }})
+            } @else {
+              — aucun tarif spécifique actif pour ce client sur cette démarche, le tarif de base s'applique.
+            }
+          }
+        </p>
+      }
+
       <div class="field">
         <label for="montant">Montant <span class="required">*</span></label>
         <div class="input-suffix">

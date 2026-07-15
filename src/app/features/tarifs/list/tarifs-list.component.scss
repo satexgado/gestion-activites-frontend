@@ -69,3 +69,38 @@ ds-card.list-card {
 .list-toolbar .select {
   max-width: 260px;
 }
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 1;
+  min-width: 200px;
+  max-width: 360px;
+  height: 38px;
+  padding: 0 var(--space-3);
+  background: var(--color-sunken);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  color: var(--color-text-tertiary);
+
+  &:focus-within {
+    border-color: var(--color-accent);
+    background: var(--color-surface);
+    box-shadow: 0 0 0 3px var(--focus-ring);
+  }
+}
+
+.toolbar__input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  outline: none;
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  color: var(--color-text-primary);
+
+  &::placeholder {
+    color: var(--color-text-tertiary);
+  }
+}

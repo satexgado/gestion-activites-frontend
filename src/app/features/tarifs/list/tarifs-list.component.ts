@@ -10,16 +10,23 @@ import { ProcessTemplate } from '../../../core/models/process-template/process-t
 import { formatFcfa } from '../../../core/utils/currency.util';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
-import { HelpTooltipComponent } from '../../../shared';
+import { HelpTooltipComponent, PreviewDrawerComponent } from '../../../shared';
 
 interface TarifBaseGroup {
   processTemplate: ProcessTemplate;
-  tarifs: TarifBase[];
+  tarif: TarifBase | null;
+}
+
+interface SpecifiquePreviewKey {
+  clientId: number;
+  processTemplateId: number;
+  clientDisplayName: string;
+  processTemplateLabel: string;
 }
 
 @Component({
   selector: 'app-tarifs-list',
-  imports: [RouterLink, DatePipe, DsCardComponent, DsBadgeComponent, HelpTooltipComponent],
+  imports: [RouterLink, DatePipe, DsCardComponent, DsBadgeComponent, HelpTooltipComponent, PreviewDrawerComponent],
   templateUrl: './tarifs-list.component.html',
   styleUrl: './tarifs-list.component.scss',
 })
@@ -29,32 +36,29 @@ export class TarifsListComponent implements OnInit {
   private readonly processTemplateService = inject(ProcessTemplateService);
 
   protected readonly processTemplates = signal<ProcessTemplate[]>([]);
+  /** Only the currently-effective rate per template — `current: true` on the request, not a
+   * client-side filter — otherwise this list would keep downloading the full append-only
+   * history and eventually stop showing every template as revisions pile up past per_page. */
   protected readonly tarifsBase = signal<TarifBase[]>([]);
   protected readonly tarifsBaseLoading = signal(false);
 
+  /** Only the currently-effective rate per (client, template) pair — same reasoning as tarifsBase. */
   protected readonly tarifsSpecifiques = signal<TarifSpecifique[]>([]);
   protected readonly tarifsSpecifiquesLoading = signal(false);
   protected readonly search = signal('');
   protected readonly processTemplateFilter = signal<number | null>(null);
 
   protected readonly baseGroups = computed<TarifBaseGroup[]>(() => {
-    const byTemplate = new Map<number, TarifBase[]>();
-    for (const tarif of this.tarifsBase()) {
-      const list = byTemplate.get(tarif.processTemplateId) ?? [];
-      list.push(tarif);
-      byTemplate.set(tarif.processTemplateId, list);
-    }
+    const byTemplate = this.currentBaseByTemplate();
     return this.processTemplates()
       .filter((template) => template.actif)
-      .map((template) => ({ processTemplate: template, tarifs: byTemplate.get(template.id) ?? [] }));
+      .map((template) => ({ processTemplate: template, tarif: byTemplate.get(template.id) ?? null }));
   });
 
   private readonly currentBaseByTemplate = computed(() => {
     const map = new Map<number, TarifBase>();
     for (const tarif of this.tarifsBase()) {
-      if (tarif.isCurrent) {
-        map.set(tarif.processTemplateId, tarif);
-      }
+      map.set(tarif.processTemplateId, tarif);
     }
     return map;
   });
@@ -66,9 +70,6 @@ export class TarifsListComponent implements OnInit {
     const baseByTemplate = this.currentBaseByTemplate();
     const result = new Map<number, TarifBase>();
     for (const tarif of this.tarifsSpecifiques()) {
-      if (!tarif.isCurrent) {
-        continue;
-      }
       const base = baseByTemplate.get(tarif.processTemplateId);
       if (base && base.dateEffet > tarif.dateEffet) {
         result.set(tarif.id, base);
@@ -78,6 +79,14 @@ export class TarifsListComponent implements OnInit {
   });
 
   protected readonly formatFcfa = formatFcfa;
+
+  protected readonly previewBaseTemplate = signal<ProcessTemplate | null>(null);
+  protected readonly previewBaseHistory = signal<TarifBase[]>([]);
+  protected readonly previewBaseLoading = signal(false);
+
+  protected readonly previewSpecifique = signal<SpecifiquePreviewKey | null>(null);
+  protected readonly previewSpecifiqueHistory = signal<TarifSpecifique[]>([]);
+  protected readonly previewSpecifiqueLoading = signal(false);
 
   /** Anchoring reference point — flags only the single top entry actually rendered in
    * baseGroups() (active templates only, already sorted by usage), and only when it has
@@ -103,9 +112,54 @@ export class TarifsListComponent implements OnInit {
     this.loadTarifsSpecifiques();
   }
 
+  protected openBaseHistory(template: ProcessTemplate): void {
+    this.previewBaseTemplate.set(template);
+    this.previewBaseLoading.set(true);
+    this.tarifBaseService.list({ process_template_id: template.id, per_page: 100 }).subscribe({
+      next: (response) => {
+        this.previewBaseHistory.set(response.data);
+        this.previewBaseLoading.set(false);
+      },
+      error: () => {
+        this.previewBaseLoading.set(false);
+        this.previewBaseTemplate.set(null);
+      },
+    });
+  }
+
+  protected closeBaseHistory(): void {
+    this.previewBaseTemplate.set(null);
+  }
+
+  protected openSpecifiqueHistory(tarif: TarifSpecifique): void {
+    this.previewSpecifique.set({
+      clientId: tarif.clientId,
+      processTemplateId: tarif.processTemplateId,
+      clientDisplayName: tarif.clientDisplayName ?? '',
+      processTemplateLabel: tarif.processTemplateLabel ?? '',
+    });
+    this.previewSpecifiqueLoading.set(true);
+    this.tarifSpecifiqueService
+      .list({ client_id: tarif.clientId, process_template_id: tarif.processTemplateId, per_page: 100 })
+      .subscribe({
+        next: (response) => {
+          this.previewSpecifiqueHistory.set(response.data);
+          this.previewSpecifiqueLoading.set(false);
+        },
+        error: () => {
+          this.previewSpecifiqueLoading.set(false);
+          this.previewSpecifique.set(null);
+        },
+      });
+  }
+
+  protected closeSpecifiqueHistory(): void {
+    this.previewSpecifique.set(null);
+  }
+
   private loadTarifsBase(): void {
     this.tarifsBaseLoading.set(true);
-    this.tarifBaseService.list({ per_page: 200 }).subscribe({
+    this.tarifBaseService.list({ current: true, per_page: 200 }).subscribe({
       next: (response) => {
         this.tarifsBase.set(response.data);
         this.tarifsBaseLoading.set(false);
@@ -118,6 +172,7 @@ export class TarifsListComponent implements OnInit {
     this.tarifsSpecifiquesLoading.set(true);
     this.tarifSpecifiqueService
       .list({
+        current: true,
         per_page: 100,
         search: this.search() || undefined,
         process_template_id: this.processTemplateFilter() ?? undefined,

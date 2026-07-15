@@ -33,23 +33,21 @@
           </a>
         </div>
 
-        @if (group.tarifs.length === 0) {
-          <p class="text-sm tarifs-section__empty">Aucun tarif de base défini pour ce type de démarche.</p>
-        } @else {
+        @if (group.tarif; as tarif) {
           <ul class="rule-list">
-            @for (tarif of group.tarifs; track tarif.id) {
-              <li class="rule-row">
-                <span class="rule-row__icon"><i class="fas fa-tag"></i></span>
-                <div class="rule-row__body">
-                  <span class="text-base rule-row__label">{{ formatFcfa(tarif.montant) }}</span>
-                  <span class="text-xs rule-row__meta">À partir du {{ tarif.dateEffet | date: 'dd/MM/yyyy' }}</span>
-                </div>
-                @if (tarif.isCurrent) {
-                  <ds-badge variant="success">Actuel</ds-badge>
-                }
-              </li>
-            }
+            <li class="rule-row">
+              <span class="rule-row__icon"><i class="fas fa-tag"></i></span>
+              <div class="rule-row__body">
+                <span class="text-base rule-row__label">{{ formatFcfa(tarif.montant) }}</span>
+                <span class="text-xs rule-row__meta">À partir du {{ tarif.dateEffet | date: 'dd/MM/yyyy' }}</span>
+              </div>
+              <button type="button" class="icon-btn" title="Voir l'historique" (click)="openBaseHistory(group.processTemplate)">
+                <i class="fas fa-history"></i>
+              </button>
+            </li>
           </ul>
+        } @else {
+          <p class="text-sm tarifs-section__empty">Aucun tarif de base défini pour ce type de démarche.</p>
         }
       </ds-card>
     }
@@ -120,9 +118,9 @@
                   </span>
                 }
               </div>
-              @if (tarif.isCurrent) {
-                <ds-badge variant="success">Actuel</ds-badge>
-              }
+              <button type="button" class="icon-btn" title="Voir l'historique" (click)="openSpecifiqueHistory(tarif)">
+                <i class="fas fa-history"></i>
+              </button>
             </li>
           }
         }
@@ -130,3 +128,53 @@
     </ds-card>
   }
 </section>
+
+<app-preview-drawer
+  [open]="previewBaseTemplate() !== null"
+  [title]="'Historique — ' + (previewBaseTemplate()?.label ?? '')"
+  (closed)="closeBaseHistory()"
+>
+  @if (previewBaseLoading()) {
+    <span class="skeleton skeleton--text"></span>
+  } @else {
+    <ul class="rule-list">
+      @for (tarif of previewBaseHistory(); track tarif.id) {
+        <li class="rule-row">
+          <span class="rule-row__icon"><i class="fas fa-tag"></i></span>
+          <div class="rule-row__body">
+            <span class="text-base rule-row__label">{{ formatFcfa(tarif.montant) }}</span>
+            <span class="text-xs rule-row__meta">À partir du {{ tarif.dateEffet | date: 'dd/MM/yyyy' }}</span>
+          </div>
+          @if (tarif.isCurrent) {
+            <ds-badge variant="success">Actuel</ds-badge>
+          }
+        </li>
+      }
+    </ul>
+  }
+</app-preview-drawer>
+
+<app-preview-drawer
+  [open]="previewSpecifique() !== null"
+  [title]="'Historique — ' + previewSpecifique()?.clientDisplayName + ' / ' + previewSpecifique()?.processTemplateLabel"
+  (closed)="closeSpecifiqueHistory()"
+>
+  @if (previewSpecifiqueLoading()) {
+    <span class="skeleton skeleton--text"></span>
+  } @else {
+    <ul class="rule-list">
+      @for (tarif of previewSpecifiqueHistory(); track tarif.id) {
+        <li class="rule-row">
+          <span class="rule-row__icon"><i class="fas fa-tags"></i></span>
+          <div class="rule-row__body">
+            <span class="text-base rule-row__label">{{ formatFcfa(tarif.montant) }}</span>
+            <span class="text-xs rule-row__meta">À partir du {{ tarif.dateEffet | date: 'dd/MM/yyyy' }}</span>
+          </div>
+          @if (tarif.isCurrent) {
+            <ds-badge variant="success">Actuel</ds-badge>
+          }
+        </li>
+      }
+    </ul>
+  }
+</app-preview-drawer>

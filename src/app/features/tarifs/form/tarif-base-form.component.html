@@ -24,6 +24,15 @@
         @if (form.controls.processTemplateId.invalid && form.controls.processTemplateId.touched) {
           <span id="processTemplateId-error" class="field-error" role="alert">Type de démarche requis.</span>
         }
+        @if (form.controls.processTemplateId.value) {
+          <p class="text-xs hint">
+            @if (currentTarif(); as tarif) {
+              Tarif de base actuel : <strong>{{ formatFcfa(tarif.montant) }}</strong> (depuis le {{ tarif.dateEffet | date: 'dd/MM/yyyy' }})
+            } @else {
+              Aucun tarif de base actif pour ce type de démarche.
+            }
+          </p>
+        }
       </div>
 
       <div class="field">

@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { ReactiveFormsModule, Validators, NonNullableFormBuilder } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -5,12 +6,14 @@ import { TarifBaseService } from '../data/tarif-base.service';
 import { ProcessTemplateService } from '../../process-templates/data/process-template.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ProcessTemplate } from '../../../core/models/process-template/process-template.model';
+import { TarifBase } from '../../../core/models/tarif/tarif-base.model';
+import { formatFcfa } from '../../../core/utils/currency.util';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 
 /** Create-only — tarifs_base is an append-only history, see TarifBaseController. */
 @Component({
   selector: 'app-tarif-base-form',
-  imports: [ReactiveFormsModule, RouterLink, DsCardComponent],
+  imports: [ReactiveFormsModule, RouterLink, DsCardComponent, DatePipe],
   templateUrl: './tarif-base-form.component.html',
   styleUrl: './tarif-form.component.scss',
 })
@@ -24,6 +27,12 @@ export class TarifBaseFormComponent implements OnInit {
 
   protected readonly saving = signal(false);
   protected readonly processTemplates = signal<ProcessTemplate[]>([]);
+  protected readonly formatFcfa = formatFcfa;
+
+  /** Currently-effective rate per template, keyed by processTemplateId — lets the form show
+   * "Tarif de base actuel" for whichever type is selected without an extra request per change. */
+  private currentTarifByTemplate = new Map<number, TarifBase>();
+  protected readonly currentTarif = signal<TarifBase | null>(null);
 
   protected readonly form = this.fb.group({
     processTemplateId: this.fb.control<number | null>(null, Validators.required),
@@ -34,20 +43,25 @@ export class TarifBaseFormComponent implements OnInit {
   ngOnInit(): void {
     const preselected = this.route.snapshot.queryParamMap.get('processTemplateId');
 
+    this.form.controls.processTemplateId.valueChanges.subscribe((id) => {
+      this.currentTarif.set(id ? (this.currentTarifByTemplate.get(id) ?? null) : null);
+    });
+
     this.processTemplateService.list({ per_page: 100 }).subscribe((response) => {
       this.processTemplates.set(response.data);
 
-      if (preselected) {
-        this.form.controls.processTemplateId.setValue(Number(preselected));
-        return;
-      }
+      this.tarifBaseService.list({ current: true, per_page: 200 }).subscribe((tarifResponse) => {
+        this.currentTarifByTemplate = new Map(tarifResponse.data.map((t) => [t.processTemplateId, t]));
 
-      // Smart default: no explicit target passed in — most likely to be configuring
-      // whichever type de démarche has no base tarif at all yet (same cross-reference
-      // TarifsListComponent already does, just to pick a default here instead of a badge).
-      this.tarifBaseService.list({ per_page: 200 }).subscribe((tarifResponse) => {
-        const templatesWithTarif = new Set(tarifResponse.data.map((t) => t.processTemplateId));
-        const missing = response.data.find((t) => t.actif && !templatesWithTarif.has(t.id));
+        if (preselected) {
+          this.form.controls.processTemplateId.setValue(Number(preselected));
+          return;
+        }
+
+        // Smart default: no explicit target passed in — most likely to be configuring
+        // whichever type de démarche has no base tarif at all yet (same cross-reference
+        // TarifsListComponent already does, just to pick a default here instead of a badge).
+        const missing = response.data.find((t) => t.actif && !this.currentTarifByTemplate.has(t.id));
         if (missing) {
           this.form.controls.processTemplateId.setValue(missing.id);
         }
