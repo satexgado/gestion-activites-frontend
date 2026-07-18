@@ -1,14 +1,16 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { EmptyStateComponent, FileUploadComponent, FileUploadValue } from '../../../shared';
+import { EmptyStateComponent, FileUploadComponent, FileUploadValue, HelpTooltipComponent } from '../../../shared';
 import { PortalDossierService } from '../data/portal-dossier.service';
+import { PortalAgenceService, AgenceContact } from '../data/portal-agence.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { Dossier, DossierDocument, DocumentStatus, DossierStatus } from '../../../core/models/dossier/dossier.model';
 import { DOCUMENT_STATUS_LABELS } from '../../../core/config/route-data.types';
 import { documentStatusVariant } from '../../../core/utils/status-variant.util';
 import { portalStatusLabel, portalStatusVariant } from '../portal-status.util';
+import { estimateRemainingDays } from '../portal-estimate.util';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { FacturationCardComponent } from '../../dossiers/detail/facturation-card/facturation-card.component';
@@ -23,6 +25,7 @@ import { FacturationCardComponent } from '../../dossiers/detail/facturation-card
     DsCardComponent,
     DsBadgeComponent,
     EmptyStateComponent,
+    HelpTooltipComponent,
     FacturationCardComponent,
   ],
   templateUrl: './dossier-view.component.html',
@@ -32,6 +35,7 @@ export class DossierViewComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly portalDossierService = inject(PortalDossierService);
+  private readonly portalAgenceService = inject(PortalAgenceService);
   private readonly notifications = inject(NotificationService);
 
   protected readonly DocumentStatus = DocumentStatus;
@@ -43,12 +47,36 @@ export class DossierViewComponent implements OnInit {
   protected readonly loading = signal(true);
   protected readonly working = signal(false);
 
+  protected readonly agence = signal<AgenceContact | null>(null);
+  private readonly avgByTemplate = signal<Map<number, number>>(new Map());
+
+  /** Widget "Estimation du délai restant" — null for terminal statuses. */
+  protected readonly remainingDays = computed(() => {
+    const dossier = this.dossier();
+    return dossier ? estimateRemainingDays(dossier, this.avgByTemplate().get(dossier.processTemplateId)) : null;
+  });
+
+  /** WhatsApp deep link with the dossier reference pre-filled — null when not configured. */
+  protected readonly whatsappHref = computed(() => {
+    const number = this.agence()?.whatsapp?.replace(/\D/g, '');
+    const dossier = this.dossier();
+    if (!number || !dossier) {
+      return null;
+    }
+    const text = encodeURIComponent(`Bonjour, je vous contacte au sujet de mon dossier ${dossier.reference}.`);
+    return `https://wa.me/${number}?text=${text}`;
+  });
+
   protected readonly fileControls = new Map<number, FormControl<FileUploadValue | null>>();
 
   ngOnInit(): void {
     this.route.paramMap.subscribe((params) => {
       const id = Number(params.get('id'));
       this.load(id);
+    });
+    this.portalAgenceService.get().subscribe((contact) => this.agence.set(contact));
+    this.portalDossierService.averageDurations().subscribe((response) => {
+      this.avgByTemplate.set(new Map(response.data.map((d) => [d.processTemplateId, d.avgDays])));
     });
   }
 

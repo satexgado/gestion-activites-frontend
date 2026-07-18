@@ -34,6 +34,8 @@ export interface DossierDocument {
   statut: DocumentStatus;
   commentaire?: string;
   uploadedAt?: string;
+  /** Validity end date of the underlying document, set by staff at validation — null until then. */
+  dateExpiration?: string | null;
 }
 
 export interface DossierEvent {

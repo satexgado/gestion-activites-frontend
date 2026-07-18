@@ -51,6 +51,11 @@
     <div class="title-block">
       <h1 class="mono text-2xl">{{ d.reference }}</h1>
       <ds-badge [variant]="statusVariant(d.statut)">{{ statusLabel(d.statut) }}</ds-badge>
+      <app-help-tooltip
+        text="Suivez ici l'avancement de votre démarche : documents à fournir, étape en cours et historique. Vous serez notifié à chaque changement."
+        chapterId="portail-client"
+        basePath="/portal/aide"
+      />
     </div>
 
     @if (d.statut === DossierStatus.EnAttenteAdmin) {
@@ -58,13 +63,27 @@
         <i class="fas fa-ban"></i> Annuler la demande
       </button>
     }
+    @if (d.statut === DossierStatus.Finalise) {
+      <a
+        routerLink="/portal/demande"
+        [queryParams]="{ vehicleId: d.vehicleId, processTemplateId: d.processTemplateId }"
+        class="btn btn--secondary"
+      >
+        <i class="fas fa-redo"></i> Refaire une demande similaire
+      </a>
+    }
   </div>
 
   <ds-card class="section-card">
     <dl class="info-list info-list--grid">
       <div class="info-list__row">
         <dt class="text-xs">Étape courante</dt>
-        <dd class="text-sm">{{ d.etapeCourante || '-' }}</dd>
+        <dd class="text-sm">
+          {{ d.etapeCourante || '-' }}
+          @if (remainingDays(); as days) {
+            <span class="text-xs dossier-view__estimate">≈ {{ days }} jour{{ days > 1 ? 's' : '' }} restant{{ days > 1 ? 's' : '' }}</span>
+          }
+        </dd>
       </div>
       <div class="info-list__row">
         <dt class="text-xs">Créé le</dt>
@@ -109,6 +128,11 @@
             @if (doc.commentaire) {
               <span class="text-sm document-row__comment">{{ doc.commentaire }}</span>
             }
+            @if (doc.statut === DocumentStatus.Valide && doc.dateExpiration) {
+              <span class="text-xs document-row__expiry">
+                <i class="far fa-calendar-alt"></i> Expire le {{ doc.dateExpiration | date: 'dd/MM/yyyy' }}
+              </span>
+            }
           </div>
 
           @if (doc.statut === DocumentStatus.Manquant || doc.statut === DocumentStatus.Rejete) {
@@ -140,4 +164,27 @@
       }
     </ul>
   </ds-card>
+
+  @if (agence(); as contact) {
+    @if (contact.telephone || whatsappHref()) {
+      <ds-card class="section-card">
+        <h2 class="text-xl section-card__title">Contacter l'agence</h2>
+        <p class="text-sm dossier-view__contact-hint">
+          Une question sur ce dossier ? Mentionnez la référence <span class="mono">{{ d.reference }}</span> — elle est déjà pré-remplie sur WhatsApp.
+        </p>
+        <div class="dossier-view__contact-actions">
+          @if (contact.telephone) {
+            <a [href]="'tel:' + contact.telephone" class="btn btn--secondary">
+              <i class="fas fa-phone"></i> {{ contact.telephone }}
+            </a>
+          }
+          @if (whatsappHref(); as href) {
+            <a [href]="href" target="_blank" rel="noopener" class="btn btn--secondary">
+              <i class="fab fa-whatsapp"></i> WhatsApp
+            </a>
+          }
+        </div>
+      </ds-card>
+    }
+  }
 }

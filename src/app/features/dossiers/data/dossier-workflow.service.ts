@@ -52,11 +52,12 @@ export class DossierWorkflowService {
     dossierId: number,
     documentId: number,
     statut: DocumentStatus,
-    commentaire?: string
+    commentaire?: string,
+    dateExpiration?: string
   ): Observable<DossierDocument> {
     return this.http.patch<DossierDocument>(
       `${this.apiUrl}/dossiers/${dossierId}/documents/${documentId}/validate`,
-      { statut, commentaire }
+      { statut, commentaire, dateExpiration: dateExpiration || null }
     );
   }
 }

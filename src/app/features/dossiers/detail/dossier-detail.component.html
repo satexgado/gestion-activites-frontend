@@ -199,6 +199,11 @@
                 @if (doc.commentaire) {
                   <span class="text-sm document-row__comment">{{ doc.commentaire }}</span>
                 }
+                @if (doc.statut === DocumentStatus.Valide && doc.dateExpiration) {
+                  <span class="text-xs document-row__expiry">
+                    <i class="far fa-calendar-alt"></i> Expire le {{ doc.dateExpiration | date: 'dd/MM/yyyy' }}
+                  </span>
+                }
 
                 @if (authService.hasPermission(Permission.DossiersWrite)) {
                   @if (doc.statut === DocumentStatus.Manquant || doc.statut === DocumentStatus.Rejete) {
@@ -217,6 +222,13 @@
 
                   @if (doc.statut === DocumentStatus.EnAttente) {
                     <div class="document-row__action">
+                      <input
+                        type="date"
+                        class="input document-row__expiration-input"
+                        [formControl]="expirationControlFor(doc.id)"
+                        title="Date d'expiration du document (optionnel)"
+                        aria-label="Date d'expiration du document (optionnel)"
+                      />
                       <button type="button" class="btn btn--secondary" [disabled]="working()" (click)="validateDocument(doc, DocumentStatus.Valide)">
                         <i class="fas fa-check"></i> Valider
                       </button>
@@ -224,6 +236,7 @@
                         <i class="fas fa-times"></i> Rejeter
                       </button>
                     </div>
+                    <span class="text-xs hint">Date d'expiration du document (optionnel) — alimente le rappel de renouvellement côté client.</span>
                   }
                 }
               </div>

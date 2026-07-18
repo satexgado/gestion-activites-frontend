@@ -68,6 +68,8 @@ export class DossierDetailComponent implements OnInit {
   protected readonly working = signal(false);
 
   protected readonly fileControls = new Map<number, FormControl<FileUploadValue | null>>();
+  /** Optional expiry date typed by staff before validating a document (widget "Rappel de renouvellement"). */
+  protected readonly expirationControls = new Map<number, FormControl<string>>();
 
   ngOnInit(): void {
     this.documentTypeService.list({ per_page: 100 }).subscribe((response) => {
@@ -94,6 +96,10 @@ export class DossierDetailComponent implements OnInit {
 
   protected fileControlFor(documentId: number): FormControl<FileUploadValue | null> {
     return this.fileControls.get(documentId)!;
+  }
+
+  protected expirationControlFor(documentId: number): FormControl<string> {
+    return this.expirationControls.get(documentId)!;
   }
 
   /** Step state for the process tracker — derived from etapeCourante's position in the template, not stored separately. */
@@ -232,9 +238,11 @@ export class DossierDetailComponent implements OnInit {
     }
     const commentaire =
       statut === DocumentStatus.Rejete ? (window.prompt('Motif du rejet (optionnel) :') ?? undefined) : undefined;
+    const dateExpiration =
+      statut === DocumentStatus.Valide ? this.expirationControls.get(doc.id)?.value || undefined : undefined;
 
     this.working.set(true);
-    this.workflowService.validateDocument(dossier.id, doc.id, statut, commentaire).subscribe({
+    this.workflowService.validateDocument(dossier.id, doc.id, statut, commentaire, dateExpiration).subscribe({
       next: () => {
         this.notifications.success(statut === DocumentStatus.Valide ? 'Document validé.' : 'Document rejeté.');
         this.load(dossier.id);
@@ -268,6 +276,10 @@ export class DossierDetailComponent implements OnInit {
 
   private setupFileControls(documents: DossierDocument[]): void {
     this.fileControls.clear();
-    documents.forEach((doc) => this.fileControls.set(doc.id, new FormControl<FileUploadValue | null>(null)));
+    this.expirationControls.clear();
+    documents.forEach((doc) => {
+      this.fileControls.set(doc.id, new FormControl<FileUploadValue | null>(null));
+      this.expirationControls.set(doc.id, new FormControl<string>(doc.dateExpiration ?? '', { nonNullable: true }));
+    });
   }
 }

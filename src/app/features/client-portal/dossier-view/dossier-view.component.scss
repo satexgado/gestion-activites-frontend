@@ -22,6 +22,24 @@
   }
 }
 
+.dossier-view__estimate {
+  display: inline-block;
+  margin-left: var(--space-2);
+  color: var(--color-text-tertiary);
+}
+
+.dossier-view__contact-hint {
+  margin: 0 0 var(--space-3);
+  color: var(--color-text-secondary);
+}
+
+.dossier-view__contact-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
 // ---- Loading skeleton — mirrors the real header/info-list/document-list
 // structure 1:1 so the page doesn't reflow once real data replaces it. ----
 .skeleton--dv-title { width: 160px; height: 26px; }

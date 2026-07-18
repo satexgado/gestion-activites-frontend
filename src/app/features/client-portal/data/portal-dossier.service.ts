@@ -5,6 +5,17 @@ import { Dossier, DossierDocument } from '../../../core/models/dossier/dossier.m
 import { BaseFilter } from '../../../core/models/common/base-filter.model';
 import { PaginatedResponse } from '../../../core/models/common/pagination.model';
 
+export interface PortalDossierFilter extends BaseFilter {
+  vehicle_id?: number;
+}
+
+/** Average processing time of finalized dossiers for one process template (all clients, aggregate only). */
+export interface AverageDuration {
+  processTemplateId: number;
+  avgDays: number;
+  sampleSize: number;
+}
+
 /**
  * Client-portal dossier access — resourcePath happens to make BaseApiService
  * fit here (unlike DossierWorkflowService), since /portal/dossiers is a real
@@ -15,8 +26,16 @@ import { PaginatedResponse } from '../../../core/models/common/pagination.model'
 export class PortalDossierService extends BaseApiService {
   protected readonly resourcePath = 'portal/dossiers';
 
-  list(filter?: BaseFilter): Observable<PaginatedResponse<Dossier>> {
+  list(filter?: PortalDossierFilter): Observable<PaginatedResponse<Dossier>> {
     return this.getList<Dossier>(filter);
+  }
+
+  averageDurations(): Observable<{ data: AverageDuration[] }> {
+    return this.http.get<{ data: AverageDuration[] }>(`${this.resourceUrl()}/average-durations`);
+  }
+
+  exportPdf(): Observable<Blob> {
+    return this.http.get(`${this.resourceUrl()}/export-pdf`, { responseType: 'blob' });
   }
 
   get(id: number): Observable<Dossier> {

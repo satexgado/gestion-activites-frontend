@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { PortalDossierService } from '../data/portal-dossier.service';
 import { PortalVehicleService } from '../data/portal-vehicle.service';
 import { PortalProcessTemplateService } from '../data/portal-process-template.service';
@@ -29,6 +29,7 @@ export class DossierRequestComponent implements OnInit {
   private readonly portalProcessTemplateService = inject(PortalProcessTemplateService);
   private readonly notifications = inject(NotificationService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   protected readonly saving = signal(false);
   protected readonly vehicles = signal<Vehicle[]>([]);
@@ -54,19 +55,32 @@ export class DossierRequestComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    // Prefill from query params ("Refaire une demande similaire" / renewal reminder) —
+    // applied only once the matching entity is confirmed present in the loaded list,
+    // so a stale or foreign id silently no-ops instead of selecting nothing.
+    const prefillVehicleId = Number(this.route.snapshot.queryParamMap.get('vehicleId')) || null;
+    const prefillTemplateId = Number(this.route.snapshot.queryParamMap.get('processTemplateId')) || null;
+
     this.vehiclesLoading.set(true);
     this.portalVehicleService.list().subscribe({
       next: (vehicles) => {
         this.vehicles.set(vehicles);
         this.vehiclesLoading.set(false);
-        if (vehicles.length === 0) {
+        if (prefillVehicleId && vehicles.some((v) => v.id === prefillVehicleId)) {
+          this.form.controls.vehicleId.setValue(prefillVehicleId);
+        } else if (vehicles.length === 0) {
           this.addingVehicle.set(true);
         }
       },
       error: () => this.vehiclesLoading.set(false),
     });
 
-    this.portalProcessTemplateService.list().subscribe((templates) => this.processTemplates.set(templates));
+    this.portalProcessTemplateService.list().subscribe((templates) => {
+      this.processTemplates.set(templates);
+      if (prefillTemplateId && templates.some((t) => t.id === prefillTemplateId)) {
+        this.form.controls.processTemplateId.setValue(prefillTemplateId);
+      }
+    });
 
     this.form.controls.processTemplateId.valueChanges.subscribe((id) => {
       // Native <select> change events hand back the option's DOM value as a

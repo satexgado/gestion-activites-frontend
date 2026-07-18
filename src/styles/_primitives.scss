@@ -621,6 +621,17 @@ ds-card.section-card {
   margin-top: var(--space-1);
 }
 
+.document-row__expiry {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-text-secondary);
+}
+
+.document-row__expiration-input {
+  max-width: 170px;
+}
+
 // ---- History timeline — dossier event log, shared by the backoffice
 // dossier detail screen and the client portal dossier view. ----
 .history-list {

@@ -3,10 +3,79 @@
     <h1 class="text-3xl">Bonjour {{ firstName }} 👋</h1>
     <p class="text-base portal-greeting__sub">Voici l'avancement de vos démarches en cours.</p>
   </div>
-  <a routerLink="/portal/demande" class="btn btn--primary" data-tour="new-request">
-    <i class="fas fa-plus"></i> Nouvelle demande
-  </a>
+  <div class="portal-greeting__actions">
+    @if (rows().length > 0) {
+      <button type="button" class="btn btn--secondary" [disabled]="exporting()" (click)="exportPdf()">
+        @if (exporting()) {
+          <i class="fas fa-spinner fa-spin"></i> Génération…
+        } @else {
+          <i class="fas fa-file-pdf"></i> Exporter (PDF)
+        }
+      </button>
+    }
+    <a routerLink="/portal/demande" class="btn btn--primary" data-tour="new-request">
+      <i class="fas fa-plus"></i> Nouvelle demande
+    </a>
+  </div>
 </div>
+
+@if (actionRequired().length > 0) {
+  <div class="portal-banner portal-banner--action" role="alert">
+    <i class="fas fa-exclamation-circle portal-banner__icon"></i>
+    <div class="portal-banner__body">
+      <span class="text-base portal-banner__title">Action requise — des documents sont attendus</span>
+      <ul class="portal-banner__list">
+        @for (row of actionRequired(); track row.id) {
+          <li class="text-sm">
+            <a [routerLink]="[row.id]" class="portal-banner__link">{{ row.reference }} · {{ row.processLabel }}</a>
+            —
+            @for (doc of row.missingDocs; track doc.id; let last = $last) {
+              {{ doc.documentTypeLabel ?? 'document' }}{{ last ? '' : ', ' }}
+            }
+          </li>
+        }
+      </ul>
+    </div>
+  </div>
+}
+
+@for (renewal of renewals(); track renewal.dossierId + '-' + renewal.docLabel) {
+  <div class="portal-banner portal-banner--info">
+    <i class="fas fa-sync-alt portal-banner__icon"></i>
+    <div class="portal-banner__body">
+      <span class="text-base portal-banner__title">Renouvellement à prévoir</span>
+      <span class="text-sm">
+        {{ renewal.docLabel }} ({{ renewal.vehicleLabel }}) expire le {{ renewal.dateExpiration | date: 'dd/MM/yyyy' }}.
+      </span>
+    </div>
+    <button type="button" class="btn btn--secondary portal-banner__cta" (click)="renewRequest(renewal)">
+      Refaire la démarche
+    </button>
+  </div>
+}
+
+@if (totalDue() > 0) {
+  <div class="portal-due-strip">
+    <span class="portal-due-strip__label"><i class="fas fa-receipt"></i> Total dû sur tous vos dossiers</span>
+    <span class="text-lg portal-due-strip__amount">{{ formatFcfa(totalDue()) }}</span>
+  </div>
+}
+
+@if (vehicles().length > 1) {
+  <div class="portal-toolbar">
+    <select
+      class="select"
+      aria-label="Filtrer par véhicule"
+      [value]="selectedVehicleId() ?? ''"
+      (change)="onVehicleFilterChange($any($event.target).value)"
+    >
+      <option value="">Tous mes véhicules</option>
+      @for (vehicle of vehicles(); track vehicle.id) {
+        <option [value]="vehicle.id">{{ vehicle.marque }} {{ vehicle.modele }}{{ vehicle.immatriculation ? ' · ' + vehicle.immatriculation : '' }}</option>
+      }
+    </select>
+  </div>
+}
 
 @if (loading()) {
   <div class="dossier-cards">
@@ -24,11 +93,19 @@
     }
   </div>
 } @else if (rows().length === 0) {
-  <app-empty-state
-    icon="fas fa-folder-open"
-    title="Aucun dossier"
-    message="Vous n'avez pas encore de dossier en cours."
-  />
+  @if (selectedVehicleId() !== null) {
+    <app-empty-state
+      icon="fas fa-car"
+      title="Aucun dossier pour ce véhicule"
+      message="Choisissez « Tous mes véhicules » pour revoir l'ensemble de vos démarches."
+    />
+  } @else {
+    <app-empty-state
+      icon="fas fa-folder-open"
+      title="Aucun dossier"
+      message="Vous n'avez pas encore de dossier en cours."
+    />
+  }
 } @else {
   <div class="dossier-cards">
     @for (dossier of rows(); track dossier.id) {
@@ -47,7 +124,12 @@
 
           @if (dossier.stepTotal > 0 && dossier.statut !== 'finalise' && dossier.statut !== 'annule' && dossier.statut !== 'rejete') {
             <div class="dossier-card__progress">
-              <span class="text-xs dossier-card__progress-label">Étape {{ dossier.stepIndex + 1 }}/{{ dossier.stepTotal }}</span>
+              <span class="text-xs dossier-card__progress-label">
+                Étape {{ dossier.stepIndex + 1 }}/{{ dossier.stepTotal }}
+                @if (dossier.remainingDays !== null) {
+                  <span class="dossier-card__estimate">· ≈ {{ dossier.remainingDays }} jour{{ dossier.remainingDays > 1 ? 's' : '' }} restant{{ dossier.remainingDays > 1 ? 's' : '' }}</span>
+                }
+              </span>
               <div class="dossier-card__progress-track">
                 <div class="dossier-card__progress-fill" [style.width.%]="((dossier.stepIndex + 1) / dossier.stepTotal) * 100"></div>
               </div>
@@ -61,6 +143,12 @@
 
           @if (dossier.needsUpload) {
             <span class="btn btn--primary dossier-card__cta">Téléverser</span>
+          }
+
+          @if (isFinalise(dossier)) {
+            <button type="button" class="btn btn--secondary dossier-card__cta" (click)="redoRequest($event, dossier)">
+              <i class="fas fa-redo"></i> Refaire cette démarche
+            </button>
           }
         </ds-card>
       </a>

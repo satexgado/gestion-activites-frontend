@@ -1,11 +1,17 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { DatePipe } from '@angular/common';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import { EmptyStateComponent } from '../../../shared';
 import { PortalDossierService } from '../data/portal-dossier.service';
+import { PortalVehicleService } from '../data/portal-vehicle.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
-import { Dossier, DossierStatus } from '../../../core/models/dossier/dossier.model';
+import { Dossier, DossierDocument, DossierStatus } from '../../../core/models/dossier/dossier.model';
+import { Vehicle } from '../../../core/models/vehicle/vehicle.model';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
+import { estimateRemainingDays } from '../portal-estimate.util';
+import { formatFcfa } from '../../../core/utils/currency.util';
+import { downloadBlob } from '../../../core/utils/download-blob.util';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { PORTAL_STATUS_META } from '../portal-status.util';
@@ -18,6 +24,19 @@ interface PortalDossierRow extends Dossier {
   message: string;
   messageIcon: string;
   needsUpload: boolean;
+  missingDocs: DossierDocument[];
+  /** "≈ N jours restants" — null for terminal statuses or when nothing to estimate from. */
+  remainingDays: number | null;
+}
+
+interface RenewalReminder {
+  dossierId: number;
+  docLabel: string;
+  dateExpiration: string;
+  vehicleId: number;
+  processTemplateId: number;
+  processLabel: string;
+  vehicleLabel: string;
 }
 
 /**
@@ -30,29 +49,111 @@ interface PortalDossierRow extends Dossier {
  */
 @Component({
   selector: 'app-my-dossiers',
-  imports: [RouterLink, EmptyStateComponent, DsCardComponent, DsBadgeComponent],
+  imports: [RouterLink, DatePipe, EmptyStateComponent, DsCardComponent, DsBadgeComponent],
   templateUrl: './my-dossiers.component.html',
   styleUrl: './my-dossiers.component.scss',
 })
 export class MyDossiersComponent implements OnInit {
   private readonly portalDossierService = inject(PortalDossierService);
+  private readonly portalVehicleService = inject(PortalVehicleService);
   private readonly authService = inject(AuthService);
   private readonly notifications = inject(NotificationService);
+  private readonly router = inject(Router);
 
   protected readonly rows = signal<PortalDossierRow[]>([]);
   protected readonly meta = signal<PaginationMeta | null>(null);
   protected readonly loading = signal(true);
 
+  protected readonly vehicles = signal<Vehicle[]>([]);
+  protected readonly selectedVehicleId = signal<number | null>(null);
+  private readonly avgByTemplate = signal<Map<number, number>>(new Map());
+  protected readonly exporting = signal(false);
+
   protected readonly firstName = (this.authService.currentUser?.name ?? '').split(' ')[0];
   protected readonly statusMeta = PORTAL_STATUS_META;
+  protected readonly formatFcfa = formatFcfa;
+
+  /** Widget "Action requise" — every dossier waiting on a client upload, with its missing docs. */
+  protected readonly actionRequired = computed(() => this.rows().filter((row) => row.needsUpload));
+
+  /** Widget "Récapitulatif de paiement" — outstanding balance across all fetched dossiers. */
+  protected readonly totalDue = computed(() => this.rows().reduce((sum, row) => sum + (row.resteDue ?? 0), 0));
+
+  /** Widget "Rappel de renouvellement" — validated docs of finalized dossiers expiring within 60 days. */
+  protected readonly renewals = computed<RenewalReminder[]>(() => {
+    const horizon = new Date();
+    horizon.setDate(horizon.getDate() + 60);
+    const horizonIso = horizon.toISOString().slice(0, 10);
+
+    return this.rows()
+      .filter((row) => row.statut === DossierStatus.Finalise)
+      .flatMap((row) =>
+        row.documents
+          .filter((doc) => doc.statut === 'valide' && doc.dateExpiration && doc.dateExpiration <= horizonIso)
+          .map((doc) => ({
+            dossierId: row.id,
+            docLabel: doc.documentTypeLabel ?? 'Document',
+            dateExpiration: doc.dateExpiration!,
+            vehicleId: row.vehicleId,
+            processTemplateId: row.processTemplateId,
+            processLabel: row.processLabel,
+            vehicleLabel: row.vehicleLabel,
+          }))
+      );
+  });
 
   ngOnInit(): void {
     this.load();
+    this.portalVehicleService.list().subscribe((vehicles) => this.vehicles.set(vehicles));
+    this.portalDossierService.averageDurations().subscribe((response) => {
+      this.avgByTemplate.set(new Map(response.data.map((d) => [d.processTemplateId, d.avgDays])));
+      // Re-derive estimates for rows that arrived before the averages did.
+      this.rows.update((rows) => rows.map((row) => ({ ...row, remainingDays: this.estimateRemainingDays(row) })));
+    });
+  }
+
+  protected onVehicleFilterChange(value: string): void {
+    this.selectedVehicleId.set(value ? Number(value) : null);
+    this.load();
+  }
+
+  protected exportPdf(): void {
+    this.exporting.set(true);
+    this.portalDossierService.exportPdf().subscribe({
+      next: (blob) => {
+        this.exporting.set(false);
+        downloadBlob(blob, `mes-dossiers_${new Date().toISOString().slice(0, 10)}.pdf`);
+      },
+      error: () => {
+        this.exporting.set(false);
+        this.notifications.error('Impossible de générer le récapitulatif PDF.');
+      },
+    });
+  }
+
+  /** Widget "Refaire une demande similaire" — the whole card is already an <a>, so this must
+   * be a button that swallows the click instead of a nested (invalid) anchor. */
+  protected redoRequest(event: Event, dossier: PortalDossierRow): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.router.navigate(['/portal/demande'], {
+      queryParams: { vehicleId: dossier.vehicleId, processTemplateId: dossier.processTemplateId },
+    });
+  }
+
+  protected renewRequest(renewal: RenewalReminder): void {
+    this.router.navigate(['/portal/demande'], {
+      queryParams: { vehicleId: renewal.vehicleId, processTemplateId: renewal.processTemplateId },
+    });
+  }
+
+  protected isFinalise(row: PortalDossierRow): boolean {
+    return row.statut === DossierStatus.Finalise;
   }
 
   private load(): void {
     this.loading.set(true);
-    this.portalDossierService.list({ per_page: 20 }).subscribe({
+    this.portalDossierService.list({ per_page: 20, vehicle_id: this.selectedVehicleId() ?? undefined }).subscribe({
       next: (response) => {
         this.rows.set(response.data.map((dossier) => this.enrichRow(dossier)));
         this.meta.set(response.meta);
@@ -63,6 +164,10 @@ export class MyDossiersComponent implements OnInit {
         this.notifications.error('Impossible de charger vos dossiers.');
       },
     });
+  }
+
+  private estimateRemainingDays(dossier: Dossier): number | null {
+    return estimateRemainingDays(dossier, this.avgByTemplate().get(dossier.processTemplateId));
   }
 
   private enrichRow(dossier: Dossier): PortalDossierRow {
@@ -107,6 +212,8 @@ export class MyDossiersComponent implements OnInit {
       message,
       messageIcon,
       needsUpload,
+      missingDocs,
+      remainingDays: this.estimateRemainingDays(dossier),
     };
   }
 }
