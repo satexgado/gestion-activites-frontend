@@ -1,41 +1,51 @@
-import { Injectable } from '@angular/core';
+import { Inject, Injectable, PLATFORM_ID } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, Observable, throwError } from 'rxjs';
-import { tap, catchError, timeout } from 'rxjs/operators';
+import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
+import { tap, catchError, timeout, switchMap, map, shareReplay } from 'rxjs/operators';
 import { User } from '../models/auth/user.model';
 import { ProfileUpdatePayload } from '../models/auth/profile-update.model';
 import { UserRole } from '../models/auth/user-role.enum';
 import { Permission } from '../models/auth/permission.enum';
 import { environment } from '../../../environments/environment';
-import { StorageService } from './storage.service';
+import { SKIP_ERROR_HANDLING } from './http/api-error.util';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly apiUrl = environment.apiUrl;
+  // Sanctum's csrf-cookie route lives at the app root, not under /api.
+  private readonly rootUrl = environment.apiUrl.replace(/\/api$/, '');
   private readonly currentUserSubject = new BehaviorSubject<User | null>(null);
   readonly currentUser$ = this.currentUserSubject.asObservable();
+  private readonly isBrowser: boolean;
+
+  /** Cached one-shot /user check so guards/resolvers don't re-hit the network on every navigation. Reset on clearSession(). */
+  private bootstrapSession$: Observable<boolean> | null = null;
 
   constructor(
     private http: HttpClient,
-    private storageService: StorageService
+    @Inject(PLATFORM_ID) platformId: Object
   ) {
-    this.loadStoredUser();
+    this.isBrowser = isPlatformBrowser(platformId);
   }
 
-  login(email: string, password: string): Observable<{ user: User; token: string }> {
+  private ensureCsrfCookie(): Observable<void> {
+    return this.http.get<void>(`${this.rootUrl}/sanctum/csrf-cookie`, { withCredentials: true });
+  }
+
+  login(email: string, password: string): Observable<{ user: User }> {
     this.clearSession();
-    return this.http
-      .post<{ user: User; token: string }>(`${this.apiUrl}/login`, { email, password })
-      .pipe(
-        // Bounded wait: without this, an unreachable/hanging backend leaves the
-        // login button waiting indefinitely with no feedback — indistinguishable
-        // from a frozen UI.
-        timeout(15000),
-        tap((response) => {
-          this.storageService.setItem('token', response.token);
-          this.currentUserSubject.next(response.user);
-        })
-      );
+    return this.ensureCsrfCookie().pipe(
+      switchMap(() =>
+        this.http.post<{ user: User }>(`${this.apiUrl}/login`, { email, password }).pipe(
+          // Bounded wait: without this, an unreachable/hanging backend leaves the
+          // login button waiting indefinitely with no feedback — indistinguishable
+          // from a frozen UI.
+          timeout(15000),
+          tap((response) => this.currentUserSubject.next(response.user))
+        )
+      )
+    );
   }
 
   logout(): Observable<void> {
@@ -51,13 +61,19 @@ export class AuthService {
   }
 
   getCurrentUser(): Observable<User> {
-    return this.http.get<User>(`${this.apiUrl}/user`).pipe(
-      tap((user) => this.currentUserSubject.next(user)),
-      catchError((err) => {
-        this.clearSession();
-        return throwError(() => err);
-      })
-    );
+    // Sole caller is bootstrapSession()'s session probe: it must never trigger
+    // errorInterceptor's 401 redirect (that would cancel/restart the very
+    // navigation that's checking the session, looping forever) — the caller
+    // already handles the failure via bootstrapSession()'s own catchError.
+    return this.http
+      .get<User>(`${this.apiUrl}/user`, { headers: { [SKIP_ERROR_HANDLING]: '1' } })
+      .pipe(
+        tap((user) => this.currentUserSubject.next(user)),
+        catchError((err) => {
+          this.clearSession();
+          return throwError(() => err);
+        })
+      );
   }
 
   get currentUser(): User | null {
@@ -69,17 +85,33 @@ export class AuthService {
     this.currentUserSubject.next(user);
   }
 
-  get token(): string | null {
-    return this.storageService.getItem('token');
-  }
-
-  get isLoggedIn(): boolean {
-    return !!this.token;
+  /**
+   * Resolves once the current cookie session (if any) has been checked against
+   * the backend. Short-circuits to true when a user is already in memory (e.g.
+   * right after login()), so it never re-hits /user unnecessarily. SSR-guarded:
+   * a server-rendered request has no browser cookie to send, so this is only
+   * meaningful in the browser (same limitation as StorageService).
+   */
+  bootstrapSession(): Observable<boolean> {
+    if (this.currentUserSubject.value) {
+      return of(true);
+    }
+    if (!this.isBrowser) {
+      return of(false);
+    }
+    if (!this.bootstrapSession$) {
+      this.bootstrapSession$ = this.getCurrentUser().pipe(
+        map(() => true),
+        catchError(() => of(false)),
+        shareReplay(1)
+      );
+    }
+    return this.bootstrapSession$;
   }
 
   clearSession(): void {
-    this.storageService.removeItem('token');
     this.currentUserSubject.next(null);
+    this.bootstrapSession$ = null;
   }
 
   hasRole(role: UserRole | UserRole[]): boolean {
@@ -105,11 +137,5 @@ export class AuthService {
   /** Sole gate for the admin module (users/roles/dossier-assignments) — separate from the delegable permission catalog. */
   get isFullAccess(): boolean {
     return this.currentUserSubject.value?.isFullAccess ?? false;
-  }
-
-  private loadStoredUser(): void {
-    if (this.token) {
-      this.getCurrentUser().subscribe();
-    }
   }
 }

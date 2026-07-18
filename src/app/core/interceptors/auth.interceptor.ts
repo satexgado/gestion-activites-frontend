@@ -1,24 +1,26 @@
-import { HttpInterceptorFn } from '@angular/common/http';
+import { HttpInterceptorFn, HttpXsrfTokenExtractor } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { StorageService } from '../services/storage.service';
+
+const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 /**
- * Attaches the bearer token to every outgoing request when a session exists.
- * Reads the token via StorageService directly, not AuthService — AuthService's
- * constructor fires an HTTP call (loadStoredUser), and injecting AuthService
- * here would recreate that request through this same interceptor, causing an
- * NG0200 circular dependency during AuthService's own construction.
+ * Sends the Sanctum session cookie on every request, and manually attaches
+ * X-XSRF-TOKEN on mutating requests. Angular's built-in XSRF interceptor
+ * skips absolute URLs by design (it assumes a request to a different origin
+ * shouldn't receive the token) — our API lives on a different port
+ * (localhost:8000) than the app (localhost:4200), so that built-in
+ * interceptor is always a no-op here. HttpXsrfTokenExtractor still reads the
+ * XSRF-TOKEN cookie correctly; we just apply it ourselves.
  */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
-  const token = inject(StorageService).getItem('token');
+  let cloned = req.clone({ withCredentials: true });
 
-  if (!token) {
-    return next(req);
+  if (MUTATING_METHODS.has(req.method)) {
+    const token = inject(HttpXsrfTokenExtractor).getToken();
+    if (token !== null) {
+      cloned = cloned.clone({ setHeaders: { 'X-XSRF-TOKEN': token } });
+    }
   }
 
-  return next(
-    req.clone({
-      setHeaders: { Authorization: `Bearer ${token}` },
-    })
-  );
+  return next(cloned);
 };

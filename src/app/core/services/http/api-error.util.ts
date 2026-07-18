@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ApiError, ApiValidationErrors } from '../../models/common/api-response.model';
 
-/** Header to skip global error toast (handle locally in component). */
+/** Header to skip global error handling (toast + 401 redirect) — set when the caller handles its own errors, e.g. AuthService's session probe. */
 export const SKIP_ERROR_HANDLING = 'X-Skip-Error-Handling';
 
 export function mapHttpError(error: HttpErrorResponse): ApiError {
