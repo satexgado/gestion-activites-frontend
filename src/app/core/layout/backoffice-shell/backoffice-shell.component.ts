@@ -4,7 +4,9 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet, Acti
 import { filter } from 'rxjs/operators';
 import { AuthService } from '../../services/auth.service';
 import { ThemeService } from '../../services/theme.service';
+import { LoadingService } from '../../services/loading.service';
 import { OnboardingService } from '../../services/onboarding.service';
+import { DsProgressBarComponent } from '../../../design-system/ui/ds-progress-bar/ds-progress-bar.component';
 import { BACKOFFICE_NAV_ITEMS, NavItem } from '../../config/nav-items';
 import { canSeeNavItem } from '../../utils/nav-visibility.util';
 import { AppRouteData } from '../../config/route-data.types';
@@ -25,13 +27,14 @@ import { WorkspaceProfileService } from '../../services/workspace-profile.servic
 @Component({
   selector: 'app-backoffice-shell',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, GlobalSearchComponent, NotificationsBellComponent, OnboardingTourComponent, WelcomeSetupComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, GlobalSearchComponent, NotificationsBellComponent, OnboardingTourComponent, WelcomeSetupComponent, DsProgressBarComponent],
   templateUrl: './backoffice-shell.component.html',
   styleUrl: './backoffice-shell.component.scss',
 })
 export class BackofficeShellComponent {
   protected readonly authService = inject(AuthService);
   protected readonly themeService = inject(ThemeService);
+  protected readonly loadingService = inject(LoadingService);
   protected readonly onboardingService = inject(OnboardingService);
   protected readonly onboardingSteps = BACKOFFICE_ONBOARDING_STEPS;
   protected readonly workspaceProfile = inject(WorkspaceProfileService);

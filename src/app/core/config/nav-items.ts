@@ -60,6 +60,12 @@ export const BACKOFFICE_NAV_ITEMS: NavItem[] = [
     // carries its own correct permission/requiresFullAccess gate).
     children: [
       {
+        label: 'Bibliothèque de fichiers',
+        route: '/admin/fichiers',
+        icon: 'fas fa-folder-open',
+        permissions: [Permission.DossiersRead],
+      },
+      {
         label: 'Types de documents',
         route: '/admin/document-types',
         icon: 'fas fa-file-alt',

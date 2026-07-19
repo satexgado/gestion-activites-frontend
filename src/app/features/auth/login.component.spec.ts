@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { ActivatedRoute } from '@angular/router';
-import { AuthModule } from './auth-module';
+import { ReactiveFormsModule } from '@angular/forms';
 import { SKIP_ERROR_HANDLING } from '../../core/services/http/api-error.util';
 import { LoginComponent } from './login.component';
 
@@ -14,7 +14,7 @@ describe('Login', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [AuthModule],
+      imports: [LoginComponent, ReactiveFormsModule],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),

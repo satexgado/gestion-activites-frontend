@@ -4,6 +4,7 @@ export type { FileUploadValue } from './ui/file-upload/file-upload.component';
 export { DataTableComponent } from './ui/data-table/data-table.component';
 export type { TableColumn, SortChange } from './ui/data-table/data-table.component';
 export { PreviewDrawerComponent } from './ui/preview-drawer/preview-drawer.component';
+export { FilePickerDrawerComponent } from './ui/file-picker-drawer/file-picker-drawer.component';
 export { ConfirmDialogComponent } from './ui/confirm-dialog/confirm-dialog.component';
 export { ConfirmDialogService } from './ui/confirm-dialog/confirm-dialog.service';
 export type { ConfirmDialogOptions } from './ui/confirm-dialog/confirm-dialog.service';

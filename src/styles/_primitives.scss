@@ -628,6 +628,13 @@ ds-card.section-card {
   color: var(--color-text-secondary);
 }
 
+.document-row__reused {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-text-tertiary);
+}
+
 .document-row__expiration-input {
   max-width: 170px;
 }

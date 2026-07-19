@@ -169,6 +169,22 @@
                 <span class="text-sm preview-doc__label">{{ documentTypeLabel(doc.documentTypeId) }}</span>
                 <ds-badge [variant]="doc.obligatoire ? 'danger' : 'neutral'">{{ doc.obligatoire ? 'Obligatoire' : 'Optionnel' }}</ds-badge>
               </li>
+              @if (form.controls.clientId.value) {
+                <li class="preview-doc-picker">
+                  @if (preselectedFor(doc.documentTypeId); as picked) {
+                    <span class="text-xs preview-doc-picker__picked">
+                      <i class="fas fa-link"></i> {{ picked.nomOriginal }}
+                    </span>
+                    <button type="button" class="icon-btn" title="Retirer" aria-label="Retirer le fichier présélectionné" (click)="removePreselected(doc.documentTypeId)">
+                      <i class="fas fa-times"></i>
+                    </button>
+                  } @else {
+                    <button type="button" class="preview-doc-picker__btn" (click)="openPicker(doc.documentTypeId)">
+                      <i class="fas fa-folder-open"></i> Choisir un fichier existant
+                    </button>
+                  }
+                </li>
+              }
             }
           </ul>
         </div>
@@ -187,4 +203,16 @@
       </button>
     </div>
   </form>
+
+  <app-file-picker-drawer
+    [open]="pickerOpen()"
+    [files]="pickerFiles()"
+    [meta]="pickerMeta()"
+    [loading]="pickerLoading()"
+    [search]="pickerSearch()"
+    (closed)="closePicker()"
+    (picked)="onFilePicked($event)"
+    (searchChange)="onPickerSearch($event)"
+    (pageChange)="onPickerPageChange($event)"
+  />
 </div>

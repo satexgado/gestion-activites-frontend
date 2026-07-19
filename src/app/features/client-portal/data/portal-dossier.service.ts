@@ -52,6 +52,11 @@ export class PortalDossierService extends BaseApiService {
     return this.http.post<DossierDocument>(`${this.url(dossierId)}/documents/${documentId}/upload`, formData);
   }
 
+  /** Attaches an existing library file (from the client's own account) to a document slot — no re-upload (plan Bloc 3). */
+  attachDocument(dossierId: number, documentId: number, fichierId: number): Observable<DossierDocument> {
+    return this.http.post<DossierDocument>(`${this.url(dossierId)}/documents/${documentId}/attach`, { fichierId });
+  }
+
   cancel(id: number): Observable<Dossier> {
     return this.http.post<Dossier>(`${this.url(id)}/cancel`, {});
   }

@@ -30,7 +30,11 @@ export interface DossierDocument {
   documentTypeId: number;
   /** Present only when documents.documentType is eager-loaded server-side (portal endpoints). */
   documentTypeLabel?: string;
+  /** Library file backing this slot — null once fichier_id is set is never sent; absent/null means no file yet or a legacy row not yet backfilled. */
+  fichierId?: number | null;
   fichierUrl?: string;
+  /** Reference of the oldest OTHER dossier already using the same fichier — null on first use (see DocumentPayload::reutiliseDepuis server-side). */
+  reutiliseDepuis?: string | null;
   statut: DocumentStatus;
   commentaire?: string;
   uploadedAt?: string;

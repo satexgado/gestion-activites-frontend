@@ -4,6 +4,37 @@
   align-items: center;
   justify-content: center;
   padding: 1.5rem;
+  position: relative;
+}
+
+// Only affordance to change theme before authenticating — this may be the
+// very first screen a user sees, before any preference set elsewhere in the
+// app could apply. Same icon-swap pattern as the backoffice/portal topbars.
+.theme-toggle {
+  position: fixed;
+  top: 1.5rem;
+  right: 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  z-index: 10;
+
+  &:hover {
+    background: var(--color-surface-2);
+    color: var(--color-text-primary);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--focus-ring);
+  }
 }
 
 /* ========== LAYOUT PRINCIPAL ========== */

@@ -17,7 +17,7 @@ export const routes: Routes = [
   {
     path: 'login',
     resolve: { auth: AuthResolver },
-    loadChildren: () => import('./features/auth/auth-module').then((m) => m.AuthModule),
+    loadChildren: () => import('./features/auth/auth.routes').then((m) => m.AUTH_ROUTES),
   },
   {
     path: 'portal',
@@ -59,6 +59,10 @@ export const routes: Routes = [
       {
         path: 'aide',
         loadChildren: () => import('./features/help-center/help-center.routes').then((m) => m.HELP_CENTER_ROUTES),
+      },
+      {
+        path: 'admin/fichiers',
+        loadChildren: () => import('./features/fichiers/fichiers.routes').then((m) => m.FICHIERS_ROUTES),
       },
       {
         path: 'admin/document-types',

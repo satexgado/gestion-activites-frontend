@@ -4,5 +4,4 @@ export interface Branche {
   description?: string;
   parent_id?: number;
   parent?: Branche;
-  enfants?: Branche[];
 }

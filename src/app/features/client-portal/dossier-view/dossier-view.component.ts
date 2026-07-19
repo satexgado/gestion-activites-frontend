@@ -2,12 +2,21 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { EmptyStateComponent, FileUploadComponent, FileUploadValue, HelpTooltipComponent } from '../../../shared';
+import {
+  EmptyStateComponent,
+  FileUploadComponent,
+  FileUploadValue,
+  HelpTooltipComponent,
+  FilePickerDrawerComponent,
+} from '../../../shared';
 import { PortalDossierService } from '../data/portal-dossier.service';
+import { PortalFichierService } from '../data/portal-fichier.service';
 import { PortalAgenceService, AgenceContact } from '../data/portal-agence.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { Dossier, DossierDocument, DocumentStatus, DossierStatus } from '../../../core/models/dossier/dossier.model';
+import { Fichier } from '../../../core/models/fichier/fichier.model';
+import { PaginationMeta } from '../../../core/models/common/pagination.model';
 import { DOCUMENT_STATUS_LABELS } from '../../../core/config/route-data.types';
 import { documentStatusVariant } from '../../../core/utils/status-variant.util';
 import { portalStatusLabel, portalStatusVariant } from '../portal-status.util';
@@ -28,6 +37,7 @@ import { FacturationCardComponent } from '../../dossiers/detail/facturation-card
     EmptyStateComponent,
     HelpTooltipComponent,
     FacturationCardComponent,
+    FilePickerDrawerComponent,
   ],
   templateUrl: './dossier-view.component.html',
   styleUrl: './dossier-view.component.scss',
@@ -36,6 +46,7 @@ export class DossierViewComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly portalDossierService = inject(PortalDossierService);
+  private readonly portalFichierService = inject(PortalFichierService);
   private readonly portalAgenceService = inject(PortalAgenceService);
   private readonly notifications = inject(NotificationService);
   private readonly confirmDialog = inject(ConfirmDialogService);
@@ -70,6 +81,14 @@ export class DossierViewComponent implements OnInit {
   });
 
   protected readonly fileControls = new Map<number, FormControl<FileUploadValue | null>>();
+
+  /** "Choisir un fichier existant" (plan Bloc 3) — the portal picker is already scoped server-side to this client's own files. */
+  protected readonly pickerOpen = signal(false);
+  protected readonly pickerFiles = signal<Fichier[]>([]);
+  protected readonly pickerMeta = signal<PaginationMeta | null>(null);
+  protected readonly pickerLoading = signal(false);
+  protected readonly pickerSearch = signal('');
+  private pickerTarget: DossierDocument | null = null;
 
   ngOnInit(): void {
     this.route.paramMap.subscribe((params) => {
@@ -110,6 +129,56 @@ export class DossierViewComponent implements OnInit {
         this.working.set(false);
         this.notifications.error('Impossible de téléverser ce document.');
       },
+    });
+  }
+
+  protected openPicker(doc: DossierDocument): void {
+    this.pickerTarget = doc;
+    this.pickerSearch.set('');
+    this.pickerOpen.set(true);
+    this.loadPickerFiles(1);
+  }
+
+  protected closePicker(): void {
+    this.pickerOpen.set(false);
+    this.pickerTarget = null;
+  }
+
+  protected onPickerSearch(value: string): void {
+    this.pickerSearch.set(value);
+    this.loadPickerFiles(1);
+  }
+
+  protected onPickerPageChange(page: number): void {
+    this.loadPickerFiles(page);
+  }
+
+  protected onFilePicked(fichier: Fichier): void {
+    const dossier = this.dossier();
+    const doc = this.pickerTarget;
+    if (!dossier || !doc) {
+      return;
+    }
+    this.working.set(true);
+    this.portalDossierService.attachDocument(dossier.id, doc.id, fichier.id).subscribe({
+      next: () => {
+        this.notifications.success('Fichier attaché depuis la bibliothèque.');
+        this.closePicker();
+        this.load(dossier.id);
+      },
+      error: (err) => {
+        this.working.set(false);
+        this.notifications.error(err?.error?.message ?? "Impossible d'attacher ce fichier.");
+      },
+    });
+  }
+
+  private loadPickerFiles(page: number): void {
+    this.pickerLoading.set(true);
+    this.portalFichierService.list({ search: this.pickerSearch(), page }).subscribe((response) => {
+      this.pickerFiles.set(response.data);
+      this.pickerMeta.set(response.meta);
+      this.pickerLoading.set(false);
     });
   }
 

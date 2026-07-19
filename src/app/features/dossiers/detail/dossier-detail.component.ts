@@ -2,13 +2,14 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { FileUploadComponent, FileUploadValue, HelpTooltipComponent } from '../../../shared';
+import { FileUploadComponent, FileUploadValue, HelpTooltipComponent, FilePickerDrawerComponent } from '../../../shared';
 import { DossierService } from '../data/dossier.service';
 import { DossierWorkflowService } from '../data/dossier-workflow.service';
 import { ClientService } from '../../clients/data/client.service';
 import { VehicleService } from '../../vehicles/data/vehicle.service';
 import { DocumentTypeService } from '../../document-types/data/document-type.service';
 import { ProcessTemplateService } from '../../process-templates/data/process-template.service';
+import { FichierService } from '../../fichiers/data/fichier.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
@@ -18,6 +19,8 @@ import { Client } from '../../../core/models/client/client.model';
 import { Vehicle } from '../../../core/models/vehicle/vehicle.model';
 import { DocumentType } from '../../../core/models/document-type/document-type.model';
 import { ProcessStep, ProcessTemplate } from '../../../core/models/process-template/process-template.model';
+import { Fichier } from '../../../core/models/fichier/fichier.model';
+import { PaginationMeta } from '../../../core/models/common/pagination.model';
 import { DOSSIER_STATUS_LABELS, DOCUMENT_STATUS_LABELS } from '../../../core/config/route-data.types';
 import { dossierStatusVariant, documentStatusVariant } from '../../../core/utils/status-variant.util';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
@@ -39,6 +42,7 @@ export type StepState = 'done' | 'current' | 'upcoming' | 'cancelled';
     DsBadgeComponent,
     FacturationCardComponent,
     PaiementsCardComponent,
+    FilePickerDrawerComponent,
   ],
   templateUrl: './dossier-detail.component.html',
   styleUrl: './dossier-detail.component.scss',
@@ -52,6 +56,7 @@ export class DossierDetailComponent implements OnInit {
   private readonly vehicleService = inject(VehicleService);
   private readonly documentTypeService = inject(DocumentTypeService);
   private readonly processTemplateService = inject(ProcessTemplateService);
+  private readonly fichierService = inject(FichierService);
   protected readonly authService = inject(AuthService);
   private readonly notifications = inject(NotificationService);
   private readonly confirmDialog = inject(ConfirmDialogService);
@@ -72,6 +77,14 @@ export class DossierDetailComponent implements OnInit {
   protected readonly fileControls = new Map<number, FormControl<FileUploadValue | null>>();
   /** Optional expiry date typed by staff before validating a document (widget "Rappel de renouvellement"). */
   protected readonly expirationControls = new Map<number, FormControl<string>>();
+
+  /** "Choisir un fichier existant" (plan Bloc 3) — picker state, scoped to whichever document slot triggered it. */
+  protected readonly pickerOpen = signal(false);
+  protected readonly pickerFiles = signal<Fichier[]>([]);
+  protected readonly pickerMeta = signal<PaginationMeta | null>(null);
+  protected readonly pickerLoading = signal(false);
+  protected readonly pickerSearch = signal('');
+  private pickerTarget: DossierDocument | null = null;
 
   ngOnInit(): void {
     this.documentTypeService.list({ per_page: 100 }).subscribe((response) => {
@@ -245,6 +258,93 @@ export class DossierDetailComponent implements OnInit {
       },
       error: () => this.working.set(false),
     });
+  }
+
+  /** Opens the picker pre-filtered to this dossier's own client — the "plus probables à réutiliser" preselection (plan Bloc 3). */
+  protected openPicker(doc: DossierDocument): void {
+    const dossier = this.dossier();
+    if (!dossier) {
+      return;
+    }
+    this.pickerTarget = doc;
+    this.pickerSearch.set('');
+    this.pickerOpen.set(true);
+    this.loadPickerFiles(1);
+  }
+
+  protected closePicker(): void {
+    this.pickerOpen.set(false);
+    this.pickerTarget = null;
+  }
+
+  protected onPickerSearch(value: string): void {
+    this.pickerSearch.set(value);
+    this.loadPickerFiles(1);
+  }
+
+  protected onPickerPageChange(page: number): void {
+    this.loadPickerFiles(page);
+  }
+
+  protected onFilePicked(fichier: Fichier): void {
+    const dossier = this.dossier();
+    const doc = this.pickerTarget;
+    if (!dossier || !doc) {
+      return;
+    }
+    this.working.set(true);
+    this.workflowService.attachDocument(dossier.id, doc.id, fichier.id).subscribe({
+      next: () => {
+        this.notifications.success('Fichier attaché depuis la bibliothèque.');
+        this.closePicker();
+        this.load(dossier.id);
+      },
+      error: () => this.working.set(false),
+    });
+  }
+
+  /**
+   * Removes only the Fichier↔document link — the underlying library file is
+   * untouched and stays available elsewhere (plan Bloc 4's DEFAULT action on
+   * a dossier; permanent deletion is only possible from the library screen).
+   */
+  protected detachDocument(doc: DossierDocument): void {
+    const dossier = this.dossier();
+    if (!dossier) {
+      return;
+    }
+    this.confirmDialog
+      .confirm({
+        title: 'Détacher le fichier',
+        message:
+          'Retirer ce fichier de cette pièce ? Le fichier reste disponible dans la bibliothèque et sur les autres dossiers qui l\'utilisent.',
+      })
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
+        this.working.set(true);
+        this.workflowService.detachDocument(dossier.id, doc.id).subscribe({
+          next: () => {
+            this.notifications.success('Fichier détaché.');
+            this.load(dossier.id);
+          },
+          error: () => this.working.set(false),
+        });
+      });
+  }
+
+  private loadPickerFiles(page: number): void {
+    const dossier = this.dossier();
+    if (!dossier) {
+      return;
+    }
+    this.pickerLoading.set(true);
+    this.fichierService
+      .list({ client_id: dossier.clientId, search: this.pickerSearch(), page })
+      .subscribe((response) => {
+        this.pickerFiles.set(response.data);
+        this.pickerMeta.set(response.meta);
+        this.pickerLoading.set(false);
+      });
   }
 
   protected validateDocument(doc: DossierDocument, statut: DocumentStatus.Valide | DocumentStatus.Rejete): void {

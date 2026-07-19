@@ -1,4 +1,13 @@
-<div class="app-layout">
+<div class="app-layout" [attr.data-theme]="themeService.theme()">
+  <button
+    type="button"
+    class="theme-toggle"
+    (click)="themeService.toggle()"
+    [title]="themeService.theme() === 'light' ? 'Mode sombre' : 'Mode clair'"
+    [attr.aria-label]="themeService.theme() === 'light' ? 'Mode sombre' : 'Mode clair'"
+  >
+    <i class="fas" [class.fa-moon]="themeService.theme() === 'light'" [class.fa-sun]="themeService.theme() === 'dark'"></i>
+  </button>
   <div class="login-container">
     <!-- Section gauche : branding -->
     <div class="login-brand">

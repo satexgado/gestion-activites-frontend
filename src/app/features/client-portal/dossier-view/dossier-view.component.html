@@ -125,6 +125,11 @@
                 <i class="far fa-file-pdf"></i> Voir le fichier
               </a>
             }
+            @if (doc.reutiliseDepuis) {
+              <span class="text-xs document-row__reused">
+                <i class="fas fa-link"></i> Réutilisé depuis {{ doc.reutiliseDepuis }}
+              </span>
+            }
             @if (doc.commentaire) {
               <span class="text-sm document-row__comment">{{ doc.commentaire }}</span>
             }
@@ -146,12 +151,27 @@
               >
                 <i class="fas fa-plus"></i> Téléverser
               </button>
+              <button type="button" class="btn btn--secondary" [disabled]="working()" (click)="openPicker(doc)">
+                <i class="fas fa-folder-open"></i> Choisir un fichier existant
+              </button>
             </div>
           }
         </li>
       }
     </ul>
   </ds-card>
+
+  <app-file-picker-drawer
+    [open]="pickerOpen()"
+    [files]="pickerFiles()"
+    [meta]="pickerMeta()"
+    [loading]="pickerLoading()"
+    [search]="pickerSearch()"
+    (closed)="closePicker()"
+    (picked)="onFilePicked($event)"
+    (searchChange)="onPickerSearch($event)"
+    (pageChange)="onPickerPageChange($event)"
+  />
 
   <ds-card class="section-card">
     <h2 class="text-xl section-card__title">Historique</h2>

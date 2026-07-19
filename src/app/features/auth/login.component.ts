@@ -1,16 +1,19 @@
-import { Component, signal } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { Component, inject, signal } from '@angular/core';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { TimeoutError } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
+import { ThemeService } from '../../core/services/theme.service';
 
 @Component({
-  standalone: false,
   selector: 'app-login',
+  imports: [ReactiveFormsModule],
   templateUrl: './login.component.html',
-  styleUrls: ['./login.component.scss']
+  styleUrl: './login.component.scss',
 })
 export class LoginComponent {
+  protected readonly themeService = inject(ThemeService);
+
   loginForm: FormGroup;
   // Signal, not a plain property: this app has no zone.js (zoneless by
   // default), so mutating a plain property inside an async subscribe

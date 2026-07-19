@@ -196,6 +196,11 @@
                     <i class="far fa-file-pdf"></i> Voir le fichier
                   </a>
                 }
+                @if (doc.reutiliseDepuis) {
+                  <span class="text-xs document-row__reused">
+                    <i class="fas fa-link"></i> Réutilisé depuis {{ doc.reutiliseDepuis }}
+                  </span>
+                }
                 @if (doc.commentaire) {
                   <span class="text-sm document-row__comment">{{ doc.commentaire }}</span>
                 }
@@ -206,6 +211,14 @@
                 }
 
                 @if (authService.hasPermission(Permission.DossiersWrite)) {
+                  @if (doc.fichierId) {
+                    <div class="document-row__action">
+                      <button type="button" class="btn btn--secondary" [disabled]="working()" (click)="detachDocument(doc)">
+                        <i class="fas fa-unlink"></i> Détacher
+                      </button>
+                    </div>
+                  }
+
                   @if (doc.statut === DocumentStatus.Manquant || doc.statut === DocumentStatus.Rejete) {
                     <div class="document-row__action">
                       <app-file-upload [formControl]="fileControlFor(doc.id)" label="Choisir un fichier" />
@@ -216,6 +229,9 @@
                         (click)="uploadDocument(doc)"
                       >
                         <i class="fas fa-plus"></i> Ajouter une pièce
+                      </button>
+                      <button type="button" class="btn btn--secondary" [disabled]="working()" (click)="openPicker(doc)">
+                        <i class="fas fa-folder-open"></i> Choisir un fichier existant
                       </button>
                     </div>
                   }
@@ -293,6 +309,18 @@
       </ds-card>
     </div>
   </div>
+
+  <app-file-picker-drawer
+    [open]="pickerOpen()"
+    [files]="pickerFiles()"
+    [meta]="pickerMeta()"
+    [loading]="pickerLoading()"
+    [search]="pickerSearch()"
+    (closed)="closePicker()"
+    (picked)="onFilePicked($event)"
+    (searchChange)="onPickerSearch($event)"
+    (pageChange)="onPickerPageChange($event)"
+  />
 } @else {
   <p>Dossier introuvable.</p>
 }

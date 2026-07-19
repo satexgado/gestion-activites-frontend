@@ -48,6 +48,19 @@ export class DossierWorkflowService {
     );
   }
 
+  /** Attaches an existing library file to a document slot — no re-upload, no duplicated storage (plan Bloc 3). */
+  attachDocument(dossierId: number, documentId: number, fichierId: number): Observable<DossierDocument> {
+    return this.http.post<DossierDocument>(
+      `${this.apiUrl}/dossiers/${dossierId}/documents/${documentId}/attach`,
+      { fichierId }
+    );
+  }
+
+  /** Removes only the link — the library file itself stays available elsewhere (plan Bloc 4's default deletion action). */
+  detachDocument(dossierId: number, documentId: number): Observable<DossierDocument> {
+    return this.http.delete<DossierDocument>(`${this.apiUrl}/dossiers/${dossierId}/documents/${documentId}/fichier`);
+  }
+
   validateDocument(
     dossierId: number,
     documentId: number,
