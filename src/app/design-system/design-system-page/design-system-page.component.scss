@@ -53,6 +53,24 @@
 .ds-section__desc {
   margin: 0 0 var(--space-5);
   color: var(--color-text-secondary);
+
+  code {
+    padding: 1px 6px;
+    border-radius: var(--radius-sm);
+    background: var(--color-sunken);
+    color: var(--color-text-primary);
+  }
+}
+
+.ds-code {
+  margin: 0;
+  padding: var(--space-4);
+  background: var(--color-navy);
+  color: var(--color-on-navy);
+  border-radius: var(--radius-md);
+  overflow-x: auto;
+  white-space: pre;
+  line-height: 1.6;
 }
 
 .ds-tag {

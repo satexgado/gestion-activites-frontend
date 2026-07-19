@@ -1,7 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { TimeoutError } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 
@@ -18,14 +17,14 @@ export class LoginComponent {
   // callback never triggers a re-render — the button would visually stay
   // stuck on "Connexion..." forever even after the request resolved.
   readonly loading = signal(false);
+  readonly errorMessage = signal<string | null>(null);
   returnUrl: string;
 
   constructor(
     private fb: FormBuilder,
     private authService: AuthService,
     private router: Router,
-    private route: ActivatedRoute,
-    private snackBar: MatSnackBar
+    private route: ActivatedRoute
   ) {
     this.loginForm = this.fb.group({
       email: ['', [Validators.required, Validators.email]],
@@ -37,6 +36,7 @@ export class LoginComponent {
   onSubmit(): void {
     if (this.loginForm.invalid) return;
     this.loading.set(true);
+    this.errorMessage.set(null);
     const { email, password } = this.loginForm.value;
     this.authService.login(email, password).subscribe({
       next: () => {
@@ -44,11 +44,11 @@ export class LoginComponent {
       },
       error: (err: unknown) => {
         this.loading.set(false);
-        const message =
+        this.errorMessage.set(
           err instanceof TimeoutError
             ? "Le serveur ne répond pas. Vérifiez votre connexion et réessayez."
-            : 'Email ou mot de passe incorrect';
-        this.snackBar.open(message, 'Fermer', { duration: 3000 });
+            : 'Email ou mot de passe incorrect'
+        );
       }
     });
   }

@@ -1,4 +1,5 @@
 <div class="shell" [attr.data-theme]="themeService.theme()">
+  <a class="skip-link" href="#main-content">Aller au contenu principal</a>
   <aside class="sidebar" [class.sidebar--open]="isMobile() && mobileOpen()">
     <div class="sidebar__header">
       <span class="sidebar__logo"><i class="fas fa-car-side"></i></span>
@@ -34,7 +35,7 @@
             <span class="sidebar__user-name">{{ user.name }}</span>
             <span class="sidebar__user-role">{{ user.role }}</span>
           </div>
-          <a routerLink="/portal/aide" class="topbar__icon-btn" title="Centre d'aide">
+          <a routerLink="/portal/aide" class="topbar__icon-btn" title="Centre d'aide" aria-label="Centre d'aide">
             <i class="fas fa-question-circle"></i>
           </a>
           <app-notifications-bell basePath="/portal" />
@@ -56,14 +57,20 @@
   <div class="shell__main">
     @if (isMobile()) {
       <header class="mobile-topbar">
-        <button type="button" class="mobile-topbar__toggle" (click)="toggleMobileMenu()">
+        <button
+          type="button"
+          class="mobile-topbar__toggle"
+          (click)="toggleMobileMenu()"
+          aria-label="Ouvrir/fermer le menu"
+          [attr.aria-expanded]="mobileOpen()"
+        >
           <i class="fas fa-bars"></i>
         </button>
         <span class="mobile-topbar__brand"><i class="fas fa-car-side"></i> AutoSuivi</span>
       </header>
     }
 
-    <main class="shell__content">
+    <main class="shell__content" id="main-content">
       <router-outlet />
     </main>
   </div>

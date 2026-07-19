@@ -1,4 +1,5 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, HostListener, inject, signal } from '@angular/core';
+import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { ThemeService } from '../../../core/services/theme.service';
 import { WorkspaceProfileService } from '../../../core/services/workspace-profile.service';
 
@@ -17,6 +18,7 @@ interface PriorityModule {
  */
 @Component({
   selector: 'app-welcome-setup',
+  imports: [CdkTrapFocus],
   templateUrl: './welcome-setup.component.html',
   styleUrl: './welcome-setup.component.scss',
 })
@@ -54,6 +56,11 @@ export class WelcomeSetupComponent {
 
   protected skip(): void {
     this.workspaceProfile.complete('', []).subscribe();
+  }
+
+  @HostListener('document:keydown.escape')
+  protected onEscape(): void {
+    this.skip();
   }
 
   protected complete(): void {

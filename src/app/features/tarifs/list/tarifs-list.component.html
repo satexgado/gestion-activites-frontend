@@ -41,7 +41,7 @@
                 <span class="text-base rule-row__label">{{ formatFcfa(tarif.montant) }}</span>
                 <span class="text-xs rule-row__meta">À partir du {{ tarif.dateEffet | date: 'dd/MM/yyyy' }}</span>
               </div>
-              <button type="button" class="icon-btn" title="Voir l'historique" (click)="openBaseHistory(group.processTemplate)">
+              <button type="button" class="icon-btn" title="Voir l'historique" aria-label="Voir l'historique" (click)="openBaseHistory(group.processTemplate)">
                 <i class="fas fa-history"></i>
               </button>
             </li>
@@ -90,7 +90,7 @@
   </div>
 
   @if (!tarifsSpecifiquesLoading() && tarifsSpecifiques().length === 0) {
-    <p class="text-sm tarifs-section__empty">Aucun tarif spécifique trouvé.</p>
+    <app-empty-state icon="fas fa-tags" title="Aucun tarif spécifique" message="Aucun tarif spécifique trouvé." />
   } @else {
     <ds-card class="list-card">
       <ul class="rule-list">
@@ -118,7 +118,7 @@
                   </span>
                 }
               </div>
-              <button type="button" class="icon-btn" title="Voir l'historique" (click)="openSpecifiqueHistory(tarif)">
+              <button type="button" class="icon-btn" title="Voir l'historique" aria-label="Voir l'historique" (click)="openSpecifiqueHistory(tarif)">
                 <i class="fas fa-history"></i>
               </button>
             </li>

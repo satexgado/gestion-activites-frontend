@@ -2,10 +2,11 @@ import { Component, signal } from '@angular/core';
 import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router, RouterOutlet } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 import { SharedModule } from './shared/shared-module';
+import { ConfirmDialogComponent } from './shared/ui/confirm-dialog/confirm-dialog.component';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, SharedModule],
+  imports: [RouterOutlet, SharedModule, ConfirmDialogComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss'
 })

@@ -10,7 +10,7 @@ import { ProcessTemplate } from '../../../core/models/process-template/process-t
 import { formatFcfa } from '../../../core/utils/currency.util';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
-import { HelpTooltipComponent, PreviewDrawerComponent } from '../../../shared';
+import { EmptyStateComponent, HelpTooltipComponent, PreviewDrawerComponent } from '../../../shared';
 
 interface TarifBaseGroup {
   processTemplate: ProcessTemplate;
@@ -26,7 +26,7 @@ interface SpecifiquePreviewKey {
 
 @Component({
   selector: 'app-tarifs-list',
-  imports: [RouterLink, DatePipe, DsCardComponent, DsBadgeComponent, HelpTooltipComponent, PreviewDrawerComponent],
+  imports: [RouterLink, DatePipe, DsCardComponent, DsBadgeComponent, HelpTooltipComponent, PreviewDrawerComponent, EmptyStateComponent],
   templateUrl: './tarifs-list.component.html',
   styleUrl: './tarifs-list.component.scss',
 })

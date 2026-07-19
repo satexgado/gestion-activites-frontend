@@ -38,6 +38,8 @@
       type="button"
       class="file-upload__clear"
       [disabled]="disabled()"
+      title="Supprimer le fichier sélectionné"
+      aria-label="Supprimer le fichier sélectionné"
       (click)="clearFile($event)"
     >
       <i class="fas fa-times"></i>
@@ -46,5 +48,5 @@
 </div>
 
 @if (errorMessage()) {
-  <p class="file-upload__error">{{ errorMessage() }}</p>
+  <p class="file-upload__error" role="alert">{{ errorMessage() }}</p>
 }

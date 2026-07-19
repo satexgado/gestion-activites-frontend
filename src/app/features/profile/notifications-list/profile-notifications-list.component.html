@@ -6,7 +6,19 @@
   </div>
 }
 
-@if (!loading() && notifications().length === 0) {
+@if (loading()) {
+  <ul class="notif-list">
+    @for (i of [1, 2, 3, 4]; track i) {
+      <li class="notif-item">
+        <span class="skeleton skeleton--avatar"></span>
+        <span class="notif-item__body">
+          <span class="skeleton skeleton--text"></span>
+          <span class="skeleton skeleton--text"></span>
+        </span>
+      </li>
+    }
+  </ul>
+} @else if (notifications().length === 0) {
   <app-empty-state
     icon="far fa-bell-slash"
     title="Aucune notification"
@@ -31,6 +43,7 @@
           </span>
           @if (!notification.readAt) {
             <span class="notif-item__dot"></span>
+            <span class="sr-only">Non lu</span>
           }
         </button>
       </li>

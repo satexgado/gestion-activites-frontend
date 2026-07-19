@@ -13,6 +13,7 @@ import {
 import { parseYearRange, yearRangeValidator } from './year-range.util';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { HelpTooltipComponent } from '../help-tooltip/help-tooltip.component';
+import { ConfirmDialogService } from '../confirm-dialog/confirm-dialog.service';
 
 type FilterGroup = FormGroup<{
   type: FormControl<string>;
@@ -42,6 +43,7 @@ type DatasetGroup = FormGroup<{
 })
 export class ChartBuilderComponent implements OnInit {
   private readonly fb = inject(NonNullableFormBuilder);
+  private readonly confirmDialog = inject(ConfirmDialogService);
 
   metrics = input.required<ChartOption[]>();
   dimensions = input.required<ChartOption[]>();
@@ -132,11 +134,13 @@ export class ChartBuilderComponent implements OnInit {
   }
 
   protected removeDataset(dataset: DatasetGroup, index: number): void {
-    if (!window.confirm('Supprimer cette série ?')) {
-      return;
-    }
-    this.datasets.removeAt(index);
-    this.setExpanded(dataset, false);
+    this.confirmDialog
+      .confirm({ title: 'Supprimer la série', message: 'Supprimer cette série ?', danger: true })
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
+        this.datasets.removeAt(index);
+        this.setExpanded(dataset, false);
+      });
   }
 
   protected addFilter(dataset: DatasetGroup): void {
@@ -144,10 +148,12 @@ export class ChartBuilderComponent implements OnInit {
   }
 
   protected removeFilter(dataset: DatasetGroup, index: number): void {
-    if (!window.confirm('Supprimer ce filtre ?')) {
-      return;
-    }
-    this.filtersOf(dataset).removeAt(index);
+    this.confirmDialog
+      .confirm({ title: 'Supprimer le filtre', message: 'Supprimer ce filtre ?', danger: true })
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
+        this.filtersOf(dataset).removeAt(index);
+      });
   }
 
   protected filterKindOf(filterType: string): 'yearRange' | 'multiselect' | undefined {

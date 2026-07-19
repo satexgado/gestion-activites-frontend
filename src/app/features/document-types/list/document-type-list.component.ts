@@ -7,6 +7,7 @@ import { DocumentTypeFilter } from '../../../core/models/document-type/document-
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { Permission } from '../../../core/models/auth/permission.enum';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
@@ -21,6 +22,7 @@ import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/d
 export class DocumentTypeListComponent implements OnInit {
   private readonly documentTypeService = inject(DocumentTypeService);
   private readonly notifications = inject(NotificationService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
   protected readonly authService = inject(AuthService);
   protected readonly Permission = Permission;
 
@@ -66,13 +68,19 @@ export class DocumentTypeListComponent implements OnInit {
   }
 
   protected deleteDocumentType(documentType: DocumentType): void {
-    if (!window.confirm(`Supprimer le type de document "${documentType.label}" ?`)) {
-      return;
-    }
-    this.documentTypeService.delete(documentType.id).subscribe(() => {
-      this.notifications.success('Type de document supprimé.');
-      this.load();
-    });
+    this.confirmDialog
+      .confirm({
+        title: 'Supprimer le type de document',
+        message: `Supprimer le type de document "${documentType.label}" ?`,
+        danger: true,
+      })
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
+        this.documentTypeService.delete(documentType.id).subscribe(() => {
+          this.notifications.success('Type de document supprimé.');
+          this.load();
+        });
+      });
   }
 
   private load(): void {

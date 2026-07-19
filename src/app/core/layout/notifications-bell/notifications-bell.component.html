@@ -1,4 +1,11 @@
-<button type="button" class="topbar__icon-btn notifications-bell__trigger" (click)="toggle()" title="Notifications">
+<button
+  type="button"
+  class="topbar__icon-btn notifications-bell__trigger"
+  (click)="toggle()"
+  title="Notifications"
+  [attr.aria-label]="unreadCount() > 0 ? unreadCount() + ' notifications non lues' : 'Notifications'"
+  [attr.aria-expanded]="open()"
+>
   <i class="far fa-bell"></i>
   @if (unreadCount() > 0) {
     <span class="notifications-bell__badge">{{ unreadCount() > 9 ? '9+' : unreadCount() }}</span>
@@ -40,6 +47,7 @@
               </span>
               @if (!notification.readAt) {
                 <span class="notifications-bell__item-dot"></span>
+                <span class="sr-only">Non lu</span>
               }
             </button>
           </li>

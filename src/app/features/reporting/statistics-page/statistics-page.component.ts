@@ -19,6 +19,7 @@ import { vehicleTypeLabel } from '../../../core/utils/vehicle-type.util';
 import { VehicleType } from '../../../core/models/vehicle/vehicle.model';
 import { clientDisplayName } from '../../../core/utils/client-display-name.util';
 import { NotificationService } from '../../../core/services/notification.service';
+import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { downloadBlob } from '../../../core/utils/download-blob.util';
 import { ProcessTemplateService } from '../../process-templates/data/process-template.service';
 import { ClientService } from '../../clients/data/client.service';
@@ -115,6 +116,7 @@ export class StatisticsPageComponent implements OnInit {
   private readonly savedReportsService = inject(SavedReportsService);
   private readonly reportExportService = inject(ReportExportService);
   private readonly notifications = inject(NotificationService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly datePipe = inject(DatePipe);
 
@@ -361,16 +363,18 @@ export class StatisticsPageComponent implements OnInit {
   }
 
   protected onDeleteReport(report: SavedReport): void {
-    if (!window.confirm(`Supprimer le rapport « ${report.name} » ?`)) {
-      return;
-    }
-    this.savedReportsService.delete(report.id).subscribe({
-      next: () => {
-        this.myReports.set(this.myReports().filter((r) => r.id !== report.id));
-        this.notifications.success('Rapport supprimé.');
-      },
-      error: () => this.notifications.error('Impossible de supprimer ce rapport.'),
-    });
+    this.confirmDialog
+      .confirm({ title: 'Supprimer le rapport', message: `Supprimer le rapport « ${report.name} » ?`, danger: true })
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
+        this.savedReportsService.delete(report.id).subscribe({
+          next: () => {
+            this.myReports.set(this.myReports().filter((r) => r.id !== report.id));
+            this.notifications.success('Rapport supprimé.');
+          },
+          error: () => this.notifications.error('Impossible de supprimer ce rapport.'),
+        });
+      });
   }
 
   protected onSaveReport(): void {

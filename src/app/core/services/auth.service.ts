@@ -37,13 +37,19 @@ export class AuthService {
     this.clearSession();
     return this.ensureCsrfCookie().pipe(
       switchMap(() =>
-        this.http.post<{ user: User }>(`${this.apiUrl}/login`, { email, password }).pipe(
-          // Bounded wait: without this, an unreachable/hanging backend leaves the
-          // login button waiting indefinitely with no feedback — indistinguishable
-          // from a frozen UI.
-          timeout(15000),
-          tap((response) => this.currentUserSubject.next(response.user))
-        )
+        this.http
+          .post<{ user: User }>(
+            `${this.apiUrl}/login`,
+            { email, password },
+            { headers: { [SKIP_ERROR_HANDLING]: '1' } }
+          )
+          .pipe(
+            // Bounded wait: without this, an unreachable/hanging backend leaves the
+            // login button waiting indefinitely with no feedback — indistinguishable
+            // from a frozen UI.
+            timeout(15000),
+            tap((response) => this.currentUserSubject.next(response.user))
+          )
       )
     );
   }

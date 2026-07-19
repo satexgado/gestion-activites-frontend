@@ -11,6 +11,7 @@ import { Dossier, FinancialStatus } from '../../../core/models/dossier/dossier.m
 import { clientDisplayName } from '../../../core/utils/client-display-name.util';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { Permission } from '../../../core/models/auth/permission.enum';
 import { vehicleTypeIcon, vehicleTypeLabel } from '../../../core/utils/vehicle-type.util';
 import { dossierStatusVariant } from '../../../core/utils/status-variant.util';
@@ -33,6 +34,7 @@ export class ClientDetailComponent implements OnInit {
   private readonly vehicleService = inject(VehicleService);
   private readonly dossierService = inject(DossierService);
   private readonly notifications = inject(NotificationService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
   protected readonly authService = inject(AuthService);
   protected readonly Permission = Permission;
 
@@ -95,13 +97,19 @@ export class ClientDetailComponent implements OnInit {
     if (!client) {
       return;
     }
-    if (!window.confirm(`Supprimer le client "${this.displayName(client)}" ?`)) {
-      return;
-    }
-    this.clientService.delete(client.id).subscribe(() => {
-      this.notifications.success('Client supprimé.');
-      this.router.navigate(['/clients']);
-    });
+    this.confirmDialog
+      .confirm({
+        title: 'Supprimer le client',
+        message: `Supprimer le client "${this.displayName(client)}" ?`,
+        danger: true,
+      })
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
+        this.clientService.delete(client.id).subscribe(() => {
+          this.notifications.success('Client supprimé.');
+          this.router.navigate(['/clients']);
+        });
+      });
   }
 
   private loadClient(id: number): void {

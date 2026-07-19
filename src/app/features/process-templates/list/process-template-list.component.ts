@@ -7,6 +7,7 @@ import { ProcessTemplateFilter } from '../../../core/models/process-template/pro
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { Permission } from '../../../core/models/auth/permission.enum';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
@@ -21,6 +22,7 @@ import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/d
 export class ProcessTemplateListComponent implements OnInit {
   private readonly processTemplateService = inject(ProcessTemplateService);
   private readonly notifications = inject(NotificationService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
   protected readonly authService = inject(AuthService);
   protected readonly Permission = Permission;
 
@@ -66,13 +68,19 @@ export class ProcessTemplateListComponent implements OnInit {
   }
 
   protected deleteProcessTemplate(processTemplate: ProcessTemplate): void {
-    if (!window.confirm(`Supprimer le modèle "${processTemplate.label}" ?`)) {
-      return;
-    }
-    this.processTemplateService.delete(processTemplate.id).subscribe(() => {
-      this.notifications.success('Modèle de processus supprimé.');
-      this.load();
-    });
+    this.confirmDialog
+      .confirm({
+        title: 'Supprimer le modèle',
+        message: `Supprimer le modèle "${processTemplate.label}" ?`,
+        danger: true,
+      })
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
+        this.processTemplateService.delete(processTemplate.id).subscribe(() => {
+          this.notifications.success('Modèle de processus supprimé.');
+          this.load();
+        });
+      });
   }
 
   private load(): void {

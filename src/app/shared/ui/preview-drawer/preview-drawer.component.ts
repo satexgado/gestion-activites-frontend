@@ -1,4 +1,5 @@
 import { Component, HostListener, input, output } from '@angular/core';
+import { CdkTrapFocus } from '@angular/cdk/a11y';
 
 /**
  * Generic slide-over panel — backdrop + panel sliding in from the right,
@@ -11,6 +12,7 @@ import { Component, HostListener, input, output } from '@angular/core';
 @Component({
   selector: 'app-preview-drawer',
   standalone: true,
+  imports: [CdkTrapFocus],
   templateUrl: './preview-drawer.component.html',
   styleUrl: './preview-drawer.component.scss',
 })

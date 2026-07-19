@@ -12,12 +12,12 @@
   @if (customizable() || deletable()) {
     <div class="report-card__actions">
       @if (customizable()) {
-        <button type="button" class="icon-btn" title="Personnaliser ce rapport" (click)="customize.emit()">
+        <button type="button" class="icon-btn" title="Personnaliser ce rapport" aria-label="Personnaliser ce rapport" (click)="customize.emit()">
           <i class="fas fa-pen"></i>
         </button>
       }
       @if (deletable()) {
-        <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" (click)="delete.emit()">
+        <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" aria-label="Supprimer" (click)="delete.emit()">
           <i class="fas fa-trash"></i>
         </button>
       }

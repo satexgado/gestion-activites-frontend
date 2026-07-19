@@ -9,6 +9,7 @@ import { dossierStatusVariant } from '../../../core/utils/status-variant.util';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { Permission } from '../../../core/models/auth/permission.enum';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
@@ -34,6 +35,7 @@ export class DossierListComponent implements OnInit {
   private readonly dossierService = inject(DossierService);
   private readonly importExportService = inject(ImportExportService);
   private readonly notifications = inject(NotificationService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
   protected readonly authService = inject(AuthService);
   protected readonly Permission = Permission;
 
@@ -102,13 +104,19 @@ export class DossierListComponent implements OnInit {
   }
 
   protected deleteDossier(dossier: Dossier): void {
-    if (!window.confirm(`Supprimer le dossier "${dossier.reference}" ?`)) {
-      return;
-    }
-    this.dossierService.delete(dossier.id).subscribe(() => {
-      this.notifications.success('Dossier supprimé.');
-      this.load();
-    });
+    this.confirmDialog
+      .confirm({
+        title: 'Supprimer le dossier',
+        message: `Supprimer le dossier "${dossier.reference}" ?`,
+        danger: true,
+      })
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
+        this.dossierService.delete(dossier.id).subscribe(() => {
+          this.notifications.success('Dossier supprimé.');
+          this.load();
+        });
+      });
   }
 
   private load(): void {

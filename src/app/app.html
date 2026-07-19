@@ -1,7 +1,8 @@
 <router-outlet></router-outlet>
 
+<app-confirm-dialog />
 
-<div class="spinner-overlay" *ngIf="loading$ | async">
+<div class="spinner-overlay" role="status" aria-live="polite" aria-label="Chargement en cours" *ngIf="loading$ | async">
     <div class="wrapper">
         <div class="box-wrap">
             <div class="box one"></div>

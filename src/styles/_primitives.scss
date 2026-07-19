@@ -701,6 +701,49 @@ ds-card.section-card {
   flex-wrap: wrap;
 }
 
+// ---- Toolbar search pill — icon + input, used by every list screen that
+// has only a search box (no extra filter selects: clients, vehicles,
+// dossiers, document types, process templates, tarifs, roles). Screens that
+// combine search with filter selects (admin users, dossier assignments,
+// activity log) use their own local .toolbar__search/-input/-select
+// variant instead — different composition, not a candidate for this shared
+// class. Per-page max-width overrides stay local (e.g. client-list/
+// dossier-list override to 360px). ----
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 1;
+  min-width: 200px;
+  max-width: 320px;
+  height: 38px;
+  padding: 0 var(--space-3);
+  background: var(--color-sunken);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  color: var(--color-text-tertiary);
+
+  &:focus-within {
+    border-color: var(--color-accent);
+    background: var(--color-surface);
+    box-shadow: 0 0 0 3px var(--focus-ring);
+  }
+}
+
+.toolbar__input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  outline: none;
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  color: var(--color-text-primary);
+
+  &::placeholder {
+    color: var(--color-text-tertiary);
+  }
+}
+
 .sort-control {
   display: flex;
   align-items: center;
@@ -826,6 +869,43 @@ ds-card.section-card {
   .analytics-card {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+  }
+}
+
+// ---- Screen-reader-only text — visually hidden but still announced by
+// assistive tech (unread indicators, icon-only control context, etc.). ----
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+// ---- Skip link — first focusable element in each shell, jumps keyboard
+// users past the sidebar nav straight to <main id="main-content">. Hidden
+// until it receives focus (Tab from the top of the page). ----
+.skip-link {
+  position: absolute;
+  top: -40px;
+  left: var(--space-3);
+  z-index: 1000;
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-accent);
+  color: #fff;
+  font-weight: var(--font-weight-semibold);
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+  transition: top .15s ease;
+
+  &:focus {
+    top: var(--space-3);
+    outline: none;
+    box-shadow: 0 0 0 3px var(--focus-ring);
   }
 }
 

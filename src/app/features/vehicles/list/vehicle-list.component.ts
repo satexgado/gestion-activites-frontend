@@ -7,6 +7,7 @@ import { VehicleFilter } from '../../../core/models/vehicle/vehicle-filter.model
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { Permission } from '../../../core/models/auth/permission.enum';
 import { vehicleTypeIcon, vehicleTypeLabel } from '../../../core/utils/vehicle-type.util';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
@@ -30,6 +31,7 @@ export class VehicleListComponent implements OnInit {
   private readonly vehicleService = inject(VehicleService);
   private readonly importExportService = inject(ImportExportService);
   private readonly notifications = inject(NotificationService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
   protected readonly authService = inject(AuthService);
   protected readonly Permission = Permission;
 
@@ -94,13 +96,19 @@ export class VehicleListComponent implements OnInit {
   }
 
   protected deleteVehicle(vehicle: Vehicle): void {
-    if (!window.confirm(`Supprimer le véhicule "${vehicle.marque} ${vehicle.modele}" ?`)) {
-      return;
-    }
-    this.vehicleService.delete(vehicle.id).subscribe(() => {
-      this.notifications.success('Véhicule supprimé.');
-      this.load();
-    });
+    this.confirmDialog
+      .confirm({
+        title: 'Supprimer le véhicule',
+        message: `Supprimer le véhicule "${vehicle.marque} ${vehicle.modele}" ?`,
+        danger: true,
+      })
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
+        this.vehicleService.delete(vehicle.id).subscribe(() => {
+          this.notifications.success('Véhicule supprimé.');
+          this.load();
+        });
+      });
   }
 
   private load(): void {

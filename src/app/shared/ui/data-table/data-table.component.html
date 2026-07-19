@@ -3,7 +3,15 @@
     <thead>
       <tr>
         @for (col of columns(); track col.key) {
-          <th [class.sortable]="col.sortable" (click)="onSort(col)">
+          <th
+            [class.sortable]="col.sortable"
+            [attr.tabindex]="col.sortable ? 0 : null"
+            [attr.role]="col.sortable ? 'button' : null"
+            [attr.aria-sort]="col.sortable ? (sort() === col.key ? (direction() === 'asc' ? 'ascending' : 'descending') : 'none') : null"
+            (click)="onSort(col)"
+            (keydown.enter)="onSort(col)"
+            (keydown.space)="$event.preventDefault(); onSort(col)"
+          >
             {{ col.label }}
             @if (col.sortable && sort() === col.key) {
               <i class="fas" [class.fa-sort-up]="direction() === 'asc'" [class.fa-sort-down]="direction() === 'desc'"></i>

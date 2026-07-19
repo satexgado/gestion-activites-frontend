@@ -186,7 +186,7 @@
                   <span class="text-xs rule-row__meta">{{ vehicle.marque }} {{ vehicle.modele }} · {{ typeLabel(vehicle.type) }}</span>
                 </div>
                 <div class="rule-row__actions">
-                  <button type="button" class="icon-btn" title="Aperçu rapide" (click)="openVehiclePreview(vehicle)">
+                  <button type="button" class="icon-btn" title="Aperçu rapide" aria-label="Aperçu rapide du véhicule" (click)="openVehiclePreview(vehicle)">
                     <i class="fas fa-search-plus"></i>
                   </button>
                 </div>
@@ -215,7 +215,7 @@
                   <ds-badge [variant]="financialVariant(dossier.statutFinancier)">{{ financialLabel(dossier.statutFinancier) }}</ds-badge>
                 }
                 <div class="rule-row__actions">
-                  <button type="button" class="icon-btn" title="Aperçu rapide" (click)="openDossierPreview(dossier)">
+                  <button type="button" class="icon-btn" title="Aperçu rapide" aria-label="Aperçu rapide du dossier" (click)="openDossierPreview(dossier)">
                     <i class="fas fa-search-plus"></i>
                   </button>
                 </div>

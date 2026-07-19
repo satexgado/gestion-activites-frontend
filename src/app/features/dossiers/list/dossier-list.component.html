@@ -25,6 +25,7 @@
         class="icon-btn"
         (click)="toggleSortDirection()"
         [title]="sortDirection() === 'asc' ? 'Ordre croissant' : 'Ordre décroissant'"
+        [attr.aria-label]="sortDirection() === 'asc' ? 'Ordre croissant' : 'Ordre décroissant'"
       >
         <i class="fas" [class.fa-sort-amount-up]="sortDirection() === 'asc'" [class.fa-sort-amount-down]="sortDirection() === 'desc'"></i>
       </button>
@@ -88,11 +89,11 @@
                 <td class="text-sm">{{ dossier.etapeCourante }}</td>
                 <td class="text-sm">{{ dossier.dateCreation | date: 'd MMM y' }}</td>
                 <td class="actions-col">
-                  <a [routerLink]="['/dossiers', dossier.id]" class="icon-btn" title="Voir le détail">
+                  <a [routerLink]="['/dossiers', dossier.id]" class="icon-btn" title="Voir le détail" aria-label="Voir le détail">
                     <i class="fas fa-eye"></i>
                   </a>
                   @if (authService.hasPermission(Permission.DossiersWrite)) {
-                    <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" (click)="deleteDossier(dossier)">
+                    <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" aria-label="Supprimer" (click)="deleteDossier(dossier)">
                       <i class="fas fa-trash"></i>
                     </button>
                   }
@@ -130,9 +131,9 @@
             <div class="dossier-card__footer">
               <span class="text-xs dossier-card__date">{{ dossier.dateCreation | date: 'd MMM y' }}</span>
               <div class="dossier-card__actions">
-                <a [routerLink]="['/dossiers', dossier.id]" class="icon-btn" title="Voir le détail"><i class="fas fa-eye"></i></a>
+                <a [routerLink]="['/dossiers', dossier.id]" class="icon-btn" title="Voir le détail" aria-label="Voir le détail"><i class="fas fa-eye"></i></a>
                 @if (authService.hasPermission(Permission.DossiersWrite)) {
-                  <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" (click)="deleteDossier(dossier)">
+                  <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" aria-label="Supprimer" (click)="deleteDossier(dossier)">
                     <i class="fas fa-trash"></i>
                   </button>
                 }

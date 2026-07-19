@@ -129,7 +129,7 @@
                 </div>
                 <ds-badge [variant]="statusVariant(dossier.statut)">{{ statusLabel(dossier.statut) }}</ds-badge>
                 <div class="rule-row__actions">
-                  <a [routerLink]="['/dossiers', dossier.id]" class="icon-btn" title="Voir le détail">
+                  <a [routerLink]="['/dossiers', dossier.id]" class="icon-btn" title="Voir le détail" aria-label="Voir le détail">
                     <i class="fas fa-eye"></i>
                   </a>
                 </div>

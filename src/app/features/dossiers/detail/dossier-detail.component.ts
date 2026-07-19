@@ -11,6 +11,7 @@ import { DocumentTypeService } from '../../document-types/data/document-type.ser
 import { ProcessTemplateService } from '../../process-templates/data/process-template.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { Permission } from '../../../core/models/auth/permission.enum';
 import { Dossier, DossierDocument, DocumentStatus } from '../../../core/models/dossier/dossier.model';
 import { Client } from '../../../core/models/client/client.model';
@@ -53,6 +54,7 @@ export class DossierDetailComponent implements OnInit {
   private readonly processTemplateService = inject(ProcessTemplateService);
   protected readonly authService = inject(AuthService);
   private readonly notifications = inject(NotificationService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
 
   protected readonly Permission = Permission;
   protected readonly DocumentStatus = DocumentStatus;
@@ -172,17 +174,22 @@ export class DossierDetailComponent implements OnInit {
 
   protected cancelDossier(): void {
     const dossier = this.dossier();
-    if (!dossier || !window.confirm('Annuler ce dossier ?')) {
+    if (!dossier) {
       return;
     }
-    this.working.set(true);
-    this.workflowService.cancel(dossier.id).subscribe({
-      next: (updated) => {
-        this.applyUpdatedDossier(updated);
-        this.notifications.success('Dossier annulé.');
-      },
-      error: () => this.working.set(false),
-    });
+    this.confirmDialog
+      .confirm({ title: 'Annuler le dossier', message: 'Annuler ce dossier ?', danger: true })
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
+        this.working.set(true);
+        this.workflowService.cancel(dossier.id).subscribe({
+          next: (updated) => {
+            this.applyUpdatedDossier(updated);
+            this.notifications.success('Dossier annulé.');
+          },
+          error: () => this.working.set(false),
+        });
+      });
   }
 
   protected rejectDossier(): void {
@@ -206,13 +213,22 @@ export class DossierDetailComponent implements OnInit {
 
   protected deleteDossier(): void {
     const dossier = this.dossier();
-    if (!dossier || !window.confirm(`Supprimer le dossier "${dossier.reference}" ?`)) {
+    if (!dossier) {
       return;
     }
-    this.dossierService.delete(dossier.id).subscribe(() => {
-      this.notifications.success('Dossier supprimé.');
-      this.router.navigate(['/dossiers']);
-    });
+    this.confirmDialog
+      .confirm({
+        title: 'Supprimer le dossier',
+        message: `Supprimer le dossier "${dossier.reference}" ?`,
+        danger: true,
+      })
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
+        this.dossierService.delete(dossier.id).subscribe(() => {
+          this.notifications.success('Dossier supprimé.');
+          this.router.navigate(['/dossiers']);
+        });
+      });
   }
 
   protected uploadDocument(doc: DossierDocument): void {

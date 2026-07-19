@@ -1,18 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { BranchesForm } from './branches-form';
+import { BranchesFormComponent } from './branches-form.component';
 
 describe('BranchesForm', () => {
-  let component: BranchesForm;
-  let fixture: ComponentFixture<BranchesForm>;
+  let component: BranchesFormComponent;
+  let fixture: ComponentFixture<BranchesFormComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [BranchesForm]
+      imports: [BranchesFormComponent]
     })
     .compileComponents();
 
-    fixture = TestBed.createComponent(BranchesForm);
+    fixture = TestBed.createComponent(BranchesFormComponent);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });

@@ -61,7 +61,7 @@
                 <td>
                   <div class="cell-link">
                     <a [routerLink]="['/dossiers', dossier.id]" class="mono text-sm cell-link__text">{{ dossier.reference }}</a>
-                    <button type="button" class="icon-btn cell-link__preview" title="Aperçu rapide du dossier" (click)="openDossierPreview(dossier.id)">
+                    <button type="button" class="icon-btn cell-link__preview" title="Aperçu rapide du dossier" aria-label="Aperçu rapide du dossier" (click)="openDossierPreview(dossier.id)">
                       <i class="fas fa-search-plus"></i>
                     </button>
                   </div>
@@ -70,7 +70,7 @@
                   @if (dossier.client) {
                     <div class="cell-link">
                       <a [routerLink]="['/clients', dossier.client.id]" class="text-sm cell-link__text">{{ dossier.client.nom }}</a>
-                      <button type="button" class="icon-btn cell-link__preview" title="Aperçu rapide du client" (click)="openClientPreview(dossier.client.id)">
+                      <button type="button" class="icon-btn cell-link__preview" title="Aperçu rapide du client" aria-label="Aperçu rapide du client" (click)="openClientPreview(dossier.client.id)">
                         <i class="fas fa-search-plus"></i>
                       </button>
                     </div>
@@ -82,7 +82,7 @@
                   @if (dossier.vehicle) {
                     <div class="cell-link">
                       <a [routerLink]="['/vehicles', dossier.vehicle.id]" class="text-sm cell-link__text">{{ dossier.vehicle.label }}</a>
-                      <button type="button" class="icon-btn cell-link__preview" title="Aperçu rapide du véhicule" (click)="openVehiclePreview(dossier.vehicle.id)">
+                      <button type="button" class="icon-btn cell-link__preview" title="Aperçu rapide du véhicule" aria-label="Aperçu rapide du véhicule" (click)="openVehiclePreview(dossier.vehicle.id)">
                         <i class="fas fa-search-plus"></i>
                       </button>
                     </div>
@@ -130,7 +130,7 @@
             <div class="assignment-card__header">
               <div class="cell-link">
                 <a [routerLink]="['/dossiers', dossier.id]" class="mono text-base cell-link__text">{{ dossier.reference }}</a>
-                <button type="button" class="icon-btn cell-link__preview" title="Aperçu rapide du dossier" (click)="openDossierPreview(dossier.id)">
+                <button type="button" class="icon-btn cell-link__preview" title="Aperçu rapide du dossier" aria-label="Aperçu rapide du dossier" (click)="openDossierPreview(dossier.id)">
                   <i class="fas fa-search-plus"></i>
                 </button>
               </div>
@@ -142,7 +142,7 @@
               @if (dossier.client) {
                 <div class="cell-link">
                   <a [routerLink]="['/clients', dossier.client.id]" class="text-sm cell-link__text">{{ dossier.client.nom }}</a>
-                  <button type="button" class="icon-btn cell-link__preview" title="Aperçu rapide du client" (click)="openClientPreview(dossier.client.id)">
+                  <button type="button" class="icon-btn cell-link__preview" title="Aperçu rapide du client" aria-label="Aperçu rapide du client" (click)="openClientPreview(dossier.client.id)">
                     <i class="fas fa-search-plus"></i>
                   </button>
                 </div>
@@ -156,7 +156,7 @@
               @if (dossier.vehicle) {
                 <div class="cell-link">
                   <a [routerLink]="['/vehicles', dossier.vehicle.id]" class="text-sm cell-link__text">{{ dossier.vehicle.label }}</a>
-                  <button type="button" class="icon-btn cell-link__preview" title="Aperçu rapide du véhicule" (click)="openVehiclePreview(dossier.vehicle.id)">
+                  <button type="button" class="icon-btn cell-link__preview" title="Aperçu rapide du véhicule" aria-label="Aperçu rapide du véhicule" (click)="openVehiclePreview(dossier.vehicle.id)">
                     <i class="fas fa-search-plus"></i>
                   </button>
                 </div>

@@ -8,6 +8,7 @@ import { clientDisplayName } from '../../../core/utils/client-display-name.util'
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { Permission } from '../../../core/models/auth/permission.enum';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
@@ -26,6 +27,7 @@ export class ClientListComponent implements OnInit {
   private readonly clientService = inject(ClientService);
   private readonly importExportService = inject(ImportExportService);
   private readonly notifications = inject(NotificationService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
   protected readonly authService = inject(AuthService);
   protected readonly Permission = Permission;
 
@@ -135,13 +137,19 @@ export class ClientListComponent implements OnInit {
   }
 
   protected deleteClient(client: Client): void {
-    if (!window.confirm(`Supprimer le client "${this.displayName(client)}" ?`)) {
-      return;
-    }
-    this.clientService.delete(client.id).subscribe(() => {
-      this.notifications.success('Client supprimé.');
-      this.load();
-    });
+    this.confirmDialog
+      .confirm({
+        title: 'Supprimer le client',
+        message: `Supprimer le client "${this.displayName(client)}" ?`,
+        danger: true,
+      })
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
+        this.clientService.delete(client.id).subscribe(() => {
+          this.notifications.success('Client supprimé.');
+          this.load();
+        });
+      });
   }
 
   private load(): void {

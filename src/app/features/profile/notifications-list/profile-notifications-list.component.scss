@@ -87,3 +87,20 @@
   background: var(--color-accent);
   flex-shrink: 0;
 }
+
+// ---- Loading skeleton — mirrors .notif-item__icon/.notif-item__body shape. ----
+.skeleton--avatar {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+
+.skeleton--text {
+  height: 12px;
+  width: 60%;
+
+  & + .skeleton--text {
+    width: 35%;
+  }
+}

@@ -6,6 +6,7 @@ import { EmptyStateComponent, FileUploadComponent, FileUploadValue, HelpTooltipC
 import { PortalDossierService } from '../data/portal-dossier.service';
 import { PortalAgenceService, AgenceContact } from '../data/portal-agence.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { Dossier, DossierDocument, DocumentStatus, DossierStatus } from '../../../core/models/dossier/dossier.model';
 import { DOCUMENT_STATUS_LABELS } from '../../../core/config/route-data.types';
 import { documentStatusVariant } from '../../../core/utils/status-variant.util';
@@ -37,6 +38,7 @@ export class DossierViewComponent implements OnInit {
   private readonly portalDossierService = inject(PortalDossierService);
   private readonly portalAgenceService = inject(PortalAgenceService);
   private readonly notifications = inject(NotificationService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
 
   protected readonly DocumentStatus = DocumentStatus;
   protected readonly DossierStatus = DossierStatus;
@@ -113,21 +115,30 @@ export class DossierViewComponent implements OnInit {
 
   protected cancelDossier(): void {
     const dossier = this.dossier();
-    if (!dossier || !window.confirm('Annuler cette demande ? Cette action est irréversible.')) {
+    if (!dossier) {
       return;
     }
-    this.working.set(true);
-    this.portalDossierService.cancel(dossier.id).subscribe({
-      next: () => {
-        this.working.set(false);
-        this.notifications.success('Demande annulée.');
-        this.router.navigate(['/portal']);
-      },
-      error: (err) => {
-        this.working.set(false);
-        this.notifications.error(err?.error?.message ?? 'Impossible d\'annuler cette demande.');
-      },
-    });
+    this.confirmDialog
+      .confirm({
+        title: 'Annuler la demande',
+        message: 'Annuler cette demande ? Cette action est irréversible.',
+        danger: true,
+      })
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
+        this.working.set(true);
+        this.portalDossierService.cancel(dossier.id).subscribe({
+          next: () => {
+            this.working.set(false);
+            this.notifications.success('Demande annulée.');
+            this.router.navigate(['/portal']);
+          },
+          error: (err) => {
+            this.working.set(false);
+            this.notifications.error(err?.error?.message ?? 'Impossible d\'annuler cette demande.');
+          },
+        });
+      });
   }
 
   private load(id: number): void {

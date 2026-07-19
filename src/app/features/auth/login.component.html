@@ -23,20 +23,22 @@
         <p>Accédez à votre espace de suivi</p>
       </div>
 
-      <div class="error-message" id="errorMsg">
-        <i class="fas fa-exclamation-triangle"></i>
-        <span>Identifiants incorrects. Veuillez réessayer.</span>
-      </div>
+      @if (errorMessage(); as msg) {
+        <div class="error-message" role="alert" aria-live="assertive">
+          <i class="fas fa-exclamation-triangle"></i>
+          <span>{{ msg }}</span>
+        </div>
+      }
 
       <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
         <div class="input-group">
-          <label><i class="fas fa-envelope"></i> Email professionnel</label>
-          <input type="email" id="email" placeholder="exemple@autosuivi.fr" type="email" formControlName="email" required
+          <label for="email"><i class="fas fa-envelope"></i> Email professionnel</label>
+          <input type="email" id="email" placeholder="exemple@autosuivi.fr" formControlName="email" required
             autocomplete="email">
         </div>
         <div class="input-group">
-          <label><i class="fas fa-lock"></i> Mot de passe</label>
-          <input type="password" id="password" type="password" formControlName="password" placeholder="••••••••" required
+          <label for="password"><i class="fas fa-lock"></i> Mot de passe</label>
+          <input type="password" id="password" formControlName="password" placeholder="••••••••" required
             autocomplete="current-password">
         </div>
         <div class="forgot-link">

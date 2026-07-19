@@ -56,14 +56,14 @@
               <ds-badge variant="neutral">Système</ds-badge>
             }
             <div class="rule-row__actions">
-              <button type="button" class="icon-btn" title="Aperçu du rôle" (click)="openRolePreview(role)">
+              <button type="button" class="icon-btn" title="Aperçu du rôle" aria-label="Aperçu du rôle" (click)="openRolePreview(role)">
                 <i class="fas fa-search-plus"></i>
               </button>
               @if (!role.isSystem) {
-                <a [routerLink]="[role.id, 'edit']" class="icon-btn" title="Modifier">
+                <a [routerLink]="[role.id, 'edit']" class="icon-btn" title="Modifier" aria-label="Modifier">
                   <i class="fas fa-pen"></i>
                 </a>
-                <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" (click)="deleteRole(role)">
+                <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" aria-label="Supprimer" (click)="deleteRole(role)">
                   <i class="fas fa-trash"></i>
                 </button>
               }

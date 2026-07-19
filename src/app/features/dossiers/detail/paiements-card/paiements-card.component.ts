@@ -5,6 +5,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, ValidatorFn, Validators } 
 import { PaiementService } from '../../data/paiement.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { NotificationService } from '../../../../core/services/notification.service';
+import { ConfirmDialogService } from '../../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { Permission } from '../../../../core/models/auth/permission.enum';
 import { Dossier } from '../../../../core/models/dossier/dossier.model';
 import { formatFcfa } from '../../../../core/utils/currency.util';
@@ -21,6 +22,7 @@ export class PaiementsCardComponent {
   private readonly paiementService = inject(PaiementService);
   protected readonly authService = inject(AuthService);
   private readonly notifications = inject(NotificationService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
 
   protected readonly Permission = Permission;
   protected readonly formatFcfa = formatFcfa;
@@ -97,20 +99,22 @@ export class PaiementsCardComponent {
   }
 
   protected deletePaiement(paiementId: number): void {
-    if (!window.confirm('Supprimer ce paiement ?')) {
-      return;
-    }
-    this.deletingId.set(paiementId);
-    this.paiementService.remove(this.dossier().id, paiementId).subscribe({
-      next: (updated) => {
-        this.dossierUpdated.emit(updated);
-        this.notifications.success('Paiement supprimé.');
-        this.deletingId.set(null);
-      },
-      error: () => {
-        this.deletingId.set(null);
-        this.notifications.error('Impossible de supprimer ce paiement.');
-      },
-    });
+    this.confirmDialog
+      .confirm({ title: 'Supprimer le paiement', message: 'Supprimer ce paiement ?', danger: true })
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
+        this.deletingId.set(paiementId);
+        this.paiementService.remove(this.dossier().id, paiementId).subscribe({
+          next: (updated) => {
+            this.dossierUpdated.emit(updated);
+            this.notifications.success('Paiement supprimé.');
+            this.deletingId.set(null);
+          },
+          error: () => {
+            this.deletingId.set(null);
+            this.notifications.error('Impossible de supprimer ce paiement.');
+          },
+        });
+      });
   }
 }

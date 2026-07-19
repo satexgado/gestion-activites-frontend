@@ -26,6 +26,7 @@
         class="icon-btn"
         (click)="toggleSortDirection()"
         [title]="sortDirection() === 'asc' ? 'Ordre croissant' : 'Ordre décroissant'"
+        [attr.aria-label]="sortDirection() === 'asc' ? 'Ordre croissant' : 'Ordre décroissant'"
       >
         <i class="fas" [class.fa-sort-amount-up]="sortDirection() === 'asc'" [class.fa-sort-amount-down]="sortDirection() === 'desc'"></i>
       </button>
@@ -68,10 +69,10 @@
             }
             @if (authService.hasPermission(Permission.DocumentTypesManage)) {
               <div class="rule-row__actions">
-                <a [routerLink]="[documentType.id, 'edit']" class="icon-btn" title="Modifier">
+                <a [routerLink]="[documentType.id, 'edit']" class="icon-btn" title="Modifier" aria-label="Modifier">
                   <i class="fas fa-pen"></i>
                 </a>
-                <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" (click)="deleteDocumentType(documentType)">
+                <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" aria-label="Supprimer" (click)="deleteDocumentType(documentType)">
                   <i class="fas fa-trash"></i>
                 </button>
               </div>

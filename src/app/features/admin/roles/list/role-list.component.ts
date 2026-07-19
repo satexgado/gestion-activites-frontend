@@ -9,6 +9,7 @@ import { Role } from '../../../../core/models/admin/role.model';
 import { PermissionCatalogItem } from '../../../../core/models/admin/permission-catalog-item.model';
 import { AdminUser } from '../../../../core/models/admin/admin-user.model';
 import { NotificationService } from '../../../../core/services/notification.service';
+import { ConfirmDialogService } from '../../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { groupPermissionsByCatalog, PermissionGroup } from '../../../../core/utils/permission-group.util';
 import { DsCardComponent } from '../../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../../design-system/ui/ds-badge/ds-badge.component';
@@ -25,6 +26,7 @@ export class RoleListComponent implements OnInit {
   private readonly permissionCatalogService = inject(PermissionCatalogService);
   private readonly userService = inject(AdminUserService);
   private readonly notifications = inject(NotificationService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
 
   protected readonly rows = signal<Role[]>([]);
   protected readonly loading = signal(false);
@@ -92,18 +94,20 @@ export class RoleListComponent implements OnInit {
   }
 
   protected deleteRole(role: Role): void {
-    if (!window.confirm(`Supprimer le rôle "${role.label}" ?`)) {
-      return;
-    }
-    this.roleService.delete(role.id).subscribe({
-      next: () => {
-        this.notifications.success('Rôle supprimé.');
-        this.load();
-      },
-      error: (err) => {
-        this.notifications.error(err?.error?.message ?? 'Suppression impossible.');
-      },
-    });
+    this.confirmDialog
+      .confirm({ title: 'Supprimer le rôle', message: `Supprimer le rôle "${role.label}" ?`, danger: true })
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
+        this.roleService.delete(role.id).subscribe({
+          next: () => {
+            this.notifications.success('Rôle supprimé.');
+            this.load();
+          },
+          error: (err) => {
+            this.notifications.error(err?.error?.message ?? 'Suppression impossible.');
+          },
+        });
+      });
   }
 
   private load(): void {

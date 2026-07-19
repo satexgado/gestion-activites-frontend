@@ -167,4 +167,48 @@
       </div>
     </div>
   </section>
+
+  <section class="ds-section">
+    <h2 class="text-xl">Conventions — Responsive</h2>
+    <p class="text-base ds-section__desc">
+      Trois paliers partagés dans <code class="mono">src/styles/_breakpoints.scss</code> : 640px
+      (empilement d'en-tête/formulaire), 768px (bascule tableau → cartes, le seuil porteur utilisé
+      par <code class="mono">shared/ui/data-table</code>), 900px (<code class="mono">.detail-layout</code>
+      2 colonnes → 1). Chaque feuille de style de composant qui veut le mixin doit l'importer
+      localement (Angular compile chaque feuille isolément) :
+    </p>
+    <pre class="ds-code mono text-sm">@use '.../styles/breakpoints' as bp;
+
+@include bp.until(md) {{ '{' }}
+  // règles en dessous de 768px
+{{ '}' }}</pre>
+  </section>
+
+  <section class="ds-section">
+    <h2 class="text-xl">Conventions — Accessibilité</h2>
+    <p class="text-base ds-section__desc">
+      <code class="mono">.sr-only</code> masque visuellement un texte tout en le laissant lu par
+      les lecteurs d'écran (contexte d'icônes seules, indicateurs non-lus). <code class="mono">.skip-link</code>
+      est le premier élément focusable de chaque coque (<code class="mono">backoffice-shell</code>,
+      <code class="mono">portal-shell</code>) — masqué jusqu'au focus, il fait passer directement au
+      <code class="mono">&lt;main id="main-content"&gt;</code>.
+    </p>
+  </section>
+
+  <section class="ds-section">
+    <h2 class="text-xl">Conventions — Confirmation destructive</h2>
+    <p class="text-base ds-section__desc">
+      Remplace <code class="mono">window.confirm(...)</code> par un dialogue stylé, accessible
+      (piège de focus, Escape, restauration du focus) — injecter
+      <code class="mono">ConfirmDialogService</code> et appeler
+      <code class="mono">.confirm({{ '{' }} title, message, danger {{ '}' }})</code>, qui retourne un
+      <code class="mono">Observable&lt;boolean&gt;</code> :
+    </p>
+    <pre class="ds-code mono text-sm">this.confirmDialog
+  .confirm({{ '{' }} title: 'Supprimer le client', message: `Supprimer "${{ '{' }}name{{ '}' }}" ?`, danger: true {{ '}' }})
+  .subscribe((confirmed) => {{ '{' }}
+    if (!confirmed) return;
+    // ... action destructive
+  {{ '}' }});</pre>
+  </section>
 </div>

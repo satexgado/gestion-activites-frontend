@@ -26,6 +26,7 @@
         class="icon-btn"
         (click)="toggleSortDirection()"
         [title]="sortDirection() === 'asc' ? 'Ordre croissant' : 'Ordre décroissant'"
+        [attr.aria-label]="sortDirection() === 'asc' ? 'Ordre croissant' : 'Ordre décroissant'"
       >
         <i class="fas" [class.fa-sort-amount-up]="sortDirection() === 'asc'" [class.fa-sort-amount-down]="sortDirection() === 'desc'"></i>
       </button>
@@ -33,7 +34,7 @@
   </div>
 
   <div class="filters" #filtersRef>
-    <button type="button" class="btn btn--secondary" [class.btn--active]="filtersOpen()" (click)="toggleFiltersPanel()" title="Filtres">
+    <button type="button" class="btn btn--secondary" [class.btn--active]="filtersOpen()" (click)="toggleFiltersPanel()" title="Filtres" [attr.aria-expanded]="filtersOpen()">
       <i class="fas fa-sliders-h"></i> Filtres
       @if (activeFilterCount() > 0) {
         <span class="filters__count">{{ activeFilterCount() }}</span>
@@ -168,14 +169,14 @@
                   }
                 </td>
                 <td class="actions-col">
-                  <a [routerLink]="[client.id]" class="icon-btn" title="Voir le détail">
+                  <a [routerLink]="[client.id]" class="icon-btn" title="Voir le détail" aria-label="Voir le détail">
                     <i class="fas fa-eye"></i>
                   </a>
                   @if (authService.hasPermission(Permission.ClientsWrite)) {
-                    <a [routerLink]="[client.id, 'edit']" class="icon-btn" title="Modifier">
+                    <a [routerLink]="[client.id, 'edit']" class="icon-btn" title="Modifier" aria-label="Modifier">
                       <i class="fas fa-pen"></i>
                     </a>
-                    <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" (click)="deleteClient(client)">
+                    <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" aria-label="Supprimer" (click)="deleteClient(client)">
                       <i class="fas fa-trash"></i>
                     </button>
                   }
@@ -250,20 +251,21 @@
               <span class="text-sm client-card__phone"><i class="fas fa-phone"></i> {{ client.telephone }}</span>
             }
             <div class="client-card__actions">
-              <a [routerLink]="[client.id]" class="icon-btn" title="Voir le détail"><i class="fas fa-eye"></i></a>
+              <a [routerLink]="[client.id]" class="icon-btn" title="Voir le détail" aria-label="Voir le détail"><i class="fas fa-eye"></i></a>
               @if (authService.isFullAccess && !client.hasAccount) {
                 <a
                   [routerLink]="['/admin/users/new']"
                   [queryParams]="{ role: 'client', clientId: client.id }"
                   class="icon-btn"
                   title="Créer un compte portail"
+                  aria-label="Créer un compte portail"
                 >
                   <i class="fas fa-user-plus"></i>
                 </a>
               }
               @if (authService.hasPermission(Permission.ClientsWrite)) {
-                <a [routerLink]="[client.id, 'edit']" class="icon-btn" title="Modifier"><i class="fas fa-pen"></i></a>
-                <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" (click)="deleteClient(client)">
+                <a [routerLink]="[client.id, 'edit']" class="icon-btn" title="Modifier" aria-label="Modifier"><i class="fas fa-pen"></i></a>
+                <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" aria-label="Supprimer" (click)="deleteClient(client)">
                   <i class="fas fa-trash"></i>
                 </button>
               }

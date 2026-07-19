@@ -55,11 +55,11 @@
           <span class="dataset-card__name">{{ dataset.controls.libelle.value || 'Série sans nom' }}</span>
 
           <div class="dataset-card__actions">
-            <button type="button" class="icon-btn" title="Dupliquer cette série" (click)="duplicateDataset(dataset)">
+            <button type="button" class="icon-btn" title="Dupliquer cette série" aria-label="Dupliquer cette série" (click)="duplicateDataset(dataset)">
               <i class="fas fa-clone"></i>
             </button>
             @if (datasets.length > 1) {
-              <button type="button" class="icon-btn icon-btn--danger" title="Supprimer cette série" (click)="removeDataset(dataset, i)">
+              <button type="button" class="icon-btn icon-btn--danger" title="Supprimer cette série" aria-label="Supprimer cette série" (click)="removeDataset(dataset, i)">
                 <i class="fas fa-trash"></i>
               </button>
             }
@@ -95,7 +95,7 @@
             <div class="dataset-card__row">
               <div class="field">
                 <label>Libellé</label>
-                <input type="text" class="input" placeholder="libellé" formControlName="libelle" />
+                <input type="text" class="input" placeholder="libellé" formControlName="libelle" aria-label="Libellé de la série" />
               </div>
               <div class="field dataset-card__color-field">
                 <label>Coul.</label>
@@ -105,7 +105,7 @@
 
             <div class="field">
               <label>Type</label>
-              <select class="select" formControlName="chartType" title="Type de graphique pour cette série">
+              <select class="select" formControlName="chartType" title="Type de graphique pour cette série" aria-label="Type de graphique pour cette série">
                 @for (type of chartTypes(); track type) {
                   <option [value]="type">{{ chartTypeLabel(type) }}</option>
                 }
@@ -196,7 +196,7 @@
                     <span class="field-error" role="alert">Valeur de filtre invalide.</span>
                   }
 
-                  <button type="button" class="icon-btn icon-btn--danger" title="Supprimer ce filtre" (click)="removeFilter(dataset, fi)">
+                  <button type="button" class="icon-btn icon-btn--danger" title="Supprimer ce filtre" aria-label="Supprimer ce filtre" (click)="removeFilter(dataset, fi)">
                     <i class="fas fa-trash"></i>
                   </button>
                 </div>

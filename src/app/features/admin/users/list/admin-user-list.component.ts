@@ -10,6 +10,7 @@ import { Role } from '../../../../core/models/admin/role.model';
 import { PermissionCatalogItem } from '../../../../core/models/admin/permission-catalog-item.model';
 import { PaginationMeta } from '../../../../core/models/common/pagination.model';
 import { NotificationService } from '../../../../core/services/notification.service';
+import { ConfirmDialogService } from '../../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { groupPermissionsByCatalog, PermissionGroup } from '../../../../core/utils/permission-group.util';
 import { DsCardComponent } from '../../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../../design-system/ui/ds-badge/ds-badge.component';
@@ -35,6 +36,7 @@ export class AdminUserListComponent implements OnInit {
   private readonly roleService = inject(RoleService);
   private readonly permissionCatalogService = inject(PermissionCatalogService);
   private readonly notifications = inject(NotificationService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
 
   protected readonly rows = signal<AdminUser[]>([]);
   protected readonly meta = signal<PaginationMeta | null>(null);
@@ -120,13 +122,15 @@ export class AdminUserListComponent implements OnInit {
   protected toggleStatus(user: AdminUser): void {
     const nextActive = !user.isActive;
     const verb = nextActive ? 'réactiver' : 'désactiver';
-    if (!window.confirm(`Voulez-vous ${verb} le compte de "${user.name}" ?`)) {
-      return;
-    }
-    this.userService.updateStatus(user.id, nextActive).subscribe(() => {
-      this.notifications.success(nextActive ? 'Compte réactivé.' : 'Compte désactivé.');
-      this.load();
-    });
+    this.confirmDialog
+      .confirm({ title: `Confirmer`, message: `Voulez-vous ${verb} le compte de "${user.name}" ?` })
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
+        this.userService.updateStatus(user.id, nextActive).subscribe(() => {
+          this.notifications.success(nextActive ? 'Compte réactivé.' : 'Compte désactivé.');
+          this.load();
+        });
+      });
   }
 
   private load(): void {

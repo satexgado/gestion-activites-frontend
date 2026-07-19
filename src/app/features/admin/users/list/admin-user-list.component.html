@@ -78,10 +78,10 @@
                   <ds-badge [variant]="user.isActive ? 'success' : 'neutral'">{{ user.isActive ? 'Actif' : 'Désactivé' }}</ds-badge>
                 </td>
                 <td class="actions-col">
-                  <button type="button" class="icon-btn" title="Aperçu du rôle" (click)="openUserPreview(user)">
+                  <button type="button" class="icon-btn" title="Aperçu du rôle" aria-label="Aperçu du rôle" (click)="openUserPreview(user)">
                     <i class="fas fa-search-plus"></i>
                   </button>
-                  <a [routerLink]="[user.id, 'edit']" class="icon-btn" title="Modifier">
+                  <a [routerLink]="[user.id, 'edit']" class="icon-btn" title="Modifier" aria-label="Modifier">
                     <i class="fas fa-pen"></i>
                   </a>
                   <button
@@ -89,6 +89,7 @@
                     class="icon-btn"
                     [class.icon-btn--danger]="user.isActive"
                     [title]="user.isActive ? 'Désactiver' : 'Réactiver'"
+                    [attr.aria-label]="user.isActive ? 'Désactiver' : 'Réactiver'"
                     (click)="toggleStatus(user)"
                   >
                     <i class="fas" [class.fa-toggle-off]="user.isActive" [class.fa-toggle-on]="!user.isActive"></i>
@@ -134,10 +135,10 @@
             <div class="user-card__footer">
               <span class="text-sm user-card__role">{{ user.roleLabel }}</span>
               <div class="user-card__actions">
-                <button type="button" class="icon-btn" title="Aperçu du rôle" (click)="openUserPreview(user)">
+                <button type="button" class="icon-btn" title="Aperçu du rôle" aria-label="Aperçu du rôle" (click)="openUserPreview(user)">
                   <i class="fas fa-search-plus"></i>
                 </button>
-                <a [routerLink]="[user.id, 'edit']" class="icon-btn" title="Modifier">
+                <a [routerLink]="[user.id, 'edit']" class="icon-btn" title="Modifier" aria-label="Modifier">
                   <i class="fas fa-pen"></i>
                 </a>
                 <button
@@ -145,6 +146,7 @@
                   class="icon-btn"
                   [class.icon-btn--danger]="user.isActive"
                   [title]="user.isActive ? 'Désactiver' : 'Réactiver'"
+                  [attr.aria-label]="user.isActive ? 'Désactiver' : 'Réactiver'"
                   (click)="toggleStatus(user)"
                 >
                   <i class="fas" [class.fa-toggle-off]="user.isActive" [class.fa-toggle-on]="!user.isActive"></i>

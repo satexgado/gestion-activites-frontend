@@ -9,6 +9,7 @@ import { Client } from '../../../core/models/client/client.model';
 import { Dossier } from '../../../core/models/dossier/dossier.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { Permission } from '../../../core/models/auth/permission.enum';
 import { vehicleTypeIcon, vehicleTypeLabel } from '../../../core/utils/vehicle-type.util';
 import { DOSSIER_STATUS_LABELS } from '../../../core/config/route-data.types';
@@ -30,6 +31,7 @@ export class VehicleDetailComponent implements OnInit {
   private readonly clientService = inject(ClientService);
   private readonly dossierService = inject(DossierService);
   private readonly notifications = inject(NotificationService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
   protected readonly authService = inject(AuthService);
   protected readonly Permission = Permission;
 
@@ -60,13 +62,19 @@ export class VehicleDetailComponent implements OnInit {
     if (!vehicle) {
       return;
     }
-    if (!window.confirm(`Supprimer le véhicule "${vehicle.marque} ${vehicle.modele}" ?`)) {
-      return;
-    }
-    this.vehicleService.delete(vehicle.id).subscribe(() => {
-      this.notifications.success('Véhicule supprimé.');
-      this.router.navigate(['/vehicles']);
-    });
+    this.confirmDialog
+      .confirm({
+        title: 'Supprimer le véhicule',
+        message: `Supprimer le véhicule "${vehicle.marque} ${vehicle.modele}" ?`,
+        danger: true,
+      })
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
+        this.vehicleService.delete(vehicle.id).subscribe(() => {
+          this.notifications.success('Véhicule supprimé.');
+          this.router.navigate(['/vehicles']);
+        });
+      });
   }
 
   private load(id: number): void {
