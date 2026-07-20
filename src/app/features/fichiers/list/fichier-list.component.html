@@ -49,13 +49,14 @@
         </div>
 
         <div class="filters__field">
-          <label for="filter-client">Client</label>
-          <select id="filter-client" [value]="clientFilter()" (change)="onClientFilterChange($any($event.target).value)">
-            <option value="">Tous</option>
-            @for (client of clients(); track client.id) {
-              <option [value]="client.id">{{ displayName(client) }}</option>
-            }
-          </select>
+          <ds-searchable-select
+            id="filter-client"
+            label="Client"
+            [formControl]="clientFilterControl"
+            placeholder="Tous"
+            [search]="clientSearch"
+            [loadPage]="clientLoadAll"
+          />
         </div>
 
         <div class="filters__field">

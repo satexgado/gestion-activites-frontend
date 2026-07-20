@@ -1,6 +1,14 @@
 import { Component, signal } from '@angular/core';
+import { Observable, of } from 'rxjs';
+import { delay } from 'rxjs/operators';
 import { DsBadgeComponent, DsBadgeVariant } from '../ui/ds-badge/ds-badge.component';
 import { DsCardComponent } from '../ui/ds-card/ds-card.component';
+import {
+  DsSearchableSelectComponent,
+  SearchableSelectOption,
+  SearchableSelectSuggestions,
+} from '../ui/ds-searchable-select/ds-searchable-select.component';
+import { normalizeForSearch } from '../../core/utils/normalize-for-search.util';
 
 interface ColorSwatch {
   token: string;
@@ -22,7 +30,7 @@ interface StatusSample {
 @Component({
   selector: 'app-design-system-page',
   standalone: true,
-  imports: [DsBadgeComponent, DsCardComponent],
+  imports: [DsBadgeComponent, DsCardComponent, DsSearchableSelectComponent],
   templateUrl: './design-system-page.component.html',
   styleUrl: './design-system-page.component.scss',
 })
@@ -81,4 +89,52 @@ export class DesignSystemPageComponent {
   protected toggleTheme(): void {
     this.theme.update((t) => (t === 'light' ? 'dark' : 'light'));
   }
+
+  // ---- ds-searchable-select demo data — a fake "client" catalog large enough
+  // to show filtering/debounce/spinner behavior without a real API. ----
+  protected readonly demoStatusOptions: SearchableSelectOption[] = [
+    { id: 'brouillon', label: 'Brouillon' },
+    { id: 'en_cours', label: 'En cours' },
+    { id: 'attente_client', label: 'Attente client' },
+    { id: 'attente_admin', label: 'Attente admin' },
+    { id: 'finalise', label: 'Finalisé' },
+    { id: 'annule', label: 'Annulé' },
+    { id: 'rejete', label: 'Rejeté' },
+  ];
+
+  private readonly demoClients: SearchableSelectOption[] = [
+    { id: 1, label: 'Dupont Jean' },
+    { id: 2, label: 'Lefebvre Marie' },
+    { id: 3, label: 'Benali Ahmed' },
+    { id: 4, label: 'Ndiaye Fatou' },
+    { id: 5, label: 'Éric Désérable' },
+    { id: 6, label: 'Garage Moderne SAS' },
+    { id: 7, label: 'Transport Rapide SARL' },
+    { id: 8, label: 'Amélie Côté' },
+    { id: 9, label: 'René Larivière' },
+    { id: 10, label: 'Zoé Béranger' },
+  ];
+
+  /** Simulated server search — 400ms artificial latency so the spinner is actually visible in the demo. */
+  protected demoClientSearch = (query: string): Observable<SearchableSelectOption[]> => {
+    const q = normalizeForSearch(query);
+    return of(this.demoClients.filter((c) => normalizeForSearch(c.label).includes(q))).pipe(delay(400));
+  };
+
+  /** Simulated suggestions endpoint — fixed récents/fréquents split, 300ms artificial latency. */
+  protected demoClientSuggestions = (): Observable<SearchableSelectSuggestions> =>
+    of({
+      recents: this.demoClients.slice(0, 3),
+      frequents: [this.demoClients[3], this.demoClients[5], this.demoClients[7]],
+    }).pipe(delay(300));
+
+  /** Synthetic 150-entry dataset — big enough to actually exercise pagination/exhaustion (ALL_PAGE_SIZE=100 in the component), unlike the 10-entry demoClients used for search/suggestions above. */
+  private readonly demoClientsAll: SearchableSelectOption[] = Array.from({ length: 150 }, (_, i) => ({
+    id: 1000 + i,
+    label: `Client démo ${i + 1}`,
+  }));
+
+  /** Simulated "Tous" pagination — mirrors loadPage(offset, limit); real screens page through ClientService.list({ page, per_page }). 250ms artificial latency per page. */
+  protected demoClientLoadAll = (offset: number, limit: number): Observable<SearchableSelectOption[]> =>
+    of(this.demoClientsAll.slice(offset, offset + limit)).pipe(delay(250));
 }

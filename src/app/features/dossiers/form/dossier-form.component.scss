@@ -79,15 +79,22 @@
   color: var(--color-danger);
 }
 
+// ds-searchable-select renders its own internal <label> (no slot to inject the
+// numbered badge inline like the old native-<select> markup did), so the badge is
+// positioned absolutely over the field's top-left corner instead, with the field
+// content padded clear of it.
 .numbered-field {
-  label {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
+  position: relative;
+  padding-left: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 
 .numbered-field__badge {
+  position: absolute;
+  top: 2px;
+  left: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -102,6 +109,14 @@
 }
 
 .select--lg {
+  height: 44px;
+  font-size: var(--text-base);
+}
+
+// ds-searchable-select's closed-state trigger/open-state input reuse .select/.input
+// from primitives — bump them to the same --lg sizing as the native selects they replace.
+.numbered-field ::ng-deep .ds-searchable-select__trigger,
+.numbered-field ::ng-deep .ds-searchable-select__input {
   height: 44px;
   font-size: var(--text-base);
 }

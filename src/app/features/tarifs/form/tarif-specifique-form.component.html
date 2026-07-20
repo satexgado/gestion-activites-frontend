@@ -8,43 +8,27 @@
   <form [formGroup]="form" (ngSubmit)="submit()" class="tarif-form">
     <ds-card class="form-card">
       <div class="form-grid">
-        <div class="field">
-          <label for="clientId">Client <span class="required">*</span></label>
-          <select
-            id="clientId"
-            class="select"
-            formControlName="clientId"
-            [attr.aria-invalid]="form.controls.clientId.invalid && form.controls.clientId.touched ? true : null"
-            [attr.aria-describedby]="form.controls.clientId.invalid && form.controls.clientId.touched ? 'clientId-error' : null"
-          >
-            <option [ngValue]="null">Choisir un client</option>
-            @for (client of clients(); track client.id) {
-              <option [ngValue]="client.id">{{ clientDisplayName(client) }}</option>
-            }
-          </select>
-          @if (form.controls.clientId.invalid && form.controls.clientId.touched) {
-            <span id="clientId-error" class="field-error" role="alert">Client requis.</span>
-          }
-        </div>
+        <ds-searchable-select
+          id="clientId"
+          label="Client"
+          formControlName="clientId"
+          [required]="true"
+          placeholder="Rechercher un client…"
+          [search]="clientSearch"
+          [getSuggestions]="clientSuggestions"
+          [loadPage]="clientLoadAll"
+          [errorMessage]="form.controls.clientId.invalid && form.controls.clientId.touched ? 'Client requis.' : null"
+        />
 
-        <div class="field">
-          <label for="processTemplateId">Type de démarche <span class="required">*</span></label>
-          <select
-            id="processTemplateId"
-            class="select"
-            formControlName="processTemplateId"
-            [attr.aria-invalid]="form.controls.processTemplateId.invalid && form.controls.processTemplateId.touched ? true : null"
-            [attr.aria-describedby]="form.controls.processTemplateId.invalid && form.controls.processTemplateId.touched ? 'processTemplateId-error' : null"
-          >
-            <option [ngValue]="null">Choisir un type de démarche</option>
-            @for (template of processTemplates(); track template.id) {
-              <option [ngValue]="template.id">{{ template.label }}</option>
-            }
-          </select>
-          @if (form.controls.processTemplateId.invalid && form.controls.processTemplateId.touched) {
-            <span id="processTemplateId-error" class="field-error" role="alert">Type de démarche requis.</span>
-          }
-        </div>
+        <ds-searchable-select
+          id="processTemplateId"
+          label="Type de démarche"
+          formControlName="processTemplateId"
+          [required]="true"
+          placeholder="Rechercher un type de démarche…"
+          [options]="processTemplateOptions()"
+          [errorMessage]="form.controls.processTemplateId.invalid && form.controls.processTemplateId.touched ? 'Type de démarche requis.' : null"
+        />
       </div>
 
       @if (form.controls.clientId.value && form.controls.processTemplateId.value) {

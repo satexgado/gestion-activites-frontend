@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ReactiveFormsModule, Validators, NonNullableFormBuilder } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TarifBaseService } from '../data/tarif-base.service';
@@ -9,11 +9,15 @@ import { ProcessTemplate } from '../../../core/models/process-template/process-t
 import { TarifBase } from '../../../core/models/tarif/tarif-base.model';
 import { formatFcfa } from '../../../core/utils/currency.util';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
+import {
+  DsSearchableSelectComponent,
+  SearchableSelectOption,
+} from '../../../design-system/ui/ds-searchable-select/ds-searchable-select.component';
 
 /** Create-only — tarifs_base is an append-only history, see TarifBaseController. */
 @Component({
   selector: 'app-tarif-base-form',
-  imports: [ReactiveFormsModule, RouterLink, DsCardComponent, DatePipe],
+  imports: [ReactiveFormsModule, RouterLink, DsCardComponent, DatePipe, DsSearchableSelectComponent],
   templateUrl: './tarif-base-form.component.html',
   styleUrl: './tarif-form.component.scss',
 })
@@ -28,6 +32,11 @@ export class TarifBaseFormComponent implements OnInit {
   protected readonly saving = signal(false);
   protected readonly processTemplates = signal<ProcessTemplate[]>([]);
   protected readonly formatFcfa = formatFcfa;
+
+  /** ds-searchable-select options for Type de démarche — already fully loaded, simple client-side filtering, no suggestions. */
+  protected readonly processTemplateOptions = computed<SearchableSelectOption[]>(() =>
+    this.processTemplates().map((t) => ({ id: t.id, label: t.label }))
+  );
 
   /** Currently-effective rate per template, keyed by processTemplateId — lets the form show
    * "Tarif de base actuel" for whichever type is selected without an extra request per change. */

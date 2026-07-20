@@ -13,24 +13,18 @@
           <h2>Propriétaire</h2>
         </div>
 
-        <div class="field">
-          <label for="clientId">Client <span class="required">*</span></label>
-          <select
-            id="clientId"
-            class="select"
-            formControlName="clientId"
-            [attr.aria-invalid]="form.controls.clientId.invalid && form.controls.clientId.touched ? true : null"
-            [attr.aria-describedby]="form.controls.clientId.invalid && form.controls.clientId.touched ? 'clientId-error' : null"
-          >
-            <option [value]="null" disabled>Choisir un client</option>
-            @for (client of clients(); track client.id) {
-              <option [value]="client.id">{{ client.nom }} {{ client.prenom }} ({{ client.email }})</option>
-            }
-          </select>
-          @if (form.controls.clientId.invalid && form.controls.clientId.touched) {
-            <span id="clientId-error" class="field-error" role="alert">Client requis.</span>
-          }
-        </div>
+        <ds-searchable-select
+          id="clientId"
+          label="Client"
+          formControlName="clientId"
+          [required]="true"
+          placeholder="Rechercher un client…"
+          [search]="clientSearch"
+          [getSuggestions]="clientSuggestions"
+          [loadPage]="clientLoadAll"
+          [initialOption]="clientInitialOption()"
+          [errorMessage]="form.controls.clientId.invalid && form.controls.clientId.touched ? 'Client requis.' : null"
+        />
       </ds-card>
 
       <ds-card class="form-section">

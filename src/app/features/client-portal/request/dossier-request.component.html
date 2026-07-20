@@ -24,22 +24,17 @@
       </div>
 
       <div class="field numbered-field">
-        <label><span class="numbered-field__badge">2</span> Véhicule <span class="required">*</span></label>
+        <label for="vehicleId"><span class="numbered-field__badge">2</span> Véhicule <span class="required">*</span></label>
 
         @if (!addingVehicle()) {
-          <select id="vehicleId" class="select select--lg" formControlName="vehicleId" [disabled]="vehiclesLoading()">
-            @if (vehiclesLoading()) {
-              <option [value]="null" disabled>Chargement de vos véhicules…</option>
-            } @else {
-              <option [value]="null" disabled>Choisir un véhicule</option>
-            }
-            @for (vehicle of vehicles(); track vehicle.id) {
-              <option [value]="vehicle.id">{{ vehicle.marque }} {{ vehicle.modele }} · {{ vehicle.immatriculation || 'sans plaque' }}</option>
-            }
-          </select>
-          @if (!vehiclesLoading() && !form.controls.vehicleId.value && form.controls.processTemplateId.touched) {
-            <span class="field-error" role="alert">Véhicule requis.</span>
-          }
+          <ds-searchable-select
+            id="vehicleId"
+            formControlName="vehicleId"
+            [placeholder]="vehiclesLoading() ? 'Chargement de vos véhicules…' : 'Choisir un véhicule'"
+            [options]="vehicleOptions()"
+            [uiDisabled]="vehiclesLoading()"
+            [errorMessage]="!vehiclesLoading() && !form.controls.vehicleId.value && form.controls.processTemplateId.touched ? 'Véhicule requis.' : null"
+          />
 
           <button type="button" class="btn btn--ghost vehicle-toggle" (click)="toggleAddVehicle()">
             <i class="fas fa-plus"></i> Ajouter un nouveau véhicule

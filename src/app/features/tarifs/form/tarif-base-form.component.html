@@ -8,22 +8,15 @@
   <form [formGroup]="form" (ngSubmit)="submit()" class="tarif-form">
     <ds-card class="form-card">
       <div class="field">
-        <label for="processTemplateId">Type de démarche <span class="required">*</span></label>
-        <select
+        <ds-searchable-select
           id="processTemplateId"
-          class="select"
+          label="Type de démarche"
           formControlName="processTemplateId"
-          [attr.aria-invalid]="form.controls.processTemplateId.invalid && form.controls.processTemplateId.touched ? true : null"
-          [attr.aria-describedby]="form.controls.processTemplateId.invalid && form.controls.processTemplateId.touched ? 'processTemplateId-error' : null"
-        >
-          <option [ngValue]="null">Choisir un type de démarche</option>
-          @for (template of processTemplates(); track template.id) {
-            <option [ngValue]="template.id">{{ template.label }}</option>
-          }
-        </select>
-        @if (form.controls.processTemplateId.invalid && form.controls.processTemplateId.touched) {
-          <span id="processTemplateId-error" class="field-error" role="alert">Type de démarche requis.</span>
-        }
+          [required]="true"
+          placeholder="Rechercher un type de démarche…"
+          [options]="processTemplateOptions()"
+          [errorMessage]="form.controls.processTemplateId.invalid && form.controls.processTemplateId.touched ? 'Type de démarche requis.' : null"
+        />
         @if (form.controls.processTemplateId.value) {
           <p class="text-xs hint">
             @if (currentTarif(); as tarif) {

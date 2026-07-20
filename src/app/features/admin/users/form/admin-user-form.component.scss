@@ -64,3 +64,19 @@ ds-card.form-section {
   gap: var(--space-3);
   margin-left: auto;
 }
+
+.link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  margin-left: var(--space-2);
+  color: var(--color-accent);
+  font-size: inherit;
+  font-weight: var(--font-weight-medium);
+  text-decoration: underline;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--color-accent-hover, var(--color-accent));
+  }
+}

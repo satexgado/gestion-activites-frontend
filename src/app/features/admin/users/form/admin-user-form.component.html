@@ -85,14 +85,22 @@
 
       @if (isClientRole()) {
         <div class="field">
-          <label for="clientId">Client associé</label>
-          <select id="clientId" class="select" formControlName="clientId">
-            <option [ngValue]="null">Aucun</option>
-            @for (client of clients(); track client.id) {
-              <option [ngValue]="client.id">{{ clientDisplayName(client) }}</option>
+          <ds-searchable-select
+            id="clientId"
+            label="Client associé"
+            formControlName="clientId"
+            placeholder="Rechercher un client…"
+            [search]="clientSearch"
+            [getSuggestions]="clientSuggestions"
+            [loadPage]="clientLoadAll"
+            [initialOption]="clientInitialOption()"
+          />
+          <span class="hint">
+            Lie ce compte au portail client pour qu'il puisse suivre ses dossiers.
+            @if (form.controls.clientId.value) {
+              <button type="button" class="link-btn" (click)="form.controls.clientId.setValue(null)">Retirer le client associé</button>
             }
-          </select>
-          <span class="hint">Lie ce compte au portail client pour qu'il puisse suivre ses dossiers.</span>
+          </span>
         </div>
       }
     </ds-card>

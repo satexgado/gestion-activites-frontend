@@ -2,12 +2,13 @@ import { Component, ElementRef, HostListener, OnInit, ViewChild, computed, injec
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
 import { EmptyStateComponent, PreviewDrawerComponent } from '../../../shared';
 import { FichierService } from '../data/fichier.service';
 import { ClientService } from '../../clients/data/client.service';
 import { DocumentTypeService } from '../../document-types/data/document-type.service';
 import { Fichier, FichierFilter } from '../../../core/models/fichier/fichier.model';
-import { Client } from '../../../core/models/client/client.model';
 import { DocumentType } from '../../../core/models/document-type/document-type.model';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
 import { formatBytes } from '../../../core/utils/file-size.util';
@@ -18,6 +19,7 @@ import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/ds-pagination.component';
+import { DsSearchableSelectComponent, SearchableSelectOption } from '../../../design-system/ui/ds-searchable-select/ds-searchable-select.component';
 
 interface DeleteBlockedUsage {
   dossierDocumentId: number;
@@ -43,6 +45,7 @@ interface DeleteBlockedUsage {
     DsCardComponent,
     DsBadgeComponent,
     DsPaginationComponent,
+    DsSearchableSelectComponent,
   ],
   templateUrl: './fichier-list.component.html',
   styleUrl: './fichier-list.component.scss',
@@ -71,10 +74,24 @@ export class FichierListComponent implements OnInit {
     () => (this.mimeFilter() ? 1 : 0) + (this.clientFilter() ? 1 : 0) + (this.documentTypeFilter() ? 1 : 0)
   );
 
-  protected readonly clients = signal<Client[]>([]);
   protected readonly documentTypes = signal<DocumentType[]>([]);
   protected readonly displayName = clientDisplayName;
   protected readonly formatBytes = formatBytes;
+
+  /** Drives ds-searchable-select via its ControlValueAccessor — this filter isn't part of a real form, just the simplest way to interop with a CVA-based component from a plain template. */
+  protected readonly clientFilterControl = new FormControl<number | null>(null);
+
+  /** Client is a long/growing list — debounced server search instead of a full preload. No suggestions: "récents/fréquents" doesn't map to "which client's files to filter by right now" in a list filter. */
+  protected readonly clientSearch = (query: string): Observable<SearchableSelectOption[]> =>
+    this.clientService
+      .list({ search: query, per_page: 20 })
+      .pipe(map((response) => response.data.map((c) => ({ id: c.id, label: clientDisplayName(c) }))));
+
+  /** Lazy "Tous" page for the Client filter — same alphabetical default order as the rest of the app's client list. */
+  protected readonly clientLoadAll = (offset: number, limit: number): Observable<SearchableSelectOption[]> =>
+    this.clientService
+      .list({ page: Math.floor(offset / limit) + 1, per_page: limit })
+      .pipe(map((response) => response.data.map((c) => ({ id: c.id, label: clientDisplayName(c) }))));
 
   protected readonly skeletonRows = Array.from({ length: 5 }, (_, i) => i);
 
@@ -90,8 +107,12 @@ export class FichierListComponent implements OnInit {
 
   ngOnInit(): void {
     this.load();
-    this.clientService.list({ per_page: 200 }).subscribe((response) => this.clients.set(response.data));
     this.documentTypeService.list({ per_page: 100 }).subscribe((response) => this.documentTypes.set(response.data));
+
+    this.clientFilterControl.valueChanges.subscribe((id) => {
+      this.clientFilter.set(id ?? '');
+      this.applyFilters();
+    });
   }
 
   protected onSearch(value: string): void {
@@ -128,11 +149,6 @@ export class FichierListComponent implements OnInit {
     this.applyFilters();
   }
 
-  protected onClientFilterChange(value: string): void {
-    this.clientFilter.set(value ? Number(value) : '');
-    this.applyFilters();
-  }
-
   protected onDocumentTypeFilterChange(value: string): void {
     this.documentTypeFilter.set(value ? Number(value) : '');
     this.applyFilters();
@@ -141,6 +157,7 @@ export class FichierListComponent implements OnInit {
   protected clearFilters(): void {
     this.mimeFilter.set('');
     this.clientFilter.set('');
+    this.clientFilterControl.setValue(null, { emitEvent: false });
     this.documentTypeFilter.set('');
     this.applyFilters();
   }

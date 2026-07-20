@@ -169,6 +169,40 @@
   </section>
 
   <section class="ds-section">
+    <h2 class="text-xl">Composants — Recherche combo</h2>
+    <p class="text-base ds-section__desc">
+      Remplace un <code class="mono">&lt;select&gt;</code> natif là où la liste d'options est potentiellement longue et
+      dynamique (Client, Véhicule…). Trois modes indépendants ci-dessous.
+    </p>
+    <div class="ds-row ds-row--fields">
+      <ds-searchable-select
+        label="Statut (liste courte, filtrage local)"
+        placeholder="Tous les statuts"
+        [options]="demoStatusOptions"
+      />
+      <ds-searchable-select
+        label="Client (recherche serveur, sans suggestions)"
+        placeholder="Rechercher un client…"
+        [search]="demoClientSearch"
+      />
+      <ds-searchable-select
+        label="Client (recherche serveur + suggestions + Tous)"
+        placeholder="Rechercher un client…"
+        [search]="demoClientSearch"
+        [getSuggestions]="demoClientSuggestions"
+        [loadPage]="demoClientLoadAll"
+      />
+    </div>
+    <p class="text-xs ds-section__desc">
+      Mode 2 et 3 : tapez au moins 2 caractères pour lancer la recherche (débouncée 250ms, latence serveur simulée à
+      400ms pour voir le spinner). Mode 3 : ouvrez le champ sans taper pour voir les sections « Récents »/« Fréquents »
+      puis « Tous » juste en dessous (150 entrées synthétiques, chargées par pages de 100 — scrollez jusqu'en bas du
+      panneau pour déclencher la page suivante). Navigation clavier : flèches (continue naturellement des suggestions
+      vers « Tous »), Entrée, Échap.
+    </p>
+  </section>
+
+  <section class="ds-section">
     <h2 class="text-xl">Conventions — Responsive</h2>
     <p class="text-base ds-section__desc">
       Trois paliers partagés dans <code class="mono">src/styles/_breakpoints.scss</code> : 640px

@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { PortalDossierService } from '../data/portal-dossier.service';
@@ -9,6 +9,10 @@ import { Vehicle, VehicleType } from '../../../core/models/vehicle/vehicle.model
 import { DossierType, ProcessTemplate } from '../../../core/models/process-template/process-template.model';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
+import {
+  DsSearchableSelectComponent,
+  SearchableSelectOption,
+} from '../../../design-system/ui/ds-searchable-select/ds-searchable-select.component';
 
 const DOSSIER_TYPE_LABELS: Record<DossierType, string> = {
   [DossierType.CarteGrise]: 'Carte grise',
@@ -18,7 +22,7 @@ const DOSSIER_TYPE_LABELS: Record<DossierType, string> = {
 
 @Component({
   selector: 'app-dossier-request',
-  imports: [ReactiveFormsModule, RouterLink, DsCardComponent, DsBadgeComponent],
+  imports: [ReactiveFormsModule, RouterLink, DsCardComponent, DsBadgeComponent, DsSearchableSelectComponent],
   templateUrl: './dossier-request.component.html',
   styleUrl: './dossier-request.component.scss',
 })
@@ -39,6 +43,11 @@ export class DossierRequestComponent implements OnInit {
   /** Toggles between "pick an existing vehicle" and "add a new one inline" — defaults to add-mode when the client has none on file yet. */
   protected readonly addingVehicle = signal(false);
   protected readonly vehicleTypes = Object.values(VehicleType);
+
+  /** ds-searchable-select options for Véhicule — already scoped to "my own vehicles" (small, bounded set), simple client-side filtering, no suggestions (portal users have no récents/fréquents signal). */
+  protected readonly vehicleOptions = computed<SearchableSelectOption[]>(() =>
+    this.vehicles().map((v) => ({ id: v.id, label: `${v.marque} ${v.modele} · ${v.immatriculation || 'sans plaque'}` }))
+  );
 
   protected readonly form = this.fb.group({
     vehicleId: this.fb.control<number | null>(null),

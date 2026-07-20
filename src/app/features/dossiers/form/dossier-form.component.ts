@@ -1,8 +1,9 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Observable, forkJoin, of } from 'rxjs';
+import { map } from 'rxjs/operators';
 import { DossierService } from '../data/dossier.service';
 import { DossierWorkflowService } from '../data/dossier-workflow.service';
 import { ClientService } from '../../clients/data/client.service';
@@ -12,8 +13,6 @@ import { DocumentTypeService } from '../../document-types/data/document-type.ser
 import { TarifResolutionService } from '../../tarifs/data/tarif-resolution.service';
 import { FichierService } from '../../fichiers/data/fichier.service';
 import { NotificationService } from '../../../core/services/notification.service';
-import { RecentSelectionService } from '../../../core/services/recent-selection.service';
-import { Client } from '../../../core/models/client/client.model';
 import { Vehicle } from '../../../core/models/vehicle/vehicle.model';
 import { DocumentType } from '../../../core/models/document-type/document-type.model';
 import { DossierType, ProcessTemplate } from '../../../core/models/process-template/process-template.model';
@@ -21,8 +20,14 @@ import { TarifResolutionSpecifique } from '../../../core/models/tarif/tarif-reso
 import { Fichier } from '../../../core/models/fichier/fichier.model';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
 import { formatFcfa } from '../../../core/utils/currency.util';
+import { clientDisplayName } from '../../../core/utils/client-display-name.util';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
+import {
+  DsSearchableSelectComponent,
+  SearchableSelectOption,
+  SearchableSelectSuggestions,
+} from '../../../design-system/ui/ds-searchable-select/ds-searchable-select.component';
 import { FilePickerDrawerComponent } from '../../../shared';
 
 const DOSSIER_TYPE_LABELS: Record<DossierType, string> = {
@@ -33,7 +38,15 @@ const DOSSIER_TYPE_LABELS: Record<DossierType, string> = {
 
 @Component({
   selector: 'app-dossier-form',
-  imports: [ReactiveFormsModule, RouterLink, DatePipe, DsCardComponent, DsBadgeComponent, FilePickerDrawerComponent],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    DatePipe,
+    DsCardComponent,
+    DsBadgeComponent,
+    DsSearchableSelectComponent,
+    FilePickerDrawerComponent,
+  ],
   templateUrl: './dossier-form.component.html',
   styleUrl: './dossier-form.component.scss',
 })
@@ -48,11 +61,9 @@ export class DossierFormComponent implements OnInit {
   private readonly tarifResolutionService = inject(TarifResolutionService);
   private readonly fichierService = inject(FichierService);
   private readonly notifications = inject(NotificationService);
-  private readonly recentSelection = inject(RecentSelectionService);
   private readonly router = inject(Router);
 
   protected readonly saving = signal(false);
-  protected readonly clients = signal<Client[]>([]);
   protected readonly vehicles = signal<Vehicle[]>([]);
   protected readonly vehiclesLoading = signal(false);
   protected readonly processTemplates = signal<ProcessTemplate[]>([]);
@@ -62,7 +73,50 @@ export class DossierFormComponent implements OnInit {
   protected readonly tarifSpecifique = signal<TarifResolutionSpecifique | null>(null);
   protected readonly resolvingTarif = signal(false);
   protected readonly formatFcfa = formatFcfa;
-  protected readonly prefilledClientId = signal<number | null>(null);
+
+  /** ds-searchable-select options for Véhicule — loaded per-client (small, bounded set), so plain client-side filtering suffices; no per-keystroke server search needed. */
+  protected readonly vehicleOptions = computed<SearchableSelectOption[]>(() =>
+    this.vehicles().map((v) => ({ id: v.id, label: `${v.marque} ${v.modele} · ${v.immatriculation || 'sans plaque'}` }))
+  );
+
+  /** ds-searchable-select options for Modèle de processus — already fully loaded (max 100, sorted by usage), simple client-side filtering, no suggestions (plan Bloc 3 decision). */
+  protected readonly processTemplateOptions = computed<SearchableSelectOption[]>(() =>
+    this.processTemplates().map((t) => ({
+      id: t.id,
+      label: `${t.label} · ${this.dossierTypeLabel(t.dossierType)}${this.isMostUsedTemplate(t) ? ' (le plus utilisé)' : ''}`,
+    }))
+  );
+
+  /** Client is a long/growing list — debounced server search instead of a full preload. */
+  protected readonly clientSearch = (query: string): Observable<SearchableSelectOption[]> =>
+    this.clientService
+      .list({ search: query, per_page: 20 })
+      .pipe(map((response) => response.data.map((c) => ({ id: c.id, label: clientDisplayName(c) }))));
+
+  protected readonly clientSuggestions = (): Observable<SearchableSelectSuggestions> => this.clientService.suggestions();
+
+  /** Lazy "Tous" page for the Client combobox — same alphabetical default order as the rest of the app's client list. */
+  protected readonly clientLoadAll = (offset: number, limit: number): Observable<SearchableSelectOption[]> =>
+    this.clientService
+      .list({ page: Math.floor(offset / limit) + 1, per_page: limit })
+      .pipe(map((response) => response.data.map((c) => ({ id: c.id, label: clientDisplayName(c) }))));
+
+  /** Scoped to whichever client is currently selected — see suggestionsKey binding in the template for why this needs cache-busting. */
+  protected readonly vehicleSuggestions = (): Observable<SearchableSelectSuggestions> => {
+    const clientId = this.form.controls.clientId.value;
+    return clientId ? this.vehicleService.suggestions(clientId) : of({ recents: [], frequents: [] });
+  };
+
+  /** Lazy "Tous" page for the Vehicle combobox, scoped to the selected client — same alphabetical-by-marque default order as the rest of the app's vehicle list. */
+  protected readonly vehicleLoadAll = (offset: number, limit: number): Observable<SearchableSelectOption[]> => {
+    const clientId = this.form.controls.clientId.value;
+    if (!clientId) {
+      return of([]);
+    }
+    return this.vehicleService
+      .list({ client_id: clientId, page: Math.floor(offset / limit) + 1, per_page: limit })
+      .pipe(map((response) => response.data.map((v) => ({ id: v.id, label: `${v.marque} ${v.modele} · ${v.immatriculation || 'sans plaque'}` }))));
+  };
 
   /**
    * "Choisir un fichier existant" per pièce requise (plan Bloc 3/8) — one
@@ -86,18 +140,6 @@ export class DossierFormComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.clientService.list({ per_page: 100 }).subscribe((response) => {
-      this.clients.set(response.data);
-
-      // Smart default: re-select the last client picked on this browser, if they still
-      // exist — saves a click for the common case of creating several dossiers in a row
-      // for the same client. Never auto-selected server-side, never sent anywhere.
-      const recentClientId = this.recentSelection.getRecentClientId();
-      if (recentClientId && response.data.some((c) => c.id === recentClientId)) {
-        this.form.controls.clientId.setValue(recentClientId);
-        this.prefilledClientId.set(recentClientId);
-      }
-    });
     this.processTemplateService.listSortedByUsage({ per_page: 100 }).subscribe((templates) => this.processTemplates.set(templates));
     this.documentTypeService.list({ per_page: 100 }).subscribe((response) => this.documentTypes.set(response.data));
 
@@ -268,7 +310,6 @@ export class DossierFormComponent implements OnInit {
       })
       .subscribe({
         next: (dossier) => {
-          this.recentSelection.setRecentClientId(raw.clientId!);
           this.attachPreselectedFiles(dossier.id, dossier.documents).subscribe(() => {
             this.notifications.success('Dossier créé.');
             this.router.navigate(['/dossiers', dossier.id]);

@@ -12,79 +12,55 @@
         <h2 class="text-xl">Informations du dossier</h2>
       </div>
 
-      <div class="field numbered-field">
-        <label for="clientId"><span class="numbered-field__badge">1</span> Client <span class="required">*</span></label>
-        <select
+      <div class="numbered-field">
+        <ds-searchable-select
           id="clientId"
-          class="select select--lg"
+          label="Client"
           formControlName="clientId"
-          [attr.aria-invalid]="form.controls.clientId.invalid && form.controls.clientId.touched ? true : null"
-          [attr.aria-describedby]="form.controls.clientId.invalid && form.controls.clientId.touched ? 'clientId-error' : null"
-        >
-          <option [value]="null" disabled>Choisir un client</option>
-          @for (client of clients(); track client.id) {
-            <option [value]="client.id">{{ client.nom }} {{ client.prenom }} · {{ client.email }}</option>
-          }
-        </select>
-        @if (prefilledClientId() && prefilledClientId() === form.controls.clientId.value) {
-          <span class="hint">Dernier client consulté — modifiable</span>
-        }
-        @if (form.controls.clientId.invalid && form.controls.clientId.touched) {
-          <span id="clientId-error" class="field-error" role="alert">Client requis.</span>
-        }
+          [required]="true"
+          placeholder="Rechercher un client…"
+          [search]="clientSearch"
+          [getSuggestions]="clientSuggestions"
+          [loadPage]="clientLoadAll"
+          [errorMessage]="form.controls.clientId.invalid && form.controls.clientId.touched ? 'Client requis.' : null"
+        />
+        <span class="numbered-field__badge">1</span>
       </div>
 
-      <div class="field numbered-field">
-        <label for="vehicleId"><span class="numbered-field__badge">2</span> Véhicule <span class="required">*</span></label>
-        <select
+      <div class="numbered-field">
+        <ds-searchable-select
           id="vehicleId"
-          class="select select--lg"
+          label="Véhicule"
           formControlName="vehicleId"
-          [disabled]="!form.controls.clientId.value || vehiclesLoading()"
-          [attr.aria-invalid]="form.controls.vehicleId.invalid && form.controls.vehicleId.touched ? true : null"
-          [attr.aria-describedby]="form.controls.vehicleId.invalid && form.controls.vehicleId.touched ? 'vehicleId-error' : null"
-        >
-          @if (!form.controls.clientId.value) {
-            <option [value]="null" disabled>Choisissez d'abord un client</option>
-          } @else if (vehiclesLoading()) {
-            <option [value]="null" disabled>Chargement des véhicules…</option>
-          } @else {
-            <option [value]="null" disabled>Choisir un véhicule</option>
-          }
-          @for (vehicle of vehicles(); track vehicle.id) {
-            <option [value]="vehicle.id">{{ vehicle.marque }} {{ vehicle.modele }} · {{ vehicle.immatriculation || 'sans plaque' }}</option>
-          }
-        </select>
+          [required]="true"
+          [placeholder]="!form.controls.clientId.value ? 'Choisissez d\'abord un client' : (vehiclesLoading() ? 'Chargement des véhicules…' : 'Choisir un véhicule')"
+          [options]="vehicleOptions()"
+          [getSuggestions]="vehicleSuggestions"
+          [loadPage]="vehicleLoadAll"
+          [suggestionsKey]="form.controls.clientId.value"
+          [uiDisabled]="!form.controls.clientId.value || vehiclesLoading()"
+          [errorMessage]="form.controls.vehicleId.invalid && form.controls.vehicleId.touched ? 'Véhicule requis.' : null"
+        />
+        <span class="numbered-field__badge">2</span>
         @if (form.controls.clientId.value && !vehiclesLoading() && !vehicles().length) {
           <span class="hint">Ce client n'a aucun véhicule enregistré.</span>
         }
         @if (vehicles().length === 1) {
           <span class="hint">Seul véhicule enregistré pour ce client — modifiable</span>
         }
-        @if (form.controls.vehicleId.invalid && form.controls.vehicleId.touched) {
-          <span id="vehicleId-error" class="field-error" role="alert">Véhicule requis.</span>
-        }
       </div>
 
-      <div class="field numbered-field">
-        <label for="processTemplateId"><span class="numbered-field__badge">3</span> Modèle de processus <span class="required">*</span></label>
-        <select
+      <div class="numbered-field">
+        <ds-searchable-select
           id="processTemplateId"
-          class="select select--lg"
+          label="Modèle de processus"
           formControlName="processTemplateId"
-          [attr.aria-invalid]="form.controls.processTemplateId.invalid && form.controls.processTemplateId.touched ? true : null"
-          [attr.aria-describedby]="form.controls.processTemplateId.invalid && form.controls.processTemplateId.touched ? 'processTemplateId-error' : null"
-        >
-          <option [value]="null" disabled>Choisir un modèle</option>
-          @for (template of processTemplates(); track template.id) {
-            <option [value]="template.id">
-              {{ template.label }} · {{ dossierTypeLabel(template.dossierType) }}{{ isMostUsedTemplate(template) ? ' (le plus utilisé)' : '' }}
-            </option>
-          }
-        </select>
-        @if (form.controls.processTemplateId.invalid && form.controls.processTemplateId.touched) {
-          <span id="processTemplateId-error" class="field-error" role="alert">Modèle de processus requis.</span>
-        }
+          [required]="true"
+          placeholder="Rechercher un modèle…"
+          [options]="processTemplateOptions()"
+          [errorMessage]="form.controls.processTemplateId.invalid && form.controls.processTemplateId.touched ? 'Modèle de processus requis.' : null"
+        />
+        <span class="numbered-field__badge">3</span>
       </div>
 
       @if (form.controls.clientId.value && form.controls.processTemplateId.value) {

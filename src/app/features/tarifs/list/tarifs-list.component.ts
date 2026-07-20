@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TarifBaseService } from '../data/tarif-base.service';
 import { TarifSpecifiqueService } from '../data/tarif-specifique.service';
@@ -10,6 +11,7 @@ import { ProcessTemplate } from '../../../core/models/process-template/process-t
 import { formatFcfa } from '../../../core/utils/currency.util';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
+import { DsSearchableSelectComponent, SearchableSelectOption } from '../../../design-system/ui/ds-searchable-select/ds-searchable-select.component';
 import { EmptyStateComponent, HelpTooltipComponent, PreviewDrawerComponent } from '../../../shared';
 
 interface TarifBaseGroup {
@@ -26,7 +28,17 @@ interface SpecifiquePreviewKey {
 
 @Component({
   selector: 'app-tarifs-list',
-  imports: [RouterLink, DatePipe, DsCardComponent, DsBadgeComponent, HelpTooltipComponent, PreviewDrawerComponent, EmptyStateComponent],
+  imports: [
+    RouterLink,
+    DatePipe,
+    ReactiveFormsModule,
+    DsCardComponent,
+    DsBadgeComponent,
+    DsSearchableSelectComponent,
+    HelpTooltipComponent,
+    PreviewDrawerComponent,
+    EmptyStateComponent,
+  ],
   templateUrl: './tarifs-list.component.html',
   styleUrl: './tarifs-list.component.scss',
 })
@@ -36,6 +48,14 @@ export class TarifsListComponent implements OnInit {
   private readonly processTemplateService = inject(ProcessTemplateService);
 
   protected readonly processTemplates = signal<ProcessTemplate[]>([]);
+
+  /** ds-searchable-select options for the "Modèle de processus" list filter — already fully loaded, simple client-side filtering, no suggestions. */
+  protected readonly processTemplateOptions = computed<SearchableSelectOption[]>(() =>
+    this.processTemplates().map((t) => ({ id: t.id, label: t.label }))
+  );
+
+  /** Drives ds-searchable-select via its ControlValueAccessor — this filter isn't part of a real form, just the simplest way to interop with a CVA-based component from a plain template. */
+  protected readonly processTemplateFilterControl = new FormControl<number | null>(null);
   /** Only the currently-effective rate per template — `current: true` on the request, not a
    * client-side filter — otherwise this list would keep downloading the full append-only
    * history and eventually stop showing every template as revisions pile up past per_page. */
@@ -100,15 +120,15 @@ export class TarifsListComponent implements OnInit {
     this.processTemplateService.listSortedByUsage({ per_page: 100 }).subscribe((templates) => this.processTemplates.set(templates));
     this.loadTarifsBase();
     this.loadTarifsSpecifiques();
+
+    this.processTemplateFilterControl.valueChanges.subscribe((id) => {
+      this.processTemplateFilter.set(id);
+      this.loadTarifsSpecifiques();
+    });
   }
 
   protected onSearch(value: string): void {
     this.search.set(value);
-    this.loadTarifsSpecifiques();
-  }
-
-  protected onProcessTemplateFilterChange(value: string): void {
-    this.processTemplateFilter.set(value ? Number(value) : null);
     this.loadTarifsSpecifiques();
   }
 

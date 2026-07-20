@@ -76,17 +76,12 @@
       />
     </form>
 
-    <select
-      class="select"
-      aria-label="Filtrer par type de démarche"
-      [value]="processTemplateFilter() ?? ''"
-      (change)="onProcessTemplateFilterChange($any($event.target).value)"
-    >
-      <option value="">Tous les types de démarche</option>
-      @for (template of processTemplates(); track template.id) {
-        <option [value]="template.id">{{ template.label }}</option>
-      }
-    </select>
+    <ds-searchable-select
+      [formControl]="processTemplateFilterControl"
+      ariaLabel="Filtrer par type de démarche"
+      placeholder="Tous les types de démarche"
+      [options]="processTemplateOptions()"
+    />
   </div>
 
   @if (!tarifsSpecifiquesLoading() && tarifsSpecifiques().length === 0) {

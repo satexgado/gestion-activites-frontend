@@ -1,19 +1,25 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
 import { AdminUserService } from '../data/admin-user.service';
 import { RoleService } from '../../roles/data/role.service';
 import { ClientService } from '../../../clients/data/client.service';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { AdminUserPayload } from '../../../../core/models/admin/admin-user.model';
 import { Role } from '../../../../core/models/admin/role.model';
-import { Client } from '../../../../core/models/client/client.model';
 import { clientDisplayName } from '../../../../core/utils/client-display-name.util';
 import { DsCardComponent } from '../../../../design-system/ui/ds-card/ds-card.component';
+import {
+  DsSearchableSelectComponent,
+  SearchableSelectOption,
+  SearchableSelectSuggestions,
+} from '../../../../design-system/ui/ds-searchable-select/ds-searchable-select.component';
 
 @Component({
   selector: 'app-admin-user-form',
-  imports: [ReactiveFormsModule, RouterLink, DsCardComponent],
+  imports: [ReactiveFormsModule, RouterLink, DsCardComponent, DsSearchableSelectComponent],
   templateUrl: './admin-user-form.component.html',
   styleUrl: './admin-user-form.component.scss',
 })
@@ -29,9 +35,24 @@ export class AdminUserFormComponent implements OnInit {
   protected readonly saving = signal(false);
   protected readonly editingId = signal<number | null>(null);
   protected readonly roles = signal<Role[]>([]);
-  protected readonly clients = signal<Client[]>([]);
   protected readonly isClientRole = signal(false);
-  protected readonly clientDisplayName = clientDisplayName;
+
+  /** Edit mode / query-param preselect fallback label — see the dossier-form and vehicle-form equivalents for the same rationale. */
+  protected readonly clientInitialOption = signal<SearchableSelectOption | null>(null);
+
+  /** Client is a long/growing list — debounced server search instead of a full preload. */
+  protected readonly clientSearch = (query: string): Observable<SearchableSelectOption[]> =>
+    this.clientService
+      .list({ search: query, per_page: 20 })
+      .pipe(map((response) => response.data.map((c) => ({ id: c.id, label: clientDisplayName(c) }))));
+
+  protected readonly clientSuggestions = (): Observable<SearchableSelectSuggestions> => this.clientService.suggestions();
+
+  /** Lazy "Tous" page for the Client combobox — same alphabetical default order as the rest of the app's client list. */
+  protected readonly clientLoadAll = (offset: number, limit: number): Observable<SearchableSelectOption[]> =>
+    this.clientService
+      .list({ page: Math.floor(offset / limit) + 1, per_page: limit })
+      .pipe(map((response) => response.data.map((c) => ({ id: c.id, label: clientDisplayName(c) }))));
 
   protected readonly form = this.fb.group({
     name: ['', [Validators.required, Validators.maxLength(255)]],
@@ -43,7 +64,6 @@ export class AdminUserFormComponent implements OnInit {
 
   ngOnInit(): void {
     this.roleService.list().subscribe((roles) => this.roles.set(roles));
-    this.clientService.list({ per_page: 100 }).subscribe((response) => this.clients.set(response.data));
 
     this.form.controls.role.valueChanges.subscribe((role) => {
       this.isClientRole.set(role === 'client');
@@ -69,6 +89,10 @@ export class AdminUserFormComponent implements OnInit {
         });
         this.form.controls.password.addValidators([Validators.required, Validators.minLength(8)]);
         this.form.controls.password.updateValueAndValidity();
+        this.clientInitialOption.set(null);
+        if (presetClientId) {
+          this.loadClientInitialOption(Number(presetClientId));
+        }
         return;
       }
 
@@ -85,7 +109,18 @@ export class AdminUserFormComponent implements OnInit {
           role: user.role,
           clientId: user.clientId ?? null,
         });
+        this.clientInitialOption.set(null);
+        if (user.clientId) {
+          this.loadClientInitialOption(user.clientId);
+        }
       });
+    });
+  }
+
+  /** Fallback label for the searchable select's edit-mode/preselect display — see `clientInitialOption` doc above. */
+  private loadClientInitialOption(clientId: number): void {
+    this.clientService.get(clientId).subscribe((client) => {
+      this.clientInitialOption.set({ id: client.id, label: clientDisplayName(client) });
     });
   }
 
