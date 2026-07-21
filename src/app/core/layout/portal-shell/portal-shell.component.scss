@@ -86,12 +86,12 @@
 
     &:hover {
       background: rgba(255, 255, 255, 0.06);
-      color: #fff;
+      color: var(--color-on-navy);
     }
 
     &.active {
       background: var(--color-navy-active-bg);
-      color: #fff;
+      color: var(--color-on-navy);
       font-weight: var(--font-weight-semibold);
     }
 
@@ -166,7 +166,7 @@
 
   &:hover {
     background: rgba(255, 255, 255, 0.06);
-    color: #fff;
+    color: var(--color-on-navy);
   }
 
   &:focus-visible {
@@ -178,7 +178,7 @@
 .sidebar__user-name {
   font-size: var(--text-sm);
   font-weight: var(--font-weight-semibold);
-  color: #fff;
+  color: var(--color-on-navy);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -217,7 +217,7 @@
 
 .sidebar__theme-toggle:hover {
   background: rgba(255, 255, 255, 0.06);
-  color: #fff;
+  color: var(--color-on-navy);
 }
 
 .sidebar__logout:hover {

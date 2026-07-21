@@ -8,6 +8,7 @@ import {
   ChartFormDataset,
   ChartFormFilter,
   ChartOption,
+  ChartSortDirection,
   ChartType,
 } from '../../../core/models/common/chart.model';
 import { parseYearRange, yearRangeValidator } from './year-range.util';
@@ -25,6 +26,8 @@ type DatasetGroup = FormGroup<{
   couleur: FormControl<string>;
   chartType: FormControl<ChartType>;
   filters: FormArray<FilterGroup>;
+  sort: FormControl<ChartSortDirection | ''>;
+  limit: FormControl<string>;
 }>;
 
 /**
@@ -127,7 +130,9 @@ export class ChartBuilderComponent implements OnInit {
       raw.libelle ? `${raw.libelle} (copie)` : '',
       raw.couleur,
       raw.chartType,
-      raw.filters
+      raw.filters,
+      raw.sort,
+      raw.limit
     );
     this.datasets.push(clone);
     this.setExpanded(clone, true);
@@ -234,6 +239,8 @@ export class ChartBuilderComponent implements OnInit {
         type: f.type,
         value: this.filterKindOf(f.type) === 'yearRange' ? parseYearRange(f.value as string) ?? [] : (f.value as string[]),
       })),
+      sort: d.sort || null,
+      limit: d.limit ? Number(d.limit) : null,
     }));
 
     this.submitted.emit({ metric: raw.metric, qualite: raw.qualite, chartType: raw.chartType, datasets });
@@ -249,13 +256,17 @@ export class ChartBuilderComponent implements OnInit {
     libelle: string,
     couleur: string,
     chartType: ChartType,
-    filters: { type: string; value: string | string[] }[]
+    filters: { type: string; value: string | string[] }[],
+    sort: ChartSortDirection | '' = '',
+    limit: string = ''
   ): DatasetGroup {
     const group = this.fb.group({
       libelle: this.fb.control(libelle),
       couleur: this.fb.control(couleur, Validators.required),
       chartType: this.fb.control<ChartType>(chartType, Validators.required),
       filters: this.fb.array<FilterGroup>([]),
+      sort: this.fb.control<ChartSortDirection | ''>(sort),
+      limit: this.fb.control(limit),
     });
     filters.forEach((filter) => group.controls.filters.push(this.buildFilterGroup(filter.type, filter.value)));
     return group;
@@ -300,7 +311,16 @@ export class ChartBuilderComponent implements OnInit {
         value: this.filterKindOf(f.type) === 'yearRange' ? f.value.join(', ') : f.value,
       }));
       // Restored from a prior submission — collapsed by default, unlike a freshly-added series.
-      this.datasets.push(this.buildDatasetGroup(dataset.libelle, dataset.couleur, dataset.chartType, filters));
+      this.datasets.push(
+        this.buildDatasetGroup(
+          dataset.libelle,
+          dataset.couleur,
+          dataset.chartType,
+          filters,
+          dataset.sort ?? '',
+          dataset.limit != null ? String(dataset.limit) : ''
+        )
+      );
     });
   }
 }

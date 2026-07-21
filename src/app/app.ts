@@ -19,9 +19,9 @@ export class App {
     this.router.events.subscribe(event => {
       if (event instanceof NavigationStart) {
         this.show();
-      } 
-      else if (event instanceof NavigationEnd || 
-               event instanceof NavigationCancel || 
+      }
+      else if (event instanceof NavigationEnd ||
+               event instanceof NavigationCancel ||
                event instanceof NavigationError) {
         this.hide();
       }

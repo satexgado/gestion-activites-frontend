@@ -13,17 +13,27 @@ import { vehicleTypeIcon, vehicleTypeLabel } from '../../../core/utils/vehicle-t
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsAvatarComponent } from '../../../design-system/ui/ds-avatar/ds-avatar.component';
 import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/ds-pagination.component';
+import { DsOfflineBannerComponent } from '../../../design-system/ui/ds-offline-banner/ds-offline-banner.component';
 import { ImportExportService } from '../../admin/import-export/data/import-export.service';
 import { downloadBlob } from '../../../core/utils/download-blob.util';
+import { OfflineReadCacheService } from '../../../core/services/offline-read-cache.service';
+import { isNetworkFailure } from '../../../core/utils/http-network-failure.util';
 
 /** Vehicle row with its owner's name resolved up front — never looked up imperatively at render time (see load()). */
 interface VehicleRow extends Vehicle {
   ownerName: string;
 }
 
+interface VehicleListSnapshot {
+  rows: VehicleRow[];
+  meta: PaginationMeta | null;
+}
+
+const OFFLINE_CACHE_KEY = 'vehicles-list';
+
 @Component({
   selector: 'app-vehicle-list',
-  imports: [RouterLink, EmptyStateComponent, DsCardComponent, DsAvatarComponent, DsPaginationComponent],
+  imports: [RouterLink, EmptyStateComponent, DsCardComponent, DsAvatarComponent, DsPaginationComponent, DsOfflineBannerComponent],
   templateUrl: './vehicle-list.component.html',
   styleUrl: './vehicle-list.component.scss',
 })
@@ -32,8 +42,13 @@ export class VehicleListComponent implements OnInit {
   private readonly importExportService = inject(ImportExportService);
   private readonly notifications = inject(NotificationService);
   private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly offlineCache = inject(OfflineReadCacheService);
   protected readonly authService = inject(AuthService);
   protected readonly Permission = Permission;
+
+  /** Bloc 3 PWA — true once a load falls back to the last known snapshot after a network failure. */
+  protected readonly offlineMode = signal(false);
+  protected readonly offlineSyncedAt = signal<Date | null>(null);
 
   protected readonly rows = signal<VehicleRow[]>([]);
   protected readonly meta = signal<PaginationMeta | null>(null);
@@ -84,18 +99,35 @@ export class VehicleListComponent implements OnInit {
   }
 
   protected onExportExcel(): void {
+    if (this.blockIfOffline()) {
+      return;
+    }
     this.importExportService.exportData('vehicles', this.filter).subscribe((blob) => {
       downloadBlob(blob, 'vehicles_export.xlsx');
     });
   }
 
   protected onExportAll(): void {
+    if (this.blockIfOffline()) {
+      return;
+    }
     this.importExportService.exportData('vehicles', {}, true).subscribe((blob) => {
       downloadBlob(blob, 'vehicles_export.xlsx');
     });
   }
 
+  /** Bloc 3 PWA — explicit message rather than a silent failure once a write action is attempted while serving the offline snapshot. */
+  private blockIfOffline(): boolean {
+    if (this.offlineMode()) {
+      this.notifications.error('Action indisponible hors-ligne — reconnectez-vous pour effectuer cette action.');
+    }
+    return this.offlineMode();
+  }
+
   protected deleteVehicle(vehicle: Vehicle): void {
+    if (this.blockIfOffline()) {
+      return;
+    }
     this.confirmDialog
       .confirm({
         title: 'Supprimer le véhicule',
@@ -117,13 +149,27 @@ export class VehicleListComponent implements OnInit {
     // VehicleController@index) — no separate bulk client-list fetch needed.
     this.vehicleService.list(this.filter).subscribe({
       next: (vehicles) => {
-        this.rows.set(
-          vehicles.data.map((v) => ({ ...v, ownerName: v.client?.displayName ?? `Client #${v.clientId}` }))
-        );
+        const rows = vehicles.data.map((v) => ({ ...v, ownerName: v.client?.displayName ?? `Client #${v.clientId}` }));
+        this.rows.set(rows);
         this.meta.set(vehicles.meta);
         this.loading.set(false);
+        this.offlineMode.set(false);
+        this.offlineCache.save<VehicleListSnapshot>(OFFLINE_CACHE_KEY, { rows, meta: vehicles.meta });
       },
-      error: () => this.loading.set(false),
+      error: (err) => {
+        this.loading.set(false);
+        if (!isNetworkFailure(err)) {
+          return;
+        }
+        const snapshot = this.offlineCache.get<VehicleListSnapshot>(OFFLINE_CACHE_KEY);
+        if (!snapshot) {
+          return;
+        }
+        this.rows.set(snapshot.data.rows);
+        this.meta.set(snapshot.data.meta);
+        this.offlineMode.set(true);
+        this.offlineSyncedAt.set(snapshot.syncedAt);
+      },
     });
   }
 }

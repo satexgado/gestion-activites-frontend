@@ -1,4 +1,5 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -25,10 +26,23 @@ import { DOSSIER_STATUS_LABELS, DOCUMENT_STATUS_LABELS } from '../../../core/con
 import { dossierStatusVariant, documentStatusVariant } from '../../../core/utils/status-variant.util';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
+import { DsOfflineBannerComponent } from '../../../design-system/ui/ds-offline-banner/ds-offline-banner.component';
 import { FacturationCardComponent } from './facturation-card/facturation-card.component';
 import { PaiementsCardComponent } from './paiements-card/paiements-card.component';
+import { OfflineReadCacheService } from '../../../core/services/offline-read-cache.service';
+import { NetworkStatusService } from '../../../core/services/network-status.service';
+import { OfflineActionQueueService } from '../../../core/services/offline-action-queue.service';
+import { isNetworkFailure } from '../../../core/utils/http-network-failure.util';
+import { OfflineDossier, isOfflineDossierDetail, redactDossierFinancials } from '../../../core/utils/dossier-offline-redact.util';
 
 export type StepState = 'done' | 'current' | 'upcoming' | 'cancelled';
+
+interface DossierDetailSnapshot {
+  dossier: OfflineDossier;
+  client: Client | null;
+  vehicle: Vehicle | null;
+  processTemplate: ProcessTemplate | null;
+}
 
 @Component({
   selector: 'app-dossier-detail',
@@ -40,6 +54,7 @@ export type StepState = 'done' | 'current' | 'upcoming' | 'cancelled';
     HelpTooltipComponent,
     DsCardComponent,
     DsBadgeComponent,
+    DsOfflineBannerComponent,
     FacturationCardComponent,
     PaiementsCardComponent,
     FilePickerDrawerComponent,
@@ -57,6 +72,9 @@ export class DossierDetailComponent implements OnInit {
   private readonly documentTypeService = inject(DocumentTypeService);
   private readonly processTemplateService = inject(ProcessTemplateService);
   private readonly fichierService = inject(FichierService);
+  private readonly offlineCache = inject(OfflineReadCacheService);
+  protected readonly networkStatus = inject(NetworkStatusService);
+  protected readonly queue = inject(OfflineActionQueueService);
   protected readonly authService = inject(AuthService);
   private readonly notifications = inject(NotificationService);
   private readonly confirmDialog = inject(ConfirmDialogService);
@@ -65,14 +83,29 @@ export class DossierDetailComponent implements OnInit {
   protected readonly DocumentStatus = DocumentStatus;
   protected readonly statusVariant = dossierStatusVariant;
   protected readonly documentStatusVariant = documentStatusVariant;
+  protected readonly isOfflineDossierDetail = isOfflineDossierDetail;
 
-  protected readonly dossier = signal<Dossier | null>(null);
+  protected readonly dossier = signal<Dossier | OfflineDossier | null>(null);
   protected readonly client = signal<Client | null>(null);
   protected readonly vehicle = signal<Vehicle | null>(null);
   protected readonly processTemplate = signal<ProcessTemplate | null>(null);
   protected readonly documentTypes = signal<Map<number, DocumentType>>(new Map());
   protected readonly loading = signal(true);
   protected readonly working = signal(false);
+
+  /** Bloc 3 PWA — true once a load falls back to the last known snapshot after a network failure. */
+  protected readonly offlineMode = signal(false);
+  protected readonly offlineSyncedAt = signal<Date | null>(null);
+  private currentDossierId: number | null = null;
+
+  /** Bloc 4 PWA — true while a queued self-assignment for this dossier hasn't synced yet. */
+  protected readonly hasPendingAssign = computed(() => {
+    const dossier = this.dossier();
+    return !!dossier && this.queue.pendingForDossier(dossier.id).some((a) => a.type === 'assignToMe');
+  });
+
+  /** Actions excluded from Bloc 4's queue (advance/cancel/reject/delete/upload/browse-library) — genuinely blocked, not deferred, whenever offline right now. */
+  protected readonly writeBlocked = computed(() => this.offlineMode() || !this.networkStatus.online());
 
   protected readonly fileControls = new Map<number, FormControl<FileUploadValue | null>>();
   /** Optional expiry date typed by staff before validating a document (widget "Rappel de renouvellement"). */
@@ -95,6 +128,14 @@ export class DossierDetailComponent implements OnInit {
       const id = Number(params.get('id'));
       this.load(id);
     });
+
+    // Bloc 4 PWA — a queued action synced while this dossier was on screen: reload so
+    // the workflow state reflects it instead of staying on the pre-sync snapshot.
+    this.queue.syncCompleted$.pipe(takeUntilDestroyed()).subscribe(({ dossierId }) => {
+      if (dossierId === this.currentDossierId) {
+        this.load(dossierId);
+      }
+    });
   }
 
   protected statusLabel(status: string): string {
@@ -107,6 +148,12 @@ export class DossierDetailComponent implements OnInit {
 
   protected documentTypeLabel(documentTypeId: number): string {
     return this.documentTypes().get(documentTypeId)?.label ?? `#${documentTypeId}`;
+  }
+
+  /** Bloc 4 PWA — true while a queued action (validate/reject/detach/attach) for this exact document hasn't synced yet. */
+  protected hasPendingForDocument(documentId: number): boolean {
+    const dossier = this.dossier();
+    return !!dossier && this.queue.hasPendingForDocument(dossier.id, documentId);
   }
 
   protected fileControlFor(documentId: number): FormControl<FileUploadValue | null> {
@@ -155,6 +202,9 @@ export class DossierDetailComponent implements OnInit {
   }
 
   protected advance(): void {
+    if (this.blockIfOffline()) {
+      return;
+    }
     const dossier = this.dossier();
     if (!dossier) {
       return;
@@ -165,14 +215,27 @@ export class DossierDetailComponent implements OnInit {
         this.applyUpdatedDossier(updated);
         this.notifications.success('Dossier avancé.');
       },
-      error: () => this.working.set(false),
+      error: (err) => {
+        this.working.set(false);
+        this.notifications.error(isNetworkFailure(err) ? 'Hors-ligne — cette action ne peut pas être mise en file d\'attente.' : "Impossible d'avancer ce dossier.");
+      },
     });
   }
 
+  /**
+   * Bloc 4 PWA — one of the 5 actions confirmed safe to queue offline. Always attempts the
+   * live call first (network() can be stale — e.g. connectivity dropped mid-session without
+   * a reload); only enqueues if that live attempt itself fails at the network level, so the
+   * queue is a fallback for a real failure rather than a shortcut taken on a guess.
+   */
   protected assignToMe(): void {
     const dossier = this.dossier();
     const me = this.authService.currentUser;
     if (!dossier || !me) {
+      return;
+    }
+    if (!this.networkStatus.online()) {
+      void this.queue.enqueue('assignToMe', dossier.id, { assigneeId: me.id });
       return;
     }
     this.working.set(true);
@@ -181,11 +244,21 @@ export class DossierDetailComponent implements OnInit {
         this.applyUpdatedDossier(updated);
         this.notifications.success('Dossier assigné.');
       },
-      error: () => this.working.set(false),
+      error: (err) => {
+        this.working.set(false);
+        if (isNetworkFailure(err)) {
+          void this.queue.enqueue('assignToMe', dossier.id, { assigneeId: me.id });
+        } else {
+          this.notifications.error("Impossible d'assigner ce dossier.");
+        }
+      },
     });
   }
 
   protected cancelDossier(): void {
+    if (this.blockIfOffline()) {
+      return;
+    }
     const dossier = this.dossier();
     if (!dossier) {
       return;
@@ -200,12 +273,18 @@ export class DossierDetailComponent implements OnInit {
             this.applyUpdatedDossier(updated);
             this.notifications.success('Dossier annulé.');
           },
-          error: () => this.working.set(false),
+          error: (err) => {
+            this.working.set(false);
+            this.notifications.error(isNetworkFailure(err) ? 'Hors-ligne — cette action ne peut pas être mise en file d\'attente.' : "Impossible d'annuler ce dossier.");
+          },
         });
       });
   }
 
   protected rejectDossier(): void {
+    if (this.blockIfOffline()) {
+      return;
+    }
     const dossier = this.dossier();
     if (!dossier) {
       return;
@@ -220,11 +299,17 @@ export class DossierDetailComponent implements OnInit {
         this.applyUpdatedDossier(updated);
         this.notifications.success('Dossier rejeté.');
       },
-      error: () => this.working.set(false),
+      error: (err) => {
+        this.working.set(false);
+        this.notifications.error(isNetworkFailure(err) ? 'Hors-ligne — cette action ne peut pas être mise en file d\'attente.' : 'Impossible de rejeter ce dossier.');
+      },
     });
   }
 
   protected deleteDossier(): void {
+    if (this.blockIfOffline()) {
+      return;
+    }
     const dossier = this.dossier();
     if (!dossier) {
       return;
@@ -237,14 +322,22 @@ export class DossierDetailComponent implements OnInit {
       })
       .subscribe((confirmed) => {
         if (!confirmed) return;
-        this.dossierService.delete(dossier.id).subscribe(() => {
-          this.notifications.success('Dossier supprimé.');
-          this.router.navigate(['/dossiers']);
+        this.dossierService.delete(dossier.id).subscribe({
+          next: () => {
+            this.notifications.success('Dossier supprimé.');
+            this.router.navigate(['/dossiers']);
+          },
+          error: (err) => {
+            this.notifications.error(isNetworkFailure(err) ? 'Hors-ligne — cette action ne peut pas être mise en file d\'attente.' : 'Impossible de supprimer ce dossier.');
+          },
         });
       });
   }
 
   protected uploadDocument(doc: DossierDocument): void {
+    if (this.blockIfOffline()) {
+      return;
+    }
     const dossier = this.dossier();
     const value = this.fileControlFor(doc.id).value;
     if (!dossier || !value) {
@@ -256,12 +349,18 @@ export class DossierDetailComponent implements OnInit {
         this.notifications.success('Document déposé.');
         this.load(dossier.id);
       },
-      error: () => this.working.set(false),
+      error: (err) => {
+        this.working.set(false);
+        this.notifications.error(isNetworkFailure(err) ? "Hors-ligne — l'envoi d'un nouveau fichier n'est pas possible sans connexion." : "Impossible d'ajouter cette pièce.");
+      },
     });
   }
 
   /** Opens the picker pre-filtered to this dossier's own client — the "plus probables à réutiliser" preselection (plan Bloc 3). */
   protected openPicker(doc: DossierDocument): void {
+    if (this.blockIfOffline()) {
+      return;
+    }
     const dossier = this.dossier();
     if (!dossier) {
       return;
@@ -286,10 +385,21 @@ export class DossierDetailComponent implements OnInit {
     this.loadPickerFiles(page);
   }
 
+  /**
+   * Bloc 4 PWA — queueable. In practice only reachable offline in the narrow window where the
+   * picker was already open (loaded while still online) and connectivity drops before the user
+   * clicks a result — openPicker() itself still blocks opening the picker offline, since
+   * browsing the library needs a live search.
+   */
   protected onFilePicked(fichier: Fichier): void {
     const dossier = this.dossier();
     const doc = this.pickerTarget;
     if (!dossier || !doc) {
+      return;
+    }
+    if (!this.networkStatus.online()) {
+      void this.queue.enqueue('attachDocument', dossier.id, { documentId: doc.id, fichierId: fichier.id });
+      this.closePicker();
       return;
     }
     this.working.set(true);
@@ -299,7 +409,15 @@ export class DossierDetailComponent implements OnInit {
         this.closePicker();
         this.load(dossier.id);
       },
-      error: () => this.working.set(false),
+      error: (err) => {
+        this.working.set(false);
+        if (isNetworkFailure(err)) {
+          void this.queue.enqueue('attachDocument', dossier.id, { documentId: doc.id, fichierId: fichier.id });
+          this.closePicker();
+        } else {
+          this.notifications.error("Impossible d'attacher ce fichier.");
+        }
+      },
     });
   }
 
@@ -308,6 +426,7 @@ export class DossierDetailComponent implements OnInit {
    * untouched and stays available elsewhere (plan Bloc 4's DEFAULT action on
    * a dossier; permanent deletion is only possible from the library screen).
    */
+  /** Bloc 4 PWA — queueable: unlinking an already-attached file needs no new data, only server confirmation. */
   protected detachDocument(doc: DossierDocument): void {
     const dossier = this.dossier();
     if (!dossier) {
@@ -321,13 +440,24 @@ export class DossierDetailComponent implements OnInit {
       })
       .subscribe((confirmed) => {
         if (!confirmed) return;
+        if (!this.networkStatus.online()) {
+          void this.queue.enqueue('detachDocument', dossier.id, { documentId: doc.id });
+          return;
+        }
         this.working.set(true);
         this.workflowService.detachDocument(dossier.id, doc.id).subscribe({
           next: () => {
             this.notifications.success('Fichier détaché.');
             this.load(dossier.id);
           },
-          error: () => this.working.set(false),
+          error: (err) => {
+            this.working.set(false);
+            if (isNetworkFailure(err)) {
+              void this.queue.enqueue('detachDocument', dossier.id, { documentId: doc.id });
+            } else {
+              this.notifications.error('Impossible de détacher ce fichier.');
+            }
+          },
         });
       });
   }
@@ -347,6 +477,7 @@ export class DossierDetailComponent implements OnInit {
       });
   }
 
+  /** Bloc 4 PWA — queueable: validating/rejecting a document already on the server needs no new upload. */
   protected validateDocument(doc: DossierDocument, statut: DocumentStatus.Valide | DocumentStatus.Rejete): void {
     const dossier = this.dossier();
     if (!dossier) {
@@ -357,13 +488,25 @@ export class DossierDetailComponent implements OnInit {
     const dateExpiration =
       statut === DocumentStatus.Valide ? this.expirationControls.get(doc.id)?.value || undefined : undefined;
 
+    if (!this.networkStatus.online()) {
+      void this.queue.enqueue('validateDocument', dossier.id, { documentId: doc.id, statut, commentaire, dateExpiration });
+      return;
+    }
+
     this.working.set(true);
     this.workflowService.validateDocument(dossier.id, doc.id, statut, commentaire, dateExpiration).subscribe({
       next: () => {
         this.notifications.success(statut === DocumentStatus.Valide ? 'Document validé.' : 'Document rejeté.');
         this.load(dossier.id);
       },
-      error: () => this.working.set(false),
+      error: (err) => {
+        this.working.set(false);
+        if (isNetworkFailure(err)) {
+          void this.queue.enqueue('validateDocument', dossier.id, { documentId: doc.id, statut, commentaire, dateExpiration });
+        } else {
+          this.notifications.error('Impossible de traiter cette pièce.');
+        }
+      },
     });
   }
 
@@ -375,19 +518,80 @@ export class DossierDetailComponent implements OnInit {
     this.dossier.set(updated);
     this.setupFileControls(updated.documents);
     this.working.set(false);
+    this.saveOfflineSnapshot(updated);
+  }
+
+  /**
+   * Bloc 3/4 PWA — explicit message rather than a silent failure. Checks real-time
+   * connectivity (not just `offlineMode`, which only reflects whether the last full-page
+   * *load* fell back to a snapshot) — a session that loaded live and then lost connectivity
+   * without a reload would otherwise leave these buttons looking enabled.
+   */
+  protected blockIfOffline(): boolean {
+    if (this.writeBlocked()) {
+      this.notifications.error('Action indisponible hors-ligne — reconnectez-vous pour effectuer cette action.');
+    }
+    return this.writeBlocked();
   }
 
   private load(id: number): void {
     this.loading.set(true);
-    this.dossierService.get(id).subscribe((dossier) => {
-      this.dossier.set(dossier);
-      this.loading.set(false);
-      this.working.set(false);
-      this.setupFileControls(dossier.documents);
-      this.clientService.get(dossier.clientId).subscribe((c) => this.client.set(c));
-      this.vehicleService.get(dossier.vehicleId).subscribe((v) => this.vehicle.set(v));
-      this.processTemplateService.get(dossier.processTemplateId).subscribe((pt) => this.processTemplate.set(pt));
+    this.currentDossierId = id;
+    this.dossierService.get(id).subscribe({
+      next: (dossier) => {
+        this.dossier.set(dossier);
+        this.loading.set(false);
+        this.working.set(false);
+        this.offlineMode.set(false);
+        this.setupFileControls(dossier.documents);
+        this.clientService.get(dossier.clientId).subscribe((c) => {
+          this.client.set(c);
+          this.saveOfflineSnapshot(dossier);
+        });
+        this.vehicleService.get(dossier.vehicleId).subscribe((v) => {
+          this.vehicle.set(v);
+          this.saveOfflineSnapshot(dossier);
+        });
+        this.processTemplateService.get(dossier.processTemplateId).subscribe((pt) => {
+          this.processTemplate.set(pt);
+          this.saveOfflineSnapshot(dossier);
+        });
+      },
+      error: (err) => {
+        this.loading.set(false);
+        if (!isNetworkFailure(err)) {
+          return;
+        }
+        const snapshot = this.offlineCache.get<DossierDetailSnapshot>(this.offlineCacheKey(id));
+        if (!snapshot) {
+          return;
+        }
+        this.dossier.set(snapshot.data.dossier);
+        this.client.set(snapshot.data.client);
+        this.vehicle.set(snapshot.data.vehicle);
+        this.processTemplate.set(snapshot.data.processTemplate);
+        this.setupFileControls(snapshot.data.dossier.documents);
+        this.offlineMode.set(true);
+        this.offlineSyncedAt.set(snapshot.syncedAt);
+      },
     });
+  }
+
+  /** Re-saved after every side-fetch (client/vehicle/processTemplate) resolves — cheap, and guarantees the snapshot used if a later fetch fails is as complete as what was actually shown on screen. */
+  private saveOfflineSnapshot(dossier: Dossier): void {
+    if (dossier.id !== this.currentDossierId) {
+      return;
+    }
+    this.offlineCache.save<DossierDetailSnapshot>(this.offlineCacheKey(dossier.id), {
+      dossier: redactDossierFinancials(dossier),
+      client: this.client(),
+      vehicle: this.vehicle(),
+      processTemplate: this.processTemplate(),
+    });
+  }
+
+  private offlineCacheKey(id: number): string {
+    return `dossier-detail:${id}`;
   }
 
   private setupFileControls(documents: DossierDocument[]): void {

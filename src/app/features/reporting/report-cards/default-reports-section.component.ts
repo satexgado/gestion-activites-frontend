@@ -9,9 +9,9 @@ const DEFAULT_REPORT_ICONS: Record<string, string> = {
   dossiers_en_retard: 'fas fa-exclamation-triangle',
   clients_actifs_count: 'fas fa-user-check',
   dossiers_chiffre_affaires: 'fas fa-sack-dollar',
-  dossiers_montant_encaisse: 'fas fa-hand-holding-dollar',
+  dossiers_montant_encaisse: 'fas fa-hand-holding-usd',
   dossiers_montant_restant_du: 'fas fa-file-invoice-dollar',
-  dossiers_en_retard_paiement: 'fas fa-triangle-exclamation',
+  dossiers_en_retard_paiement: 'fas fa-exclamation-triangle',
 };
 
 /** "Rapports par défaut" — read-only cards seeded by DefaultReportsSeeder, see SavedReportController::index({default:1}). */

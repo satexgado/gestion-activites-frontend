@@ -1,5 +1,7 @@
 export type ChartType = 'bar' | 'line' | 'scatter';
 
+export type ChartSortDirection = 'asc' | 'desc';
+
 export const CHART_TYPE_LABELS: Record<ChartType, string> = {
   bar: 'Barres',
   line: 'Ligne',
@@ -37,6 +39,8 @@ export interface ChartFormDataset {
   couleur: string;
   chartType: ChartType;
   filters: ChartFormFilter[];
+  sort: ChartSortDirection | null;
+  limit: number | null;
 }
 
 export interface ChartFormData {

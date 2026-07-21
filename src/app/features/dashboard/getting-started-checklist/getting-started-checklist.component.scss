@@ -98,13 +98,13 @@ ds-card.section-card {
   flex: 1;
   min-width: 0;
   color: var(--color-text-primary);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-sm);
 }
 
 .checklist-item__action {
   flex-shrink: 0;
   color: var(--color-accent);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-sm);
   font-weight: var(--font-weight-semibold);
   text-decoration: none;
 

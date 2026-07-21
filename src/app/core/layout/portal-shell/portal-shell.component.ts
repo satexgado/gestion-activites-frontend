@@ -2,13 +2,14 @@ import { Component, HostListener, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { ThemeService } from '../../services/theme.service';
-import { LoadingService } from '../../services/loading.service';
 import { OnboardingService } from '../../services/onboarding.service';
+import { NetworkStatusService } from '../../services/network-status.service';
 import { PORTAL_NAV_ITEMS, NavItem } from '../../config/nav-items';
 import { PORTAL_ONBOARDING_STEPS } from '../../config/onboarding-steps';
 import { NotificationsBellComponent } from '../notifications-bell/notifications-bell.component';
 import { OnboardingTourComponent } from '../../../shared/ui/onboarding-tour/onboarding-tour.component';
-import { DsProgressBarComponent } from '../../../design-system/ui/ds-progress-bar/ds-progress-bar.component';
+import { DsOfflineBadgeComponent } from '../../../design-system/ui/ds-offline-badge/ds-offline-badge.component';
+import { DsSyncQueueBadgeComponent } from '../../../design-system/ui/ds-sync-queue-badge/ds-sync-queue-badge.component';
 
 /**
  * Client-portal shell (redesign) — sidebar layout matching the AutoSuivi
@@ -17,15 +18,23 @@ import { DsProgressBarComponent } from '../../../design-system/ui/ds-progress-ba
 @Component({
   selector: 'app-portal-shell',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, NotificationsBellComponent, OnboardingTourComponent, DsProgressBarComponent],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    NotificationsBellComponent,
+    OnboardingTourComponent,
+    DsOfflineBadgeComponent,
+    DsSyncQueueBadgeComponent,
+  ],
   templateUrl: './portal-shell.component.html',
   styleUrl: './portal-shell.component.scss',
 })
 export class PortalShellComponent {
   protected readonly authService = inject(AuthService);
   protected readonly themeService = inject(ThemeService);
-  protected readonly loadingService = inject(LoadingService);
   protected readonly onboardingService = inject(OnboardingService);
+  protected readonly networkStatus = inject(NetworkStatusService);
   protected readonly onboardingSteps = PORTAL_ONBOARDING_STEPS;
 
   protected readonly currentUser = this.authService.currentUser;

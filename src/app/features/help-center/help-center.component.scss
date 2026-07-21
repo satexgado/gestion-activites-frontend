@@ -92,7 +92,7 @@ ds-card.help-center__sommaire {
   border: none;
   border-radius: var(--radius-md);
   color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-sm);
   font-family: var(--font-sans);
   text-align: left;
   cursor: pointer;
@@ -211,7 +211,7 @@ ds-card.help-center__content {
 .help-center__result-title {
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-sm);
 
   i {
     color: var(--color-accent);
@@ -221,5 +221,5 @@ ds-card.help-center__content {
 
 .help-center__result-excerpt {
   color: var(--color-text-secondary);
-  font-size: var(--font-size-xs);
+  font-size: var(--text-xs);
 }

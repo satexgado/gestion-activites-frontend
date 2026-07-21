@@ -72,16 +72,30 @@
         <p class="text-sm title-block__sub">{{ v.marque }} {{ v.modele }} · {{ typeLabel(v.type) }}</p>
       </div>
     </div>
-    @if (authService.hasPermission(Permission.VehiclesWrite)) {
-      <div class="header-actions">
+    <div class="header-actions">
+      @if (authService.hasPermission(Permission.DossiersWrite)) {
+        <a
+          [routerLink]="['/dossiers', 'new']"
+          [queryParams]="{ clientId: v.clientId, vehicleId: v.id }"
+          class="btn btn--primary"
+        >
+          <i class="fas fa-plus"></i> Créer un dossier
+        </a>
+      }
+      @if (authService.hasPermission(Permission.DossiersRead)) {
+        <a [routerLink]="['/dossiers']" [queryParams]="{ vehicle_id: v.id }" class="btn btn--secondary">
+          <i class="fas fa-list"></i> Voir tous les dossiers
+        </a>
+      }
+      @if (authService.hasPermission(Permission.VehiclesWrite)) {
         <a [routerLink]="['/vehicles', v.id, 'edit']" class="btn btn--secondary">
           <i class="fas fa-pen"></i> Modifier
         </a>
         <button type="button" class="btn btn--danger" (click)="deleteVehicle()">
           <i class="fas fa-trash"></i> Supprimer
         </button>
-      </div>
-    }
+      }
+    </div>
   </div>
 
   <div class="detail-layout">

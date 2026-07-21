@@ -1,7 +1,17 @@
+<ds-offline-banner [active]="offlineMode()" [syncedAt]="offlineSyncedAt()" />
+
 <div class="page-header">
   <h1 class="text-3xl">Véhicules</h1>
   @if (authService.hasPermission(Permission.VehiclesWrite)) {
-    <a routerLink="new" class="btn btn--primary" data-tour="new-vehicle">
+    <a
+      [routerLink]="offlineMode() ? null : 'new'"
+      class="btn btn--primary"
+      [class.is-disabled]="offlineMode()"
+      [attr.aria-disabled]="offlineMode() || null"
+      [attr.tabindex]="offlineMode() ? -1 : null"
+      [title]="offlineMode() ? 'Indisponible hors-ligne' : null"
+      data-tour="new-vehicle"
+    >
       <i class="fas fa-plus"></i> Nouveau véhicule
     </a>
   }
@@ -35,10 +45,22 @@
     }
   </div>
 
-  <button type="button" class="btn btn--secondary" title="Exporter en Excel les véhicules affichés" (click)="onExportExcel()">
+  <button
+    type="button"
+    class="btn btn--secondary"
+    [disabled]="offlineMode()"
+    [title]="offlineMode() ? 'Indisponible hors-ligne' : 'Exporter en Excel les véhicules affichés'"
+    (click)="onExportExcel()"
+  >
     <i class="fas fa-file-export"></i> Exporter en Excel
   </button>
-  <button type="button" class="btn btn--secondary" title="Exporter tous les véhicules, sans filtre" (click)="onExportAll()">
+  <button
+    type="button"
+    class="btn btn--secondary"
+    [disabled]="offlineMode()"
+    [title]="offlineMode() ? 'Indisponible hors-ligne' : 'Exporter tous les véhicules, sans filtre'"
+    (click)="onExportAll()"
+  >
     <i class="fas fa-file-excel"></i> Exporter tout
   </button>
 </div>
@@ -77,9 +99,40 @@
             <span class="text-xs vehicle-card__type-label">{{ typeLabel(vehicle.type) }}</span>
             <div class="vehicle-card__actions">
               <a [routerLink]="[vehicle.id]" class="icon-btn" title="Voir le détail" aria-label="Voir le détail"><i class="fas fa-eye"></i></a>
+              @if (authService.hasPermission(Permission.DossiersWrite)) {
+                <a
+                  [routerLink]="offlineMode() ? null : ['/dossiers', 'new']"
+                  [queryParams]="{ clientId: vehicle.clientId, vehicleId: vehicle.id }"
+                  class="icon-btn"
+                  [class.is-disabled]="offlineMode()"
+                  [attr.aria-disabled]="offlineMode() || null"
+                  [attr.tabindex]="offlineMode() ? -1 : null"
+                  [title]="offlineMode() ? 'Indisponible hors-ligne' : 'Créer un dossier'"
+                  aria-label="Créer un dossier"
+                >
+                  <i class="fas fa-plus"></i>
+                </a>
+              }
               @if (authService.hasPermission(Permission.VehiclesWrite)) {
-                <a [routerLink]="[vehicle.id, 'edit']" class="icon-btn" title="Modifier" aria-label="Modifier"><i class="fas fa-pen"></i></a>
-                <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" aria-label="Supprimer" (click)="deleteVehicle(vehicle)">
+                <a
+                  [routerLink]="offlineMode() ? null : [vehicle.id, 'edit']"
+                  class="icon-btn"
+                  [class.is-disabled]="offlineMode()"
+                  [attr.aria-disabled]="offlineMode() || null"
+                  [attr.tabindex]="offlineMode() ? -1 : null"
+                  [title]="offlineMode() ? 'Indisponible hors-ligne' : 'Modifier'"
+                  aria-label="Modifier"
+                >
+                  <i class="fas fa-pen"></i>
+                </a>
+                <button
+                  type="button"
+                  class="icon-btn icon-btn--danger"
+                  [disabled]="offlineMode()"
+                  [title]="offlineMode() ? 'Indisponible hors-ligne' : 'Supprimer'"
+                  aria-label="Supprimer"
+                  (click)="deleteVehicle(vehicle)"
+                >
                   <i class="fas fa-trash"></i>
                 </button>
               }

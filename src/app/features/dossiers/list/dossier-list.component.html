@@ -1,7 +1,17 @@
+<ds-offline-banner [active]="offlineMode()" [syncedAt]="offlineSyncedAt()" />
+
 <div class="page-header" data-tour="dossiers-page">
   <h1 class="text-3xl">{{ title() }}</h1>
   @if (authService.hasPermission(Permission.DossiersWrite)) {
-    <a routerLink="/dossiers/new" class="btn btn--primary" data-tour="new-dossier">
+    <a
+      [routerLink]="offlineMode() ? null : '/dossiers/new'"
+      class="btn btn--primary"
+      [class.is-disabled]="offlineMode()"
+      [attr.aria-disabled]="offlineMode() || null"
+      [attr.tabindex]="offlineMode() ? -1 : null"
+      [title]="offlineMode() ? 'Indisponible hors-ligne' : null"
+      data-tour="new-dossier"
+    >
       <i class="fas fa-plus"></i> Nouveau dossier
     </a>
   }
@@ -32,10 +42,22 @@
     }
   </div>
 
-  <button type="button" class="btn btn--secondary" title="Exporter en Excel les dossiers affichés" (click)="onExportExcel()">
+  <button
+    type="button"
+    class="btn btn--secondary"
+    [disabled]="offlineMode()"
+    [title]="offlineMode() ? 'Indisponible hors-ligne' : 'Exporter en Excel les dossiers affichés'"
+    (click)="onExportExcel()"
+  >
     <i class="fas fa-file-export"></i> Exporter en Excel
   </button>
-  <button type="button" class="btn btn--secondary" title="Exporter tous les dossiers, sans filtre" (click)="onExportAll()">
+  <button
+    type="button"
+    class="btn btn--secondary"
+    [disabled]="offlineMode()"
+    [title]="offlineMode() ? 'Indisponible hors-ligne' : 'Exporter tous les dossiers, sans filtre'"
+    (click)="onExportAll()"
+  >
     <i class="fas fa-file-excel"></i> Exporter tout
   </button>
 </div>
@@ -93,7 +115,14 @@
                     <i class="fas fa-eye"></i>
                   </a>
                   @if (authService.hasPermission(Permission.DossiersWrite)) {
-                    <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" aria-label="Supprimer" (click)="deleteDossier(dossier)">
+                    <button
+                      type="button"
+                      class="icon-btn icon-btn--danger"
+                      [disabled]="offlineMode()"
+                      [title]="offlineMode() ? 'Indisponible hors-ligne' : 'Supprimer'"
+                      aria-label="Supprimer"
+                      (click)="deleteDossier(dossier)"
+                    >
                       <i class="fas fa-trash"></i>
                     </button>
                   }

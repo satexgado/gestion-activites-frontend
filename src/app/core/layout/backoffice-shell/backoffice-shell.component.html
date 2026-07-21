@@ -1,5 +1,5 @@
 <div class="shell" [attr.data-theme]="themeService.theme()">
-  <ds-progress-bar [active]="loadingService.globalLoading()" />
+  <ds-offline-badge [active]="networkStatus.referenceDataFromCache()" />
   <a class="skip-link" href="#main-content">Aller au contenu principal</a>
   <aside class="sidebar" [class.sidebar--collapsed]="collapsed() && !isMobile()" [class.sidebar--open]="isMobile() && mobileOpen()">
     <div class="sidebar__header">
@@ -116,6 +116,7 @@
         >
           <i class="fas" [class.fa-moon]="themeService.theme() === 'light'" [class.fa-sun]="themeService.theme() === 'dark'"></i>
         </button>
+        <ds-sync-queue-badge />
         <app-notifications-bell />
 
         @if (currentUser(); as user) {

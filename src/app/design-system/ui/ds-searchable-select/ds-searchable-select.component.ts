@@ -278,7 +278,8 @@ export class DsSearchableSelectComponent implements ControlValueAccessor {
     return this.selectedIds().includes(optionId);
   }
 
-  protected openPanel(): void {
+  /** Public (not just template-internal) so a consumer can open the panel programmatically — e.g. auto-opening a picker whose value is ambiguous after a prefill (see dossier-form's vehicle field). */
+  openPanel(): void {
     if (this.isDisabled()) {
       return;
     }

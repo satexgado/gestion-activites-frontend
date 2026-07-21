@@ -112,6 +112,21 @@
               </select>
             </div>
 
+            <div class="dataset-card__row">
+              <div class="field">
+                <label>Ordre</label>
+                <select class="select" formControlName="sort" aria-label="Ordre de tri de la série">
+                  <option value="">Alphabétique / chronologique</option>
+                  <option value="desc">Valeur décroissante</option>
+                  <option value="asc">Valeur croissante</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Limiter à</label>
+                <input type="number" class="input" min="1" max="100" placeholder="Illimité" formControlName="limit" aria-label="Nombre maximum de résultats" />
+              </div>
+            </div>
+
             <div class="dataset-card__filters-header">
               <span class="text-sm">
                 Filtres

@@ -4,6 +4,7 @@ export interface FichierUsage {
   dossierDocumentId: number;
   dossierId: number;
   dossierReference: string;
+  documentTypeId?: number;
   documentTypeLabel?: string;
   statut?: string;
   vehicleId?: number;

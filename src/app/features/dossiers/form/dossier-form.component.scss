@@ -372,7 +372,7 @@ ds-card.preview-card {
   color: var(--color-text-tertiary);
 
   i {
-    font-size: 32px;
+    font-size: var(--text-3xl);
     color: var(--color-border-strong);
   }
 

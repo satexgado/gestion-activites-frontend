@@ -258,6 +258,9 @@
       <button type="button" class="btn btn--secondary" (click)="downloadFichier(f)">
         <i class="fas fa-download"></i> Télécharger
       </button>
+      <a [routerLink]="['/dossiers', 'new']" [queryParams]="{ fichierId: f.id }" class="btn btn--secondary" (click)="closePreview()">
+        <i class="fas fa-folder-plus"></i> Attacher à un nouveau dossier
+      </a>
       @if (!renaming()) {
         <button type="button" class="btn btn--secondary" (click)="startRename()">
           <i class="fas fa-pen"></i> Renommer

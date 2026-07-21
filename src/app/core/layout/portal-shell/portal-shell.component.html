@@ -1,5 +1,5 @@
 <div class="shell" [attr.data-theme]="themeService.theme()">
-  <ds-progress-bar [active]="loadingService.globalLoading()" />
+  <ds-offline-badge [active]="networkStatus.referenceDataFromCache()" />
   <a class="skip-link" href="#main-content">Aller au contenu principal</a>
   <aside class="sidebar" [class.sidebar--open]="isMobile() && mobileOpen()">
     <div class="sidebar__header">
@@ -39,6 +39,7 @@
           <a routerLink="/portal/aide" class="topbar__icon-btn" title="Centre d'aide" aria-label="Centre d'aide">
             <i class="fas fa-question-circle"></i>
           </a>
+          <ds-sync-queue-badge />
           <app-notifications-bell basePath="/portal" />
         </div>
       }

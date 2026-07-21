@@ -50,6 +50,15 @@
   }
 }
 
+// `<a>`/`<button>` write actions gated on Bloc 3's offline mode — `<a>` has no native
+// `disabled`, so `pointer-events: none` blocks mouse activation; the [routerLink]="null"
+// binding that always accompanies this class is what blocks keyboard/programmatic ones.
+.is-disabled {
+  opacity: .5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
 .btn--primary {
   background: var(--color-accent);
   color: #fff;

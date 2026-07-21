@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable, forkJoin, of } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { DossierService } from '../data/dossier.service';
@@ -62,6 +62,10 @@ export class DossierFormComponent implements OnInit {
   private readonly fichierService = inject(FichierService);
   private readonly notifications = inject(NotificationService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+
+  /** Reference to the Vehicle picker — used only to auto-open it when a prefilled client has several vehicles and none was explicitly chosen (see Bloc 8 prefill). */
+  private readonly vehicleSelect = viewChild<DsSearchableSelectComponent>('vehicleSelect');
 
   protected readonly saving = signal(false);
   protected readonly vehicles = signal<Vehicle[]>([]);
@@ -73,6 +77,12 @@ export class DossierFormComponent implements OnInit {
   protected readonly tarifSpecifique = signal<TarifResolutionSpecifique | null>(null);
   protected readonly resolvingTarif = signal(false);
   protected readonly formatFcfa = formatFcfa;
+
+  /** Edit-mode-style display fallback for a prefilled Client (Bloc 8: arriving from a Véhicule/Client/Dossier/Fichier shortcut link) — same pattern as vehicle-form.component.ts/admin-user-form.component.ts. */
+  protected readonly clientInitialOption = signal<SearchableSelectOption | null>(null);
+
+  /** Fichier arriving via "Bibliothèque de fichiers → Attacher à un nouveau dossier" (Bloc 8 #6) — its clientId drives the Client prefill above, its usage history drives autoAttachFromPrefillFichier(). */
+  protected readonly prefillFichier = signal<Fichier | null>(null);
 
   /** ds-searchable-select options for Véhicule — loaded per-client (small, bounded set), so plain client-side filtering suffices; no per-keystroke server search needed. */
   protected readonly vehicleOptions = computed<SearchableSelectOption[]>(() =>
@@ -143,6 +153,16 @@ export class DossierFormComponent implements OnInit {
     this.processTemplateService.listSortedByUsage({ per_page: 100 }).subscribe((templates) => this.processTemplates.set(templates));
     this.documentTypeService.list({ per_page: 100 }).subscribe((response) => this.documentTypes.set(response.data));
 
+    // Prefill from a shortcut link (Bloc 8 — Véhicule/Client/Dossier/Fichier "Créer un dossier"),
+    // same query-param idiom as the portal's dossier-request.component.ts. `consumePrefill` scopes
+    // both the explicit vehicleId selection and the "open the picker, ambiguous" fallback below
+    // to just the first vehicle-list resolution after a prefilled client — a later manual
+    // client change by the user falls back to the normal (unprefilled) behaviour.
+    const queryClientId = Number(this.route.snapshot.queryParamMap.get('clientId')) || null;
+    let prefillVehicleId = Number(this.route.snapshot.queryParamMap.get('vehicleId')) || null;
+    const prefillFichierId = Number(this.route.snapshot.queryParamMap.get('fichierId')) || null;
+    let consumePrefill = !!queryClientId || !!prefillFichierId;
+
     this.form.controls.clientId.valueChanges.subscribe((clientId) => {
       this.form.controls.vehicleId.setValue(null);
       this.vehicles.set([]);
@@ -156,11 +176,23 @@ export class DossierFormComponent implements OnInit {
             next: (response) => {
               this.vehicles.set(response.data);
               this.vehiclesLoading.set(false);
-              // Smart default: a single vehicle for this client is almost certainly the
-              // one being registered — pre-select it, but leave it fully editable.
-              if (response.data.length === 1) {
+              if (consumePrefill && prefillVehicleId && response.data.some((v) => v.id === prefillVehicleId)) {
+                // Explicit prefill wins over the "single vehicle" smart default below.
+                this.form.controls.vehicleId.setValue(prefillVehicleId);
+              } else if (response.data.length === 1) {
+                // Smart default: a single vehicle for this client is almost certainly the
+                // one being registered — pre-select it, but leave it fully editable.
                 this.form.controls.vehicleId.setValue(response.data[0].id);
+              } else if (consumePrefill && !prefillVehicleId && response.data.length > 1) {
+                // Arrived via a Client-only shortcut with several vehicles to choose from —
+                // open the picker instead of leaving the choice silently unset. Deferred: the
+                // picker's [uiDisabled] binding (tied to vehiclesLoading()) hasn't flushed to
+                // the child yet at this point in a zoneless app — calling openPanel()
+                // synchronously here would see the stale "still disabled" value and no-op.
+                setTimeout(() => this.vehicleSelect()?.openPanel());
               }
+              consumePrefill = false;
+              prefillVehicleId = null;
             },
             error: () => this.vehiclesLoading.set(false),
           });
@@ -173,7 +205,51 @@ export class DossierFormComponent implements OnInit {
       // (e.g. "3"), not the numeric FormControl value — coerce before comparing.
       const numericId = id === null ? null : Number(id);
       this.selectedTemplate.set(this.processTemplates().find((t) => t.id === numericId) ?? null);
+      this.autoAttachFromPrefillFichier();
       this.resolveTarif();
+    });
+
+    if (queryClientId) {
+      this.form.controls.clientId.setValue(queryClientId);
+      this.clientService.get(queryClientId).subscribe((c) => {
+        this.clientInitialOption.set({ id: c.id, label: clientDisplayName(c) });
+      });
+    } else if (prefillFichierId) {
+      // Bibliothèque de fichiers → "Attacher à un nouveau dossier" (Bloc 8 #6) — Client is
+      // derived from the file (a Fichier always belongs to exactly one client), never passed
+      // as its own query param. Fetched via clientService (not fichier.clientNom) to reuse the
+      // same clientDisplayName() formatting as every other prefill entry point.
+      this.fichierService.get(prefillFichierId).subscribe((f) => {
+        this.prefillFichier.set(f);
+        this.form.controls.clientId.setValue(f.clientId);
+        this.clientService.get(f.clientId).subscribe((c) => {
+          this.clientInitialOption.set({ id: c.id, label: clientDisplayName(c) });
+        });
+      });
+    }
+  }
+
+  /**
+   * Auto-attaches the prefilled Fichier (Bloc 8 #6) to any pièce of the just-chosen template
+   * whose documentTypeId matches one of the file's past usages — reuses `preselectedFiles`/
+   * `attachPreselectedFiles()` exactly as the manual "Choisir un fichier existant" picker does,
+   * so submission needs no special-casing. Guarded per-slot (`!next.has(...)`) so it never
+   * overwrites a slot the user already picked by hand; safe to re-run on every template change.
+   */
+  private autoAttachFromPrefillFichier(): void {
+    const fichier = this.prefillFichier();
+    const template = this.selectedTemplate();
+    if (!fichier || !template) {
+      return;
+    }
+    this.preselectedFiles.update((map) => {
+      const next = new Map(map);
+      for (const doc of template.documentsRequis) {
+        if (!next.has(doc.documentTypeId) && fichier.usages?.some((u) => u.documentTypeId === doc.documentTypeId)) {
+          next.set(doc.documentTypeId, fichier);
+        }
+      }
+      return next;
     });
   }
 

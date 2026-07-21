@@ -89,16 +89,21 @@
         <ds-badge [variant]="c.actif ? 'success' : 'neutral'">{{ c.actif ? 'Actif' : 'Inactif' }}</ds-badge>
       }
     </div>
-    @if (authService.hasPermission(Permission.ClientsWrite)) {
-      <div class="header-actions">
+    <div class="header-actions">
+      @if (authService.hasPermission(Permission.DossiersWrite)) {
+        <a [routerLink]="['/dossiers', 'new']" [queryParams]="{ clientId: c.id }" class="btn btn--primary">
+          <i class="fas fa-plus"></i> Créer un dossier
+        </a>
+      }
+      @if (authService.hasPermission(Permission.ClientsWrite)) {
         <a [routerLink]="['/clients', c.id, 'edit']" class="btn btn--secondary">
           <i class="fas fa-pen"></i> Modifier
         </a>
         <button type="button" class="btn btn--danger" (click)="deleteClient()">
           <i class="fas fa-trash"></i> Supprimer
         </button>
-      </div>
-    }
+      }
+    </div>
   </div>
 
   <ds-card class="section-card summary-strip">

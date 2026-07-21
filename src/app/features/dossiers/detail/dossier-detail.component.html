@@ -79,6 +79,8 @@
     </div>
   </div>
 } @else if (dossier(); as d) {
+  <ds-offline-banner [active]="offlineMode()" [syncedAt]="offlineSyncedAt()" />
+
   <a routerLink="/dossiers" class="back-link text-sm">
     <i class="fas fa-arrow-left"></i> Dossiers actifs / Détail
   </a>
@@ -100,20 +102,40 @@
     @if (authService.hasPermission(Permission.DossiersWrite)) {
       <div class="header-actions">
         @if (d.statut !== 'finalise' && d.statut !== 'annule' && d.statut !== 'rejete') {
-          <button type="button" class="btn btn--primary" [disabled]="working()" (click)="advance()">
+          <button type="button" class="btn btn--primary" [disabled]="working() || writeBlocked()" [title]="writeBlocked() ? 'Indisponible hors-ligne' : null" (click)="advance()">
             <i class="fas fa-arrow-right"></i> Étape suivante
           </button>
-          <button type="button" class="btn btn--secondary" [disabled]="working()" (click)="assignToMe()">
+          <button
+            type="button"
+            class="btn btn--secondary"
+            [disabled]="working() || hasPendingAssign()"
+            [title]="hasPendingAssign() ? 'En attente de synchronisation' : (!networkStatus.online() ? 'Sera synchronisé à la reconnexion' : null)"
+            (click)="assignToMe()"
+          >
             <i class="fas fa-user-check"></i> M'assigner
+            @if (hasPendingAssign()) {
+              <i class="fas fa-clock" title="En attente de synchronisation"></i>
+            }
           </button>
-          <button type="button" class="btn btn--secondary" [disabled]="working()" (click)="cancelDossier()">
+          <button type="button" class="btn btn--secondary" [disabled]="working() || writeBlocked()" [title]="writeBlocked() ? 'Indisponible hors-ligne' : null" (click)="cancelDossier()">
             <i class="fas fa-ban"></i> Annuler
           </button>
-          <button type="button" class="btn btn--danger" [disabled]="working()" (click)="rejectDossier()">
+          <button type="button" class="btn btn--danger" [disabled]="working() || writeBlocked()" [title]="writeBlocked() ? 'Indisponible hors-ligne' : null" (click)="rejectDossier()">
             <i class="fas fa-times-circle"></i> Rejeter
           </button>
         }
-        <button type="button" class="btn btn--danger" (click)="deleteDossier()">
+        <a
+          [routerLink]="writeBlocked() ? null : ['/dossiers', 'new']"
+          [queryParams]="{ clientId: d.clientId, vehicleId: d.vehicleId }"
+          class="btn btn--secondary"
+          [class.is-disabled]="writeBlocked()"
+          [attr.aria-disabled]="writeBlocked() || null"
+          [attr.tabindex]="writeBlocked() ? -1 : null"
+          [title]="writeBlocked() ? 'Indisponible hors-ligne' : null"
+        >
+          <i class="fas fa-plus"></i> Nouveau dossier pour ce client
+        </a>
+        <button type="button" class="btn btn--danger" [disabled]="writeBlocked()" [title]="writeBlocked() ? 'Indisponible hors-ligne' : null" (click)="deleteDossier()">
           <i class="fas fa-trash"></i> Supprimer
         </button>
       </div>
@@ -190,6 +212,9 @@
                 <div class="document-row__top">
                   <span class="text-base document-row__label">{{ documentTypeLabel(doc.documentTypeId) }}</span>
                   <ds-badge [variant]="documentStatusVariant(doc.statut)">{{ documentStatusLabel(doc.statut) }}</ds-badge>
+                  @if (hasPendingForDocument(doc.id)) {
+                    <ds-badge variant="warning"><i class="fas fa-clock"></i> En attente de synchro</ds-badge>
+                  }
                 </div>
                 @if (doc.fichierUrl) {
                   <a [href]="doc.fichierUrl" target="_blank" rel="noopener" class="text-sm document-row__link">
@@ -213,7 +238,13 @@
                 @if (authService.hasPermission(Permission.DossiersWrite)) {
                   @if (doc.fichierId) {
                     <div class="document-row__action">
-                      <button type="button" class="btn btn--secondary" [disabled]="working()" (click)="detachDocument(doc)">
+                      <button
+                        type="button"
+                        class="btn btn--secondary"
+                        [disabled]="working() || hasPendingForDocument(doc.id)"
+                        [title]="!networkStatus.online() ? 'Sera synchronisé à la reconnexion' : null"
+                        (click)="detachDocument(doc)"
+                      >
                         <i class="fas fa-unlink"></i> Détacher
                       </button>
                     </div>
@@ -225,12 +256,19 @@
                       <button
                         type="button"
                         class="btn btn--secondary"
-                        [disabled]="working() || !fileControlFor(doc.id).value"
+                        [disabled]="working() || writeBlocked() || !fileControlFor(doc.id).value"
+                        [title]="writeBlocked() ? 'Indisponible hors-ligne' : null"
                         (click)="uploadDocument(doc)"
                       >
                         <i class="fas fa-plus"></i> Ajouter une pièce
                       </button>
-                      <button type="button" class="btn btn--secondary" [disabled]="working()" (click)="openPicker(doc)">
+                      <button
+                        type="button"
+                        class="btn btn--secondary"
+                        [disabled]="working() || writeBlocked() || hasPendingForDocument(doc.id)"
+                        [title]="writeBlocked() ? 'Indisponible hors-ligne' : null"
+                        (click)="openPicker(doc)"
+                      >
                         <i class="fas fa-folder-open"></i> Choisir un fichier existant
                       </button>
                     </div>
@@ -245,10 +283,22 @@
                         title="Date d'expiration du document (optionnel)"
                         aria-label="Date d'expiration du document (optionnel)"
                       />
-                      <button type="button" class="btn btn--secondary" [disabled]="working()" (click)="validateDocument(doc, DocumentStatus.Valide)">
+                      <button
+                        type="button"
+                        class="btn btn--secondary"
+                        [disabled]="working() || hasPendingForDocument(doc.id)"
+                        [title]="!networkStatus.online() ? 'Sera synchronisé à la reconnexion' : null"
+                        (click)="validateDocument(doc, DocumentStatus.Valide)"
+                      >
                         <i class="fas fa-check"></i> Valider
                       </button>
-                      <button type="button" class="btn btn--danger" [disabled]="working()" (click)="validateDocument(doc, DocumentStatus.Rejete)">
+                      <button
+                        type="button"
+                        class="btn btn--danger"
+                        [disabled]="working() || hasPendingForDocument(doc.id)"
+                        [title]="!networkStatus.online() ? 'Sera synchronisé à la reconnexion' : null"
+                        (click)="validateDocument(doc, DocumentStatus.Rejete)"
+                      >
                         <i class="fas fa-times"></i> Rejeter
                       </button>
                     </div>
@@ -261,11 +311,25 @@
         </ul>
       </ds-card>
 
-      <app-paiements-card [dossier]="d" (dossierUpdated)="onDossierUpdated($event)" />
+      @if (isOfflineDossierDetail(d)) {
+        <ds-card class="section-card">
+          <h2 class="text-xl section-card__title">Paiements</h2>
+          <p class="text-sm">Indisponible hors-ligne — les paiements ne sont jamais mis en cache.</p>
+        </ds-card>
+      } @else {
+        <app-paiements-card [dossier]="d" (dossierUpdated)="onDossierUpdated($event)" />
+      }
     </div>
 
     <div class="detail-side">
-      <app-facturation-card [dossier]="d" (dossierUpdated)="onDossierUpdated($event)" />
+      @if (isOfflineDossierDetail(d)) {
+        <ds-card class="section-card">
+          <h2 class="text-xl section-card__title">Facturation</h2>
+          <p class="text-sm">Indisponible hors-ligne — les montants ne sont jamais mis en cache.</p>
+        </ds-card>
+      } @else {
+        <app-facturation-card [dossier]="d" (dossierUpdated)="onDossierUpdated($event)" />
+      }
 
       <ds-card class="section-card">
         <h2 class="text-xl section-card__title">Informations</h2>
@@ -290,7 +354,12 @@
           </div>
           <div class="info-list__row">
             <dt class="text-xs">Responsable</dt>
-            <dd class="text-sm">{{ d.assigneeId ? ('Agent #' + d.assigneeId) : 'Non assigné' }}</dd>
+            <dd class="text-sm">
+              {{ d.assigneeId ? ('Agent #' + d.assigneeId) : 'Non assigné' }}
+              @if (hasPendingAssign()) {
+                <span class="text-xs">(auto-assignation en attente de synchro)</span>
+              }
+            </dd>
           </div>
         </dl>
       </ds-card>
