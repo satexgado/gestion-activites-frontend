@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -78,6 +78,7 @@ export class DossierDetailComponent implements OnInit {
   protected readonly authService = inject(AuthService);
   private readonly notifications = inject(NotificationService);
   private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly Permission = Permission;
   protected readonly DocumentStatus = DocumentStatus;
@@ -131,7 +132,7 @@ export class DossierDetailComponent implements OnInit {
 
     // Bloc 4 PWA — a queued action synced while this dossier was on screen: reload so
     // the workflow state reflects it instead of staying on the pre-sync snapshot.
-    this.queue.syncCompleted$.pipe(takeUntilDestroyed()).subscribe(({ dossierId }) => {
+    this.queue.syncCompleted$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(({ dossierId }) => {
       if (dossierId === this.currentDossierId) {
         this.load(dossierId);
       }

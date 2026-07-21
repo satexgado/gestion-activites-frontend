@@ -51,15 +51,22 @@ export class VehicleFormComponent implements OnInit {
       .list({ page: Math.floor(offset / limit) + 1, per_page: limit })
       .pipe(map((response) => response.data.map((c) => ({ id: c.id, label: clientDisplayName(c) }))));
 
+  /** 17 alphanumeric characters, excluding I/O/Q (ISO 3779) — matches the hint text next to the field. Optional: Validators.pattern only fires on a non-empty value. */
+  private static readonly VIN_PATTERN = /^[A-HJ-NPR-Z0-9]{17}$/i;
+
   protected readonly form = this.fb.group({
     clientId: this.fb.control<number | null>(null, Validators.required),
     immatriculation: [''],
-    vin: [''],
+    vin: ['', Validators.pattern(VehicleFormComponent.VIN_PATTERN)],
     marque: ['', [Validators.required, Validators.maxLength(100)]],
     modele: ['', [Validators.required, Validators.maxLength(100)]],
     dateMiseEnCirculation: [''],
     type: this.fb.control<VehicleType | ''>('', Validators.required),
   });
+
+  protected invalidFieldsCount(): number {
+    return Object.values(this.form.controls).filter((control) => control.invalid).length;
+  }
 
   ngOnInit(): void {
     this.route.paramMap.subscribe((params) => {

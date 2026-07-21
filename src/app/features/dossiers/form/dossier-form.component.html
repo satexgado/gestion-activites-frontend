@@ -175,10 +175,17 @@
     </ds-card>
 
     <div class="form-footer">
-      <a routerLink="/dossiers" class="btn btn--secondary">Annuler</a>
-      <button type="submit" class="btn btn--primary" [disabled]="saving()">
-        {{ saving() ? 'Création…' : 'Créer le dossier' }}
-      </button>
+      @if (form.invalid && form.touched) {
+        <span class="form-footer__error" role="alert">
+          <i class="fas fa-exclamation-circle"></i> {{ invalidFieldsCount() }} champ{{ invalidFieldsCount() > 1 ? 's' : '' }} à corriger
+        </span>
+      }
+      <div class="form-footer__actions">
+        <a routerLink="/dossiers" class="btn btn--secondary">Annuler</a>
+        <button type="submit" class="btn btn--primary" [disabled]="saving()">
+          {{ saving() ? 'Création…' : 'Créer le dossier' }}
+        </button>
+      </div>
     </div>
   </form>
 

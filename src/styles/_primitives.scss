@@ -252,32 +252,6 @@
   }
 }
 
-// Below ~480px, icon + label/code no longer have room to sit on the same
-// line as badge(s) + actions without squeezing .rule-row__body down to a
-// sliver (forcing near single-character line wraps that visually collide
-// with the badge). Wrap onto a second line instead: icon+body keep the top
-// row, badge(s)+actions move to their own row underneath, indented past the icon.
-@media (max-width: 480px) {
-  .rule-row {
-    flex-wrap: wrap;
-    row-gap: var(--space-2);
-  }
-
-  .rule-row__body {
-    flex-basis: 0;
-    min-width: calc(100% - 36px - var(--space-3));
-  }
-
-  .rule-row__icon ~ ds-badge,
-  .rule-row__actions {
-    margin-left: calc(36px + var(--space-3));
-  }
-
-  .rule-row__actions {
-    margin-left: auto;
-  }
-}
-
 .rule-row__icon {
   flex-shrink: 0;
   width: 36px;
@@ -313,6 +287,35 @@
   align-items: center;
   gap: var(--space-1);
   flex-shrink: 0;
+}
+
+// Below ~480px, icon + label/code no longer have room to sit on the same
+// line as badge(s) + actions without squeezing .rule-row__body down to a
+// sliver (forcing near single-character line wraps that visually collide
+// with the badge). Wrap onto a second line instead: icon+body keep the top
+// row, badge(s)+actions move to their own row underneath, indented past the icon.
+// NOTE: must come after the base .rule-row__body/.rule-row__actions rules
+// above — same specificity, so source order decides the winner and this
+// override would otherwise silently lose regardless of viewport width.
+@media (max-width: 480px) {
+  .rule-row {
+    flex-wrap: wrap;
+    row-gap: var(--space-2);
+  }
+
+  .rule-row__body {
+    flex-basis: 0;
+    min-width: calc(100% - 36px - var(--space-3));
+  }
+
+  .rule-row__icon ~ ds-badge,
+  .rule-row__actions {
+    margin-left: calc(36px + var(--space-3));
+  }
+
+  .rule-row__actions {
+    margin-left: auto;
+  }
 }
 
 // ---- Detail page shell — back link, header, two-column layout, section

@@ -104,18 +104,36 @@
 
           <div class="field">
             <label for="vin">Numéro VIN</label>
-            <input id="vin" type="text" class="input mono" formControlName="vin" />
-            <span class="hint">17 caractères, lettres et chiffres uniquement (sans I, O ni Q).</span>
+            <input
+              id="vin"
+              type="text"
+              class="input mono"
+              formControlName="vin"
+              [attr.aria-invalid]="form.controls.vin.invalid && form.controls.vin.touched ? true : null"
+              [attr.aria-describedby]="form.controls.vin.invalid && form.controls.vin.touched ? 'vin-error' : 'vin-hint'"
+            />
+            @if (form.controls.vin.invalid && form.controls.vin.touched) {
+              <span id="vin-error" class="field-error" role="alert">17 caractères, lettres et chiffres uniquement (sans I, O ni Q).</span>
+            } @else {
+              <span id="vin-hint" class="hint">17 caractères, lettres et chiffres uniquement (sans I, O ni Q).</span>
+            }
           </div>
         </div>
       </ds-card>
     </div>
 
     <div class="form-footer">
-      <a routerLink="/vehicles" class="btn btn--secondary">Annuler</a>
-      <button type="submit" class="btn btn--primary" [disabled]="saving()">
-        <i class="fas fa-check"></i> {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
-      </button>
+      @if (form.invalid && form.touched) {
+        <span class="form-footer__error" role="alert">
+          <i class="fas fa-exclamation-circle"></i> {{ invalidFieldsCount() }} champ{{ invalidFieldsCount() > 1 ? 's' : '' }} à corriger
+        </span>
+      }
+      <div class="form-footer__actions">
+        <a routerLink="/vehicles" class="btn btn--secondary">Annuler</a>
+        <button type="submit" class="btn btn--primary" [disabled]="saving()">
+          <i class="fas fa-check"></i> {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+        </button>
+      </div>
     </div>
   </form>
 </div>

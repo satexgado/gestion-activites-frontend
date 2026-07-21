@@ -78,6 +78,10 @@ export class TarifBaseFormComponent implements OnInit {
     });
   }
 
+  protected invalidFieldsCount(): number {
+    return Object.values(this.form.controls).filter((control) => control.invalid).length;
+  }
+
   protected submit(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();

@@ -454,6 +454,8 @@ ds-card.form-card {
 
     &:focus {
       outline: none;
+      box-shadow: 0 0 0 2px var(--focus-ring);
+      border-radius: var(--radius-sm);
     }
 
     // Hide native number spinners so the pill stays compact.

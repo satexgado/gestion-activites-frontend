@@ -1,12 +1,16 @@
 <ds-card class="section-card">
   <div class="paiements-card__header">
     <h2 class="text-xl section-card__title">Paiements</h2>
-    @if (authService.hasPermission(Permission.DossiersWrite) && !formOpen()) {
+    @if (authService.hasPermission(Permission.DossiersWrite) && dossier().prix !== null && !formOpen()) {
       <button type="button" class="btn btn--secondary" (click)="openForm()">
         <i class="fas fa-plus"></i> Enregistrer un paiement
       </button>
     }
   </div>
+
+  @if (authService.hasPermission(Permission.DossiersWrite) && dossier().prix === null) {
+    <p class="hint">Confirmez d'abord le prix du dossier (section Facturation) avant d'enregistrer un paiement.</p>
+  }
 
   @if (formOpen()) {
     <form [formGroup]="form" (ngSubmit)="submit()" class="paiement-form">

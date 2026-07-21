@@ -283,6 +283,10 @@ export class DossierFormComponent implements OnInit {
     });
   }
 
+  protected invalidFieldsCount(): number {
+    return Object.values(this.form.controls).filter((control) => control.invalid).length;
+  }
+
   protected dossierTypeLabel(type: DossierType): string {
     return DOSSIER_TYPE_LABELS[type] ?? type;
   }

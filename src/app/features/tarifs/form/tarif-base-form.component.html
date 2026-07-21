@@ -66,10 +66,17 @@
     </ds-card>
 
     <div class="form-footer">
-      <a routerLink="/admin/tarifs" class="btn btn--secondary">Annuler</a>
-      <button type="submit" class="btn btn--primary" [disabled]="saving()">
-        <i class="fas fa-check"></i> {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
-      </button>
+      @if (form.invalid && form.touched) {
+        <span class="form-footer__error" role="alert">
+          <i class="fas fa-exclamation-circle"></i> {{ invalidFieldsCount() }} champ{{ invalidFieldsCount() > 1 ? 's' : '' }} à corriger
+        </span>
+      }
+      <div class="form-footer__actions">
+        <a routerLink="/admin/tarifs" class="btn btn--secondary">Annuler</a>
+        <button type="submit" class="btn btn--primary" [disabled]="saving()">
+          <i class="fas fa-check"></i> {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+        </button>
+      </div>
     </div>
   </form>
 </div>
