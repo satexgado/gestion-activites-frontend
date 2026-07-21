@@ -1,0 +1,72 @@
+<div class="portal-greeting">
+  <div>
+    <h1 class="text-3xl">Documents</h1>
+    <p class="text-base portal-greeting__sub">Tous les fichiers que vous avez déposés, réutilisables d'un dossier à l'autre.</p>
+  </div>
+</div>
+
+<div class="portal-toolbar">
+  <input
+    type="search"
+    class="input documents-toolbar__search"
+    placeholder="Rechercher un document…"
+    [value]="search()"
+    (input)="onSearch($any($event.target).value)"
+  />
+  @if (vehicles().length > 1) {
+    <select
+      class="select"
+      aria-label="Filtrer par véhicule"
+      [value]="selectedVehicleId() ?? ''"
+      (change)="onVehicleFilterChange($any($event.target).value)"
+    >
+      <option value="">Tous mes véhicules</option>
+      @for (vehicle of vehicles(); track vehicle.id) {
+        <option [value]="vehicle.id">{{ vehicle.marque }} {{ vehicle.modele }}{{ vehicle.immatriculation ? ' · ' + vehicle.immatriculation : '' }}</option>
+      }
+    </select>
+  }
+</div>
+
+@if (loading()) {
+  <div class="document-cards">
+    @for (i of [1, 2, 3]; track i) {
+      <ds-card class="document-card">
+        <span class="skeleton skeleton--text skeleton--doc-title"></span>
+        <span class="skeleton skeleton--text skeleton--doc-meta"></span>
+      </ds-card>
+    }
+  </div>
+} @else if (rows().length === 0) {
+  <app-empty-state
+    icon="fas fa-folder-open"
+    title="Aucun document"
+    message="Les fichiers que vous déposez sur vos dossiers ou véhicules apparaîtront ici."
+  />
+} @else {
+  <div class="document-cards">
+    @for (fichier of rows(); track fichier.id) {
+      <ds-card class="document-card">
+        <i class="document-card__icon" [class]="fileIcon(fichier.mimeType)"></i>
+        <div class="document-card__body">
+          <span class="text-sm document-card__name">{{ fichier.nomOriginal }}</span>
+          <span class="text-xs document-card__meta">
+            {{ formatBytes(fichier.taille) }} · déposé le {{ fichier.createdAt | date: 'dd/MM/yyyy' }}
+          </span>
+        </div>
+        @if (fichier.usagesCount > 1) {
+          <ds-badge variant="info">Réutilisé sur {{ fichier.usagesCount }} dossiers/véhicules</ds-badge>
+        } @else if (fichier.usagesCount === 1) {
+          <ds-badge variant="neutral">1 usage</ds-badge>
+        }
+        <button type="button" class="btn btn--secondary" (click)="downloadFichier(fichier)">
+          <i class="fas fa-download"></i> Télécharger
+        </button>
+      </ds-card>
+    }
+  </div>
+
+  @if (meta(); as m) {
+    <ds-pagination [meta]="m" itemLabel="documents" (pageChange)="onPageChange($event)" />
+  }
+}

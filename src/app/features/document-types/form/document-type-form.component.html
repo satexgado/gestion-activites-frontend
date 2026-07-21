@@ -7,6 +7,13 @@
   </div>
   <form [formGroup]="form" (ngSubmit)="submit()" class="document-type-form">
     <ds-card class="form-card">
+      @if (locked()) {
+        <div class="system-notice">
+          <i class="fas fa-lock"></i>
+          <span>Ce type de document est un type par défaut — son code et son libellé sont figés car le Portail client s'appuie dessus pour suivre les échéances véhicule. Les autres champs restent modifiables.</span>
+        </div>
+      }
+
       <div class="form-grid">
         <div class="field">
           <label for="code">Code <span class="required">*</span></label>

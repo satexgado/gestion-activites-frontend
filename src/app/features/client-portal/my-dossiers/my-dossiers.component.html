@@ -1,7 +1,7 @@
 <div class="portal-greeting">
   <div>
-    <h1 class="text-3xl">Bonjour {{ firstName }} 👋</h1>
-    <p class="text-base portal-greeting__sub">Voici l'avancement de vos démarches en cours.</p>
+    <h1 class="text-3xl">Mes dossiers</h1>
+    <p class="text-base portal-greeting__sub">Toutes vos démarches, en cours et finalisées.</p>
   </div>
   <div class="portal-greeting__actions">
     @if (rows().length > 0) {
@@ -19,59 +19,18 @@
   </div>
 </div>
 
-@if (actionRequired().length > 0) {
-  <div class="portal-banner portal-banner--action" role="alert">
-    <i class="fas fa-exclamation-circle portal-banner__icon"></i>
-    <div class="portal-banner__body">
-      <span class="text-base portal-banner__title">Action requise — des documents sont attendus</span>
-      <ul class="portal-banner__list">
-        @for (row of actionRequired(); track row.id) {
-          <li class="text-sm">
-            <a [routerLink]="[row.id]" class="portal-banner__link">{{ row.reference }} · {{ row.processLabel }}</a>
-            —
-            @for (doc of row.missingDocs; track doc.id; let last = $last) {
-              {{ doc.documentTypeLabel ?? 'document' }}{{ last ? '' : ', ' }}
-            }
-          </li>
-        }
-      </ul>
-    </div>
-  </div>
-}
-
-@for (renewal of renewals(); track renewal.dossierId + '-' + renewal.docLabel) {
-  <div class="portal-banner portal-banner--info">
-    <i class="fas fa-sync-alt portal-banner__icon"></i>
-    <div class="portal-banner__body">
-      <span class="text-base portal-banner__title">Renouvellement à prévoir</span>
-      <span class="text-sm">
-        {{ renewal.docLabel }} ({{ renewal.vehicleLabel }}) expire le {{ renewal.dateExpiration | date: 'dd/MM/yyyy' }}.
-      </span>
-    </div>
-    <button type="button" class="btn btn--secondary portal-banner__cta" (click)="renewRequest(renewal)">
-      Refaire la démarche
-    </button>
-  </div>
-}
-
-@if (totalDue() > 0) {
-  <div class="portal-due-strip">
-    <span class="portal-due-strip__label"><i class="fas fa-receipt"></i> Total dû sur tous vos dossiers</span>
-    <span class="text-lg portal-due-strip__amount">{{ formatFcfa(totalDue()) }}</span>
-  </div>
-}
-
 @if (vehicles().length > 1) {
   <div class="portal-toolbar">
+    <label class="portal-toolbar__label" for="vehicle-filter"><i class="fas fa-car"></i> Véhicule</label>
     <select
+      id="vehicle-filter"
       class="select"
       aria-label="Filtrer par véhicule"
-      [value]="selectedVehicleId() ?? ''"
       (change)="onVehicleFilterChange($any($event.target).value)"
     >
-      <option value="">Tous mes véhicules</option>
+      <option value="" [selected]="selectedVehicleId() === null">Tous mes véhicules</option>
       @for (vehicle of vehicles(); track vehicle.id) {
-        <option [value]="vehicle.id">{{ vehicle.marque }} {{ vehicle.modele }}{{ vehicle.immatriculation ? ' · ' + vehicle.immatriculation : '' }}</option>
+        <option [value]="vehicle.id" [selected]="vehicle.id === selectedVehicleId()">{{ vehicle.marque }} {{ vehicle.modele }}{{ vehicle.immatriculation ? ' · ' + vehicle.immatriculation : '' }}</option>
       }
     </select>
   </div>
@@ -109,7 +68,7 @@
 } @else {
   <div class="dossier-cards">
     @for (dossier of rows(); track dossier.id) {
-      <a [routerLink]="[dossier.id]" class="dossier-card-link">
+      <a [routerLink]="['/portal', dossier.id]" class="dossier-card-link">
         <ds-card class="dossier-card">
           <div class="dossier-card__top">
             <div class="dossier-card__title-block">

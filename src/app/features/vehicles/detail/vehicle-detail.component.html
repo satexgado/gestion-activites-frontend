@@ -128,6 +128,63 @@
         </dl>
       </ds-card>
 
+      @if (v.echeances && v.echeances.length > 0) {
+        <ds-card class="section-card">
+          <h2 class="text-xl section-card__title">Documents obligatoires</h2>
+          <div class="echeance-list">
+            @for (echeance of v.echeances; track echeance.documentTypeId) {
+              <div class="echeance-row">
+                <div class="echeance-row__main">
+                  <span class="text-sm echeance-row__label">{{ echeance.documentTypeLabel }}</span>
+                  @let status = expiryStatus(echeance.dateExpiration);
+                  <ds-badge [variant]="status.variant">
+                    {{ echeance.dateExpiration ? (echeance.dateExpiration | date: 'dd/MM/yyyy') : status.label }}
+                  </ds-badge>
+                  @if (echeance.source === 'dossier' && echeance.dossierId && authService.hasPermission(Permission.DossiersRead)) {
+                    <a [routerLink]="['/dossiers', echeance.dossierId]" class="text-xs echeance-row__source">
+                      <i class="fas fa-folder-open"></i> Via dossier
+                    </a>
+                  }
+                </div>
+
+                @if (authService.hasPermission(Permission.VehiclesWrite)) {
+                  <div class="echeance-row__actions">
+                    <button type="button" class="btn btn--secondary btn--sm" (click)="toggleSlot(v, echeance)">
+                      <i class="fas fa-plus"></i> {{ echeance.dateExpiration ? 'Mettre à jour' : 'Ajouter un document' }}
+                    </button>
+                  </div>
+                }
+              </div>
+
+              @if (isSlotOpen(v, echeance)) {
+                <div class="echeance-form">
+                  <app-file-upload [formControl]="fileControlFor(v, echeance)" accept=".pdf,.jpg,.jpeg,.png" />
+                  <label class="echeance-form__date">
+                    <span class="text-xs">Date d'expiration</span>
+                    <input type="date" class="input" [formControl]="dateControlFor(v, echeance)" />
+                  </label>
+                  <div class="echeance-form__actions">
+                    <button type="button" class="btn btn--ghost btn--sm" (click)="toggleSlot(v, echeance)">Annuler</button>
+                    <button
+                      type="button"
+                      class="btn btn--primary btn--sm"
+                      [disabled]="isSlotSubmitting(v, echeance) || !fileControlFor(v, echeance).value || !dateControlFor(v, echeance).value"
+                      (click)="submitEcheance(v, echeance)"
+                    >
+                      @if (isSlotSubmitting(v, echeance)) {
+                        <i class="fas fa-spinner fa-spin"></i> Envoi…
+                      } @else {
+                        Enregistrer
+                      }
+                    </button>
+                  </div>
+                </div>
+              }
+            }
+          </div>
+        </ds-card>
+      }
+
       <ds-card class="section-card">
         <h2 class="text-xl section-card__title">Dossiers</h2>
         @if (!dossiersLoading() && dossiers().length === 0) {

@@ -153,41 +153,8 @@
           />
         </h2>
 
-        @if (processTemplate(); as template) {
-          <ol class="stepper">
-            @for (step of template.etapes; track step.code; let i = $index) {
-              <li class="stepper__item" [class]="'stepper__item--' + stepState(step, i)">
-                <span class="stepper__marker">
-                  @switch (stepState(step, i)) {
-                    @case ('done') {
-                      <i class="fas fa-check"></i>
-                    }
-                    @case ('current') {
-                      <i class="fas fa-hourglass-half"></i>
-                    }
-                    @case ('cancelled') {
-                      <i class="fas fa-times"></i>
-                    }
-                    @default {
-                      {{ i + 1 }}
-                    }
-                  }
-                </span>
-                <div class="stepper__body">
-                  <span class="text-base stepper__label">{{ step.label }}</span>
-                  @if (stepState(step, i) === 'done' && stepEvent(step, i); as ev) {
-                    <span class="text-xs stepper__meta">{{ ev.createdAt | date: 'd MMM' }}{{ ev.auteur ? ' · ' + ev.auteur : '' }}</span>
-                  } @else if (stepState(step, i) === 'current' && stepEvent(step, i); as ev) {
-                    <span class="text-xs stepper__meta">En cours depuis le {{ ev.createdAt | date: 'd MMM' }}</span>
-                  } @else if (stepState(step, i) === 'cancelled') {
-                    <span class="text-xs stepper__meta">Non atteinte — dossier annulé</span>
-                  } @else {
-                    <span class="text-xs stepper__meta">À venir</span>
-                  }
-                </div>
-              </li>
-            }
-          </ol>
+        @if (processTemplate()) {
+          <ds-process-stepper [steps]="processSteps()" layout="vertical" />
         }
       </ds-card>
 

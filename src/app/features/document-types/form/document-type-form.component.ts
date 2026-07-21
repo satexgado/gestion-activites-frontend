@@ -21,6 +21,8 @@ export class DocumentTypeFormComponent implements OnInit {
 
   protected readonly saving = signal(false);
   protected readonly editingId = signal<number | null>(null);
+  /** Type "par défaut" (ex. Carte grise, Contrôle technique, Assurance) — code/libellé figés côté serveur, désactivés ici pour éviter une modification qui serait silencieusement ignorée. */
+  protected readonly locked = signal(false);
 
   protected readonly form = this.fb.group({
     code: ['', [Validators.required, Validators.maxLength(50)]],
@@ -41,7 +43,10 @@ export class DocumentTypeFormComponent implements OnInit {
 
       if (!idParam) {
         this.editingId.set(null);
+        this.locked.set(false);
         this.form.reset({ code: '', label: '', description: '', obligatoire: false, extensionsAutorisees: '', tailleMaxMo: 5, actif: true });
+        this.form.controls.code.enable();
+        this.form.controls.label.enable();
         return;
       }
 
@@ -120,6 +125,7 @@ export class DocumentTypeFormComponent implements OnInit {
   }
 
   private patchForm(documentType: DocumentType): void {
+    this.locked.set(documentType.verrouille);
     this.form.patchValue({
       code: documentType.code,
       label: documentType.label,
@@ -129,5 +135,9 @@ export class DocumentTypeFormComponent implements OnInit {
       tailleMaxMo: documentType.tailleMaxMo,
       actif: documentType.actif,
     });
+    if (documentType.verrouille) {
+      this.form.controls.code.disable();
+      this.form.controls.label.disable();
+    }
   }
 }

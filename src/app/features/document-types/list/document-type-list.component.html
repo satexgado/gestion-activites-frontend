@@ -67,6 +67,11 @@
             @if (!documentType.actif) {
               <ds-badge variant="danger">Inactif</ds-badge>
             }
+            @if (documentType.verrouille) {
+              <ds-badge variant="neutral" title="Code et libellé figés — utilisé par le Portail client">
+                <i class="fas fa-lock"></i> Par défaut
+              </ds-badge>
+            }
             @if (authService.hasPermission(Permission.DocumentTypesManage)) {
               <div class="rule-row__actions">
                 <a [routerLink]="[documentType.id, 'edit']" class="icon-btn" title="Modifier" aria-label="Modifier">

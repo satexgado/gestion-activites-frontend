@@ -1,6 +1,7 @@
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
+import { DsProcessStepperComponent, ProcessStepView } from '../../../design-system/ui/ds-process-stepper/ds-process-stepper.component';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FileUploadComponent, FileUploadValue, HelpTooltipComponent, FilePickerDrawerComponent } from '../../../shared';
@@ -35,8 +36,6 @@ import { OfflineActionQueueService } from '../../../core/services/offline-action
 import { isNetworkFailure } from '../../../core/utils/http-network-failure.util';
 import { OfflineDossier, isOfflineDossierDetail, redactDossierFinancials } from '../../../core/utils/dossier-offline-redact.util';
 
-export type StepState = 'done' | 'current' | 'upcoming' | 'cancelled';
-
 interface DossierDetailSnapshot {
   dossier: OfflineDossier;
   client: Client | null;
@@ -58,7 +57,9 @@ interface DossierDetailSnapshot {
     FacturationCardComponent,
     PaiementsCardComponent,
     FilePickerDrawerComponent,
+    DsProcessStepperComponent,
   ],
+  providers: [DatePipe],
   templateUrl: './dossier-detail.component.html',
   styleUrl: './dossier-detail.component.scss',
 })
@@ -79,6 +80,7 @@ export class DossierDetailComponent implements OnInit {
   private readonly notifications = inject(NotificationService);
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly datePipe = inject(DatePipe);
 
   protected readonly Permission = Permission;
   protected readonly DocumentStatus = DocumentStatus;
@@ -165,8 +167,31 @@ export class DossierDetailComponent implements OnInit {
     return this.expirationControls.get(documentId)!;
   }
 
+  /** ds-process-stepper input — combines stepState()/stepEvent() into the view-ready shape the shared component renders (vertical layout here; see dossier-view.component.ts for the portail's horizontal use). */
+  protected readonly processSteps = computed<ProcessStepView[]>(() => {
+    const template = this.processTemplate();
+    if (!template) {
+      return [];
+    }
+    return template.etapes.map((step, i) => {
+      const state = this.stepState(step, i);
+      const event = this.stepEvent(step, i);
+      let meta: string | undefined;
+      if (state === 'done' && event) {
+        meta = `${this.datePipe.transform(event.createdAt, 'd MMM')}${event.auteur ? ' · ' + event.auteur : ''}`;
+      } else if (state === 'current' && event) {
+        meta = `En cours depuis le ${this.datePipe.transform(event.createdAt, 'd MMM')}`;
+      } else if (state === 'cancelled') {
+        meta = 'Non atteinte — dossier annulé';
+      } else {
+        meta = 'À venir';
+      }
+      return { label: step.label, state, meta };
+    });
+  });
+
   /** Step state for the process tracker — derived from etapeCourante's position in the template, not stored separately. */
-  protected stepState(step: ProcessStep, index: number): StepState {
+  protected stepState(step: ProcessStep, index: number): ProcessStepView['state'] {
     const dossier = this.dossier();
     const template = this.processTemplate();
     if (!dossier || !template) {

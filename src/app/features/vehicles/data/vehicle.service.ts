@@ -35,4 +35,30 @@ export class VehicleService extends BaseApiService {
   delete(id: number): Observable<void> {
     return this.remove(id);
   }
+
+  /**
+   * Staff-side équivalent of PortalVehicleService.attachDocument() — attaches
+   * or refreshes one of the vehicle's 3 échéance documents (see
+   * VehicleController::attachDocument). Either a new file or an existing
+   * library file (`fichierId`).
+   */
+  attachDocument(
+    vehicleId: number,
+    payload:
+      | { documentTypeId: number; dateExpiration: string; file: File }
+      | { documentTypeId: number; dateExpiration: string; fichierId: number }
+  ): Observable<Vehicle> {
+    if ('file' in payload) {
+      const formData = new FormData();
+      formData.append('documentTypeId', String(payload.documentTypeId));
+      formData.append('dateExpiration', payload.dateExpiration);
+      formData.append('fichier', payload.file);
+      return this.http.post<Vehicle>(`${this.resourceUrl()}/${vehicleId}/documents`, formData);
+    }
+    return this.http.post<Vehicle>(`${this.resourceUrl()}/${vehicleId}/documents`, {
+      documentTypeId: payload.documentTypeId,
+      dateExpiration: payload.dateExpiration,
+      fichierId: payload.fichierId,
+    });
+  }
 }

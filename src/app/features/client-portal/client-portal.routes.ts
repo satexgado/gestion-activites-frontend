@@ -6,9 +6,28 @@ import { Permission } from '../../core/models/auth/permission.enum';
 export const CLIENT_PORTAL_ROUTES: Routes = [
   {
     path: '',
+    loadComponent: () => import('./overview/overview.component').then((m) => m.OverviewComponent),
+    canActivate: [permissionGuard],
+    data: { title: "Vue d'ensemble", permissions: [Permission.PortalRead] },
+  },
+  {
+    // Must stay before ':id' below — see the 'demande'/'aide' comment further down.
+    path: 'dossiers',
     loadComponent: () => import('./my-dossiers/my-dossiers.component').then((m) => m.MyDossiersComponent),
     canActivate: [permissionGuard],
     data: { title: 'Mes dossiers', permissions: [Permission.PortalRead] },
+  },
+  {
+    path: 'vehicules',
+    loadComponent: () => import('./my-vehicles/my-vehicles.component').then((m) => m.MyVehiclesComponent),
+    canActivate: [permissionGuard],
+    data: { title: 'Mes véhicules', permissions: [Permission.PortalRead] },
+  },
+  {
+    path: 'documents',
+    loadComponent: () => import('./documents/portal-documents.component').then((m) => m.PortalDocumentsComponent),
+    canActivate: [permissionGuard],
+    data: { title: 'Documents', permissions: [Permission.PortalRead] },
   },
   {
     path: 'profil',

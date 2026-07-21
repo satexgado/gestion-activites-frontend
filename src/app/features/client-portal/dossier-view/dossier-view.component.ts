@@ -23,6 +23,7 @@ import { portalStatusLabel, portalStatusVariant } from '../portal-status.util';
 import { estimateRemainingDays } from '../portal-estimate.util';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
+import { DsProcessStepperComponent, ProcessStepView } from '../../../design-system/ui/ds-process-stepper/ds-process-stepper.component';
 import { FacturationCardComponent } from '../../dossiers/detail/facturation-card/facturation-card.component';
 
 @Component({
@@ -34,11 +35,13 @@ import { FacturationCardComponent } from '../../dossiers/detail/facturation-card
     RouterLink,
     DsCardComponent,
     DsBadgeComponent,
+    DsProcessStepperComponent,
     EmptyStateComponent,
     HelpTooltipComponent,
     FacturationCardComponent,
     FilePickerDrawerComponent,
   ],
+  providers: [DatePipe],
   templateUrl: './dossier-view.component.html',
   styleUrl: './dossier-view.component.scss',
 })
@@ -50,6 +53,7 @@ export class DossierViewComponent implements OnInit {
   private readonly portalAgenceService = inject(PortalAgenceService);
   private readonly notifications = inject(NotificationService);
   private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly datePipe = inject(DatePipe);
 
   protected readonly DocumentStatus = DocumentStatus;
   protected readonly DossierStatus = DossierStatus;
@@ -67,6 +71,53 @@ export class DossierViewComponent implements OnInit {
   protected readonly remainingDays = computed(() => {
     const dossier = this.dossier();
     return dossier ? estimateRemainingDays(dossier, this.avgByTemplate().get(dossier.processTemplateId)) : null;
+  });
+
+  /**
+   * ds-process-stepper input (horizontal layout) — same state vocabulary as the
+   * back-office's dossier-detail.component.ts (done/current/upcoming/cancelled),
+   * derived from etapeCourante's position instead of a stored per-step status.
+   */
+  protected readonly processSteps = computed<ProcessStepView[]>(() => {
+    const dossier = this.dossier();
+    const etapes = dossier?.processTemplate?.etapes ?? [];
+    if (!dossier || etapes.length === 0) {
+      return [];
+    }
+    const currentIndex = etapes.findIndex((s) => s.code === dossier.etapeCourante);
+
+    return etapes.map((step, index) => {
+      let state: ProcessStepView['state'];
+      if (dossier.statut === DossierStatus.Annule || dossier.statut === DossierStatus.Rejete) {
+        state = index <= currentIndex ? 'done' : 'cancelled';
+      } else if (dossier.statut === DossierStatus.Finalise) {
+        state = 'done';
+      } else if (index < currentIndex) {
+        state = 'done';
+      } else if (index === currentIndex) {
+        state = 'current';
+      } else {
+        state = 'upcoming';
+      }
+
+      const event =
+        index === 0
+          ? dossier.historique.find((e) => e.type === 'creation') ?? { createdAt: dossier.dateCreation, auteur: '' }
+          : [...dossier.historique].reverse().find((e) => e.type === 'etape' && e.libelle.includes(step.label));
+
+      let meta: string;
+      if (state === 'done' && event) {
+        meta = `${this.datePipe.transform(event.createdAt, 'd MMM')}${event.auteur ? ' · ' + event.auteur : ''}`;
+      } else if (state === 'current' && event) {
+        meta = `En cours depuis le ${this.datePipe.transform(event.createdAt, 'd MMM')}`;
+      } else if (state === 'cancelled') {
+        meta = 'Non atteinte — dossier annulé';
+      } else {
+        meta = 'À venir';
+      }
+
+      return { label: step.label, state, meta };
+    });
   });
 
   /** WhatsApp deep link with the dossier reference pre-filled — null when not configured. */
@@ -200,7 +251,7 @@ export class DossierViewComponent implements OnInit {
           next: () => {
             this.working.set(false);
             this.notifications.success('Demande annulée.');
-            this.router.navigate(['/portal']);
+            this.router.navigate(['/portal/dossiers']);
           },
           error: (err) => {
             this.working.set(false);

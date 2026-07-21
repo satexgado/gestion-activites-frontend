@@ -1,0 +1,28 @@
+<ol class="ds-process-stepper" [class]="'ds-process-stepper--' + layout()">
+  @for (step of steps(); track $index) {
+    <li class="ds-process-stepper__item" [class]="'ds-process-stepper__item--' + step.state">
+      <span class="ds-process-stepper__marker">
+        @switch (step.state) {
+          @case ('done') {
+            <i class="fas fa-check"></i>
+          }
+          @case ('current') {
+            <i class="fas fa-hourglass-half"></i>
+          }
+          @case ('cancelled') {
+            <i class="fas fa-times"></i>
+          }
+          @default {
+            {{ $index + 1 }}
+          }
+        }
+      </span>
+      <div class="ds-process-stepper__body">
+        <span class="text-base ds-process-stepper__label">{{ step.label }}</span>
+        @if (step.meta) {
+          <span class="text-xs ds-process-stepper__meta">{{ step.meta }}</span>
+        }
+      </div>
+    </li>
+  }
+</ol>

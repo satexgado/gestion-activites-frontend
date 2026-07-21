@@ -119,9 +119,27 @@ export const BACKOFFICE_NAV_ITEMS: NavItem[] = [
 
 export const PORTAL_NAV_ITEMS: NavItem[] = [
   {
-    label: 'Mes dossiers',
+    label: "Vue d'ensemble",
     route: '/portal',
+    icon: 'fas fa-th-large',
+    permissions: [Permission.PortalRead],
+  },
+  {
+    label: 'Mes dossiers',
+    route: '/portal/dossiers',
     icon: 'fas fa-folder-open',
+    permissions: [Permission.PortalRead],
+  },
+  {
+    label: 'Mes véhicules',
+    route: '/portal/vehicules',
+    icon: 'fas fa-car',
+    permissions: [Permission.PortalRead],
+  },
+  {
+    label: 'Documents',
+    route: '/portal/documents',
+    icon: 'fas fa-folder',
     permissions: [Permission.PortalRead],
   },
   {

@@ -1,5 +1,5 @@
 @if (loading()) {
-  <a routerLink="/portal" class="back-link text-sm">
+  <a routerLink="/portal/dossiers" class="back-link text-sm">
     <i class="fas fa-arrow-left"></i> Mes dossiers
   </a>
 
@@ -34,7 +34,7 @@
     </ul>
   </ds-card>
 } @else if (!dossier()) {
-  <a routerLink="/portal" class="back-link text-sm">
+  <a routerLink="/portal/dossiers" class="back-link text-sm">
     <i class="fas fa-arrow-left"></i> Mes dossiers
   </a>
   <app-empty-state
@@ -43,7 +43,7 @@
     message="Ce dossier n'existe pas ou n'a pas pu être chargé."
   />
 } @else if (dossier(); as d) {
-  <a routerLink="/portal" class="back-link text-sm">
+  <a routerLink="/portal/dossiers" class="back-link text-sm">
     <i class="fas fa-arrow-left"></i> Mes dossiers / {{ d.reference }}
   </a>
 
@@ -74,17 +74,20 @@
     }
   </div>
 
+  @if (processSteps().length > 0) {
+    <ds-card class="section-card">
+      <h2 class="text-xl section-card__title">
+        Avancement
+        @if (remainingDays(); as days) {
+          <span class="text-xs dossier-view__estimate">≈ {{ days }} jour{{ days > 1 ? 's' : '' }} restant{{ days > 1 ? 's' : '' }}</span>
+        }
+      </h2>
+      <ds-process-stepper [steps]="processSteps()" layout="horizontal" />
+    </ds-card>
+  }
+
   <ds-card class="section-card">
     <dl class="info-list info-list--grid">
-      <div class="info-list__row">
-        <dt class="text-xs">Étape courante</dt>
-        <dd class="text-sm">
-          {{ d.etapeCourante || '-' }}
-          @if (remainingDays(); as days) {
-            <span class="text-xs dossier-view__estimate">≈ {{ days }} jour{{ days > 1 ? 's' : '' }} restant{{ days > 1 ? 's' : '' }}</span>
-          }
-        </dd>
-      </div>
       <div class="info-list__row">
         <dt class="text-xs">Créé le</dt>
         <dd class="text-sm">{{ d.dateCreation | date: 'd MMMM y' }}</dd>
@@ -175,6 +178,29 @@
 
   <ds-card class="section-card">
     <h2 class="text-xl section-card__title">Historique</h2>
+
+    @if (agence(); as contact) {
+      @if (contact.telephone || whatsappHref()) {
+        <div class="dossier-view__contact-strip">
+          <span class="text-sm dossier-view__contact-hint">
+            <i class="fas fa-circle-question"></i> Une question sur ce dossier ? Mentionnez la référence <span class="mono">{{ d.reference }}</span>.
+          </span>
+          <div class="dossier-view__contact-actions">
+            @if (contact.telephone) {
+              <a [href]="'tel:' + contact.telephone" class="btn btn--secondary">
+                <i class="fas fa-phone"></i> {{ contact.telephone }}
+              </a>
+            }
+            @if (whatsappHref(); as href) {
+              <a [href]="href" target="_blank" rel="noopener" class="btn btn--secondary">
+                <i class="fab fa-whatsapp"></i> WhatsApp
+              </a>
+            }
+          </div>
+        </div>
+      }
+    }
+
     <ul class="history-list">
       @for (event of d.historique; track event.id) {
         <li class="history-item">
@@ -184,27 +210,4 @@
       }
     </ul>
   </ds-card>
-
-  @if (agence(); as contact) {
-    @if (contact.telephone || whatsappHref()) {
-      <ds-card class="section-card">
-        <h2 class="text-xl section-card__title">Contacter l'agence</h2>
-        <p class="text-sm dossier-view__contact-hint">
-          Une question sur ce dossier ? Mentionnez la référence <span class="mono">{{ d.reference }}</span> — elle est déjà pré-remplie sur WhatsApp.
-        </p>
-        <div class="dossier-view__contact-actions">
-          @if (contact.telephone) {
-            <a [href]="'tel:' + contact.telephone" class="btn btn--secondary">
-              <i class="fas fa-phone"></i> {{ contact.telephone }}
-            </a>
-          }
-          @if (whatsappHref(); as href) {
-            <a [href]="href" target="_blank" rel="noopener" class="btn btn--secondary">
-              <i class="fab fa-whatsapp"></i> WhatsApp
-            </a>
-          }
-        </div>
-      </ds-card>
-    }
-  }
 }

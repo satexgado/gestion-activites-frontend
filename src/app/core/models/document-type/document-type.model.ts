@@ -7,6 +7,8 @@ export interface DocumentType {
   extensionsAutorisees: string[];
   tailleMaxMo: number;
   actif: boolean;
+  /** Type "par défaut" — code/libellé figés, voir DocumentTypeController::update(). */
+  verrouille: boolean;
   createdAt: string;
   updatedAt: string;
 }

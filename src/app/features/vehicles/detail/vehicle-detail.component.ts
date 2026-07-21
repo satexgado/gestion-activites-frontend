@@ -1,10 +1,11 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { VehicleService } from '../data/vehicle.service';
 import { ClientService } from '../../clients/data/client.service';
 import { DossierService } from '../../dossiers/data/dossier.service';
-import { Vehicle } from '../../../core/models/vehicle/vehicle.model';
+import { Vehicle, VehicleEcheance } from '../../../core/models/vehicle/vehicle.model';
 import { Client } from '../../../core/models/client/client.model';
 import { Dossier } from '../../../core/models/dossier/dossier.model';
 import { AuthService } from '../../../core/services/auth.service';
@@ -14,13 +15,19 @@ import { Permission } from '../../../core/models/auth/permission.enum';
 import { vehicleTypeIcon, vehicleTypeLabel } from '../../../core/utils/vehicle-type.util';
 import { DOSSIER_STATUS_LABELS } from '../../../core/config/route-data.types';
 import { dossierStatusVariant } from '../../../core/utils/status-variant.util';
+import { expiryStatus } from '../../../core/utils/expiry-status.util';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
-import { EmptyStateComponent } from '../../../shared';
+import { EmptyStateComponent, FileUploadComponent, FileUploadValue } from '../../../shared';
+
+/** Composite key identifying one échéance form slot on the page. */
+function slotKey(vehicleId: number, documentTypeId: number): string {
+  return `${vehicleId}-${documentTypeId}`;
+}
 
 @Component({
   selector: 'app-vehicle-detail',
-  imports: [RouterLink, DatePipe, DsCardComponent, DsBadgeComponent, EmptyStateComponent],
+  imports: [RouterLink, DatePipe, ReactiveFormsModule, DsCardComponent, DsBadgeComponent, EmptyStateComponent, FileUploadComponent],
   templateUrl: './vehicle-detail.component.html',
   styleUrl: './vehicle-detail.component.scss',
 })
@@ -44,6 +51,13 @@ export class VehicleDetailComponent implements OnInit {
   protected readonly typeIcon = vehicleTypeIcon;
   protected readonly typeLabel = vehicleTypeLabel;
   protected readonly statusVariant = dossierStatusVariant;
+  protected readonly expiryStatus = expiryStatus;
+
+  /** Which échéance's inline form is currently open, at most one at a time. */
+  protected readonly openSlot = signal<string | null>(null);
+  protected readonly submittingSlot = signal<string | null>(null);
+  private readonly fileControls = new Map<string, FormControl<FileUploadValue | null>>();
+  private readonly dateControls = new Map<string, FormControl<string>>();
 
   ngOnInit(): void {
     this.route.paramMap.subscribe((params) => {
@@ -55,6 +69,61 @@ export class VehicleDetailComponent implements OnInit {
 
   protected statusLabel(status: string): string {
     return DOSSIER_STATUS_LABELS[status as keyof typeof DOSSIER_STATUS_LABELS]?.label ?? status;
+  }
+
+  protected fileControlFor(vehicle: Vehicle, echeance: VehicleEcheance): FormControl<FileUploadValue | null> {
+    const key = slotKey(vehicle.id, echeance.documentTypeId);
+    if (!this.fileControls.has(key)) {
+      this.fileControls.set(key, new FormControl<FileUploadValue | null>(null));
+    }
+    return this.fileControls.get(key)!;
+  }
+
+  protected dateControlFor(vehicle: Vehicle, echeance: VehicleEcheance): FormControl<string> {
+    const key = slotKey(vehicle.id, echeance.documentTypeId);
+    if (!this.dateControls.has(key)) {
+      this.dateControls.set(key, new FormControl<string>('', { nonNullable: true }));
+    }
+    return this.dateControls.get(key)!;
+  }
+
+  protected isSlotOpen(vehicle: Vehicle, echeance: VehicleEcheance): boolean {
+    return this.openSlot() === slotKey(vehicle.id, echeance.documentTypeId);
+  }
+
+  protected isSlotSubmitting(vehicle: Vehicle, echeance: VehicleEcheance): boolean {
+    return this.submittingSlot() === slotKey(vehicle.id, echeance.documentTypeId);
+  }
+
+  protected toggleSlot(vehicle: Vehicle, echeance: VehicleEcheance): void {
+    const key = slotKey(vehicle.id, echeance.documentTypeId);
+    this.openSlot.set(this.openSlot() === key ? null : key);
+  }
+
+  protected submitEcheance(vehicle: Vehicle, echeance: VehicleEcheance): void {
+    const key = slotKey(vehicle.id, echeance.documentTypeId);
+    const file = this.fileControlFor(vehicle, echeance).value?.file;
+    const dateExpiration = this.dateControlFor(vehicle, echeance).value;
+    if (!file || !dateExpiration) {
+      return;
+    }
+    this.submittingSlot.set(key);
+    this.vehicleService
+      .attachDocument(vehicle.id, { documentTypeId: echeance.documentTypeId, dateExpiration, file })
+      .subscribe({
+        next: (updated) => {
+          this.vehicle.set(updated);
+          this.fileControls.delete(key);
+          this.dateControls.delete(key);
+          this.openSlot.set(null);
+          this.submittingSlot.set(null);
+          this.notifications.success('Document ajouté.');
+        },
+        error: () => {
+          this.submittingSlot.set(null);
+          this.notifications.error("Impossible d'ajouter ce document.");
+        },
+      });
   }
 
   protected deleteVehicle(): void {

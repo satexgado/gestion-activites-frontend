@@ -1,9 +1,15 @@
 import { BaseFilter } from '../common/base-filter.model';
 
+/**
+ * Where a file is used — either a piece on a dossier (dossierDocumentId/dossierId/
+ * dossierReference/statut present) or attached directly to a vehicle from the
+ * Portail client (vehicleId/vehicleLabel present, no dossier at all — see
+ * VehicleDocument server-side).
+ */
 export interface FichierUsage {
-  dossierDocumentId: number;
-  dossierId: number;
-  dossierReference: string;
+  dossierDocumentId?: number;
+  dossierId?: number;
+  dossierReference?: string;
   documentTypeId?: number;
   documentTypeLabel?: string;
   statut?: string;
@@ -30,4 +36,5 @@ export interface FichierFilter extends BaseFilter {
   client_id?: number;
   mime_family?: 'image' | 'pdf' | 'autre';
   document_type_id?: number;
+  vehicle_id?: number;
 }

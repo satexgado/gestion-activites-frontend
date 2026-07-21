@@ -1,0 +1,98 @@
+<div class="portal-greeting">
+  <div>
+    <h1 class="text-3xl">Bonjour {{ firstName }} 👋</h1>
+    <p class="text-base portal-greeting__sub">Voici la synthèse de votre compte.</p>
+  </div>
+  <div class="portal-greeting__actions">
+    <a routerLink="/portal/demande" class="btn btn--primary" data-tour="new-request">
+      <i class="fas fa-plus"></i> Nouvelle demande
+    </a>
+  </div>
+</div>
+
+@if (loading()) {
+  <div class="kpi-row">
+    @for (i of [1, 2, 3, 4]; track i) {
+      <ds-card class="kpi-card">
+        <span class="skeleton skeleton--text skeleton--kpi-value"></span>
+        <span class="skeleton skeleton--text skeleton--kpi-label"></span>
+      </ds-card>
+    }
+  </div>
+} @else {
+  <div class="kpi-row">
+    <a routerLink="/portal/dossiers" class="kpi-card-link">
+      <ds-card class="kpi-card">
+        <i class="fas fa-folder-open kpi-card__icon"></i>
+        <span class="text-2xl kpi-card__value">{{ rows().length }}</span>
+        <span class="text-sm kpi-card__label">Dossiers en cours</span>
+      </ds-card>
+    </a>
+    <a routerLink="/portal/dossiers" class="kpi-card-link">
+      <ds-card class="kpi-card" [class.kpi-card--warning]="totalDue() > 0">
+        <i class="fas fa-receipt kpi-card__icon"></i>
+        <span class="text-2xl kpi-card__value">{{ formatFcfa(totalDue()) }}</span>
+        <span class="text-sm kpi-card__label">Total dû</span>
+      </ds-card>
+    </a>
+    <a routerLink="/portal/dossiers" class="kpi-card-link">
+      <ds-card class="kpi-card" [class.kpi-card--warning]="actionRequired().length > 0">
+        <i class="fas fa-exclamation-circle kpi-card__icon"></i>
+        <span class="text-2xl kpi-card__value">{{ actionRequired().length }}</span>
+        <span class="text-sm kpi-card__label">Action requise</span>
+      </ds-card>
+    </a>
+    <a routerLink="/portal/vehicules" class="kpi-card-link">
+      <ds-card class="kpi-card" [class.kpi-card--warning]="renewals().length > 0">
+        <i class="fas fa-sync-alt kpi-card__icon"></i>
+        <span class="text-2xl kpi-card__value">{{ renewals().length }}</span>
+        <span class="text-sm kpi-card__label">Renouvellements à prévoir</span>
+      </ds-card>
+    </a>
+  </div>
+
+  @if (actionRequired().length > 0) {
+    <div class="portal-banner portal-banner--action" role="alert">
+      <i class="fas fa-exclamation-circle portal-banner__icon"></i>
+      <div class="portal-banner__body">
+        <span class="text-base portal-banner__title">Action requise — des documents sont attendus</span>
+        <ul class="portal-banner__list">
+          @for (row of actionRequired(); track row.id) {
+            <li class="text-sm">
+              <a [routerLink]="['/portal', row.id]" class="portal-banner__link">{{ row.reference }} · {{ row.processLabel }}</a>
+              —
+              @for (doc of row.missingDocs; track doc.id; let last = $last) {
+                {{ doc.documentTypeLabel ?? 'document' }}{{ last ? '' : ', ' }}
+              }
+            </li>
+          }
+        </ul>
+      </div>
+    </div>
+  }
+
+  @for (renewal of renewals(); track renewal.dossierId + '-' + renewal.docLabel) {
+    <div class="portal-banner portal-banner--info">
+      <i class="fas fa-sync-alt portal-banner__icon"></i>
+      <div class="portal-banner__body">
+        <span class="text-base portal-banner__title">Renouvellement à prévoir</span>
+        <span class="text-sm">
+          {{ renewal.docLabel }} ({{ renewal.vehicleLabel }}) expire le {{ renewal.dateExpiration | date: 'dd/MM/yyyy' }}.
+        </span>
+      </div>
+      <button type="button" class="btn btn--secondary portal-banner__cta" (click)="renewRequest(renewal)">
+        Refaire la démarche
+      </button>
+    </div>
+  }
+
+  @if (actionRequired().length === 0 && renewals().length === 0) {
+    <div class="portal-banner portal-banner--info">
+      <i class="fas fa-check-circle portal-banner__icon"></i>
+      <div class="portal-banner__body">
+        <span class="text-base portal-banner__title">Tout est à jour</span>
+        <span class="text-sm">Aucune action ni renouvellement en attente pour le moment.</span>
+      </div>
+    </div>
+  }
+}
