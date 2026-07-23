@@ -24,68 +24,7 @@
   <div class="vehicle-cards">
     @for (vehicle of vehicles(); track vehicle.id) {
       <ds-card class="vehicle-card">
-        <div class="vehicle-card__header">
-          <div>
-            <span class="text-lg vehicle-card__title">{{ vehicleLabel(vehicle) }}</span>
-            @if (vehicle.immatriculation) {
-              <span class="text-sm mono vehicle-card__plate">{{ vehicle.immatriculation }}</span>
-            }
-          </div>
-          <a [routerLink]="['/portal/dossiers']" [queryParams]="{ vehicleId: vehicle.id }" class="btn btn--secondary btn--sm">
-            <i class="fas fa-folder-open"></i> Ses dossiers
-          </a>
-        </div>
-
-        <div class="echeance-list">
-          @for (echeance of vehicle.echeances ?? []; track echeance.documentTypeId) {
-            <div class="echeance-row">
-              <div class="echeance-row__main">
-                <span class="text-sm echeance-row__label">{{ echeance.documentTypeLabel }}</span>
-                @let status = expiryStatus(echeance.dateExpiration);
-                <ds-badge [variant]="status.variant">
-                  {{ echeance.dateExpiration ? (echeance.dateExpiration | date: 'dd/MM/yyyy') : status.label }}
-                </ds-badge>
-              </div>
-
-              <div class="echeance-row__actions">
-                @if (echeance.source === 'dossier') {
-                  <button type="button" class="btn btn--secondary btn--sm" (click)="renewEcheance(vehicle, echeance)">
-                    <i class="fas fa-redo"></i> Renouveler
-                  </button>
-                } @else {
-                  <button type="button" class="btn btn--secondary btn--sm" (click)="toggleSlot(vehicle, echeance)">
-                    <i class="fas fa-plus"></i> {{ echeance.dateExpiration ? 'Mettre à jour' : 'Ajouter un document' }}
-                  </button>
-                }
-              </div>
-            </div>
-
-            @if (isSlotOpen(vehicle, echeance)) {
-              <div class="echeance-form">
-                <app-file-upload [formControl]="fileControlFor(vehicle, echeance)" accept=".pdf,.jpg,.jpeg,.png" />
-                <label class="echeance-form__date">
-                  <span class="text-xs">Date d'expiration</span>
-                  <input type="date" class="input" [formControl]="dateControlFor(vehicle, echeance)" />
-                </label>
-                <div class="echeance-form__actions">
-                  <button type="button" class="btn btn--ghost btn--sm" (click)="toggleSlot(vehicle, echeance)">Annuler</button>
-                  <button
-                    type="button"
-                    class="btn btn--primary btn--sm"
-                    [disabled]="isSlotSubmitting(vehicle, echeance) || !fileControlFor(vehicle, echeance).value || !dateControlFor(vehicle, echeance).value"
-                    (click)="submitEcheance(vehicle, echeance)"
-                  >
-                    @if (isSlotSubmitting(vehicle, echeance)) {
-                      <i class="fas fa-spinner fa-spin"></i> Envoi…
-                    } @else {
-                      Enregistrer
-                    }
-                  </button>
-                </div>
-              </div>
-            }
-          }
-        </div>
+        <app-vehicle-card [vehicle]="vehicle" (vehicleUpdated)="onVehicleUpdated($event)" />
       </ds-card>
     }
   </div>

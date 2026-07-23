@@ -15,6 +15,9 @@ export interface FichierUsage {
   statut?: string;
   vehicleId?: number;
   vehicleLabel?: string;
+  /** Just the plate — vehicleLabel already bundles marque+modele+plate. */
+  vehiclePlate?: string;
+  dateExpiration?: string | null;
 }
 
 /** A client-scoped library entry — one physical file, possibly attached to several dossiers (see Fichier::dossierDocuments server-side). */
@@ -28,7 +31,7 @@ export interface Fichier {
   taille: number;
   createdAt: string;
   usagesCount: number;
-  /** Present only on the detail view (FichierController::show) — the list only needs the count badge. */
+  /** Present on the staff detail view (FichierController::show) and on the portal list (PortalFichierController::index) — absent on the staff list, which only needs the count badge. */
   usages?: FichierUsage[];
 }
 

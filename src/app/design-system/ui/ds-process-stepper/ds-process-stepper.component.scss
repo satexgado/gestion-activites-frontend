@@ -142,3 +142,22 @@
   margin-top: var(--space-2);
   padding: 0 var(--space-1);
 }
+
+// Portal-only palette tweak: "current" reads as the app's teal accent here
+// (matching the validated client-facing design) rather than the shared
+// warning/amber used by the back-office's vertical stepper — scoped to
+// --horizontal so dossier-detail.component.ts's own stepper is unaffected.
+.ds-process-stepper--horizontal .ds-process-stepper__item--current .ds-process-stepper__marker {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.ds-process-stepper--horizontal .ds-process-stepper__item--current .ds-process-stepper__label {
+  color: var(--color-accent);
+}
+
+.ds-process-stepper--horizontal .ds-process-stepper__item--upcoming .ds-process-stepper__marker {
+  box-sizing: border-box;
+  background: var(--color-surface);
+  border: 1.5px solid var(--color-border);
+}

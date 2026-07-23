@@ -17,6 +17,12 @@ export class PortalFichierService extends BaseApiService {
     return this.getList<Fichier>(filter);
   }
 
+  upload(file: File): Observable<Fichier> {
+    const formData = new FormData();
+    formData.append('fichier', file);
+    return this.create<Fichier, FormData>(formData);
+  }
+
   downloadUrl(id: number): string {
     return `${this.url(id)}/download`;
   }

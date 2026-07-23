@@ -53,10 +53,10 @@
 }
 
 .dossier-cards {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
   gap: var(--space-4);
-  max-width: 640px;
+  align-items: start;
 }
 
 .dossier-card-link {
@@ -164,12 +164,14 @@ ds-card.dossier-card {
 .skeleton--card-badge { width: 76px; height: 22px; border-radius: var(--radius-full); flex-shrink: 0; }
 .skeleton--card-message { display: block; height: 42px; border-radius: var(--radius-md); margin-top: var(--space-4); }
 
+@media (max-width: 900px) {
+  .dossier-cards {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 640px) {
   .portal-greeting {
     flex-direction: column;
-  }
-
-  .dossier-cards {
-    max-width: none;
   }
 }

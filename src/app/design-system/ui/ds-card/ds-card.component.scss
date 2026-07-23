@@ -11,3 +11,9 @@
   border-color: var(--color-danger-tint);
   border-left: 4px solid var(--color-danger);
 }
+
+.ds-card--warning {
+  background: var(--color-warning-tint);
+  border-color: var(--color-warning-tint);
+  border-left: 4px solid var(--color-warning);
+}
