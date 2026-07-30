@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { ReactiveFormsModule, Validators, NonNullableFormBuilder } from '@angular/forms';
 import { RouterLink, Router } from '@angular/router';
 import { Observable } from 'rxjs';
@@ -19,11 +19,13 @@ import {
   SearchableSelectOption,
   SearchableSelectSuggestions,
 } from '../../../design-system/ui/ds-searchable-select/ds-searchable-select.component';
+import { DraftRecoveryBannerComponent } from '../../../shared';
+import { FormDraftHandle, FormDraftService } from '../../../core/services/form-draft.service';
 
 /** Create-only — tarifs_specifiques is an append-only history, see TarifSpecifiqueController. */
 @Component({
   selector: 'app-tarif-specifique-form',
-  imports: [ReactiveFormsModule, RouterLink, DsCardComponent, DatePipe, DsSearchableSelectComponent],
+  imports: [ReactiveFormsModule, RouterLink, DsCardComponent, DatePipe, DsSearchableSelectComponent, DraftRecoveryBannerComponent],
   templateUrl: './tarif-specifique-form.component.html',
   styleUrl: './tarif-form.component.scss',
 })
@@ -35,6 +37,9 @@ export class TarifSpecifiqueFormComponent implements OnInit {
   private readonly clientService = inject(ClientService);
   private readonly notifications = inject(NotificationService);
   private readonly router = inject(Router);
+  private readonly formDraftService = inject(FormDraftService);
+  private readonly destroyRef = inject(DestroyRef);
+  protected draft!: FormDraftHandle;
 
   protected readonly saving = signal(false);
   protected readonly processTemplates = signal<ProcessTemplate[]>([]);
@@ -72,6 +77,7 @@ export class TarifSpecifiqueFormComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.draft = this.formDraftService.attach('tarif-specifique-form', this.form, this.destroyRef);
     this.processTemplateService.list({ per_page: 100 }).subscribe((response) => this.processTemplates.set(response.data));
 
     this.form.controls.clientId.valueChanges.subscribe(() => this.resolveTarif());
@@ -119,6 +125,7 @@ export class TarifSpecifiqueFormComponent implements OnInit {
       .subscribe({
         next: () => {
           this.notifications.success('Tarif spécifique créé.');
+          this.draft.clear();
           this.router.navigate(['/admin/tarifs']);
         },
         error: () => this.saving.set(false),

@@ -45,6 +45,35 @@
     }
   </div>
 
+  <div class="filters" #filtersRef>
+    <button type="button" class="btn btn--secondary" [class.btn--active]="filtersOpen()" (click)="toggleFiltersPanel()" title="Filtres" [attr.aria-expanded]="filtersOpen()">
+      <i class="fas fa-sliders-h"></i> Filtres
+      @if (activeFilterCount() > 0) {
+        <span class="filters__count">{{ activeFilterCount() }}</span>
+      }
+    </button>
+
+    @if (filtersOpen()) {
+      <div class="filters__panel">
+        <div class="filters__field">
+          <label for="filter-type">Type</label>
+          <select id="filter-type" [value]="typeFilter()" (change)="onTypeFilterChange($any($event.target).value)">
+            <option value="">Tous</option>
+            <option value="vp">Véhicule particulier</option>
+            <option value="utilitaire">Utilitaire</option>
+            <option value="moto">Moto</option>
+          </select>
+        </div>
+
+        @if (activeFilterCount() > 0) {
+          <button type="button" class="filters__clear" (click)="clearFilters()">
+            <i class="fas fa-times"></i> Réinitialiser les filtres
+          </button>
+        }
+      </div>
+    }
+  </div>
+
   <button
     type="button"
     class="btn btn--secondary"
@@ -66,12 +95,22 @@
 </div>
 
 @if (!loading() && rows().length === 0) {
-  <app-empty-state
-    icon="fas fa-car"
-    title="Aucun véhicule"
-    message="Créez votre premier véhicule pour commencer à suivre ses dossiers."
-    helpChapter="vehicules"
-  />
+  @if (activeFilterCount() > 0 || search()) {
+    <app-empty-state
+      icon="fas fa-car"
+      title="Aucun résultat"
+      message="Aucun véhicule ne correspond à ces filtres. Essayez de les modifier ou de les réinitialiser."
+    />
+  } @else {
+    <app-empty-state
+      icon="fas fa-car"
+      title="Aucun véhicule"
+      message="Créez votre premier véhicule pour commencer à suivre ses dossiers."
+      helpChapter="vehicules"
+      actionLabel="+ Ajouter un véhicule"
+      (action)="router.navigate(['/vehicles/new'])"
+    />
+  }
 } @else {
   <div class="vehicle-grid">
     @if (loading()) {
@@ -98,6 +137,7 @@
             <span class="vehicle-card__type-icon"><i [class]="typeIcon(vehicle.type)"></i></span>
             <span class="text-xs vehicle-card__type-label">{{ typeLabel(vehicle.type) }}</span>
             <div class="vehicle-card__actions">
+              <button type="button" class="icon-btn" title="Aperçu rapide" aria-label="Aperçu rapide" (click)="openVehiclePreview(vehicle)"><i class="fas fa-search-plus"></i></button>
               <a [routerLink]="[vehicle.id]" class="icon-btn" title="Voir le détail" aria-label="Voir le détail"><i class="fas fa-eye"></i></a>
               @if (authService.hasPermission(Permission.DossiersWrite)) {
                 <a
@@ -146,10 +186,19 @@
           }
 
           <div class="vehicle-card__footer">
-            <a [routerLink]="['/clients', vehicle.clientId]" class="vehicle-card__owner">
-              <ds-avatar [name]="vehicle.ownerName" size="sm" />
-              <span class="text-sm">{{ vehicle.ownerName }}</span>
-            </a>
+            <div class="vehicle-card__owner-block">
+              <a [routerLink]="['/clients', vehicle.clientId]" class="vehicle-card__owner">
+                <ds-avatar [name]="vehicle.ownerName" size="sm" />
+                <span class="vehicle-card__owner-text">
+                  <span class="text-sm">{{ vehicle.ownerName }}</span>
+                </span>
+              </a>
+              @if (vehicle.titulaire && vehicle.titulaire.clientId !== vehicle.clientId) {
+                <a [routerLink]="['/titulaires', vehicle.titulaire.id]" class="text-xs vehicle-card__titulaire">
+                  Titulaire : {{ vehicle.titulaire.displayName }}
+                </a>
+              }
+            </div>
             <span class="text-xs vehicle-card__dossiers">
               {{ vehicle.dossiersCount ?? 0 }} dossier{{ (vehicle.dossiersCount ?? 0) > 1 ? 's' : '' }}
             </span>
@@ -163,3 +212,49 @@
     <ds-pagination [meta]="m" itemLabel="véhicules" (pageChange)="onPageChange($event)" />
   }
 }
+
+<app-preview-drawer [open]="previewOpen()" title="Aperçu du véhicule" (closed)="closePreview()">
+  @if (previewVehicle(); as v) {
+    <dl class="info-list">
+      <div class="info-list__row">
+        <dt class="text-xs">Immatriculation</dt>
+        <dd class="text-sm mono">{{ v.immatriculation || '—' }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Marque / Modèle</dt>
+        <dd class="text-sm">{{ v.marque }} {{ v.modele }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Type</dt>
+        <dd class="text-sm">{{ typeLabel(v.type) }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Numéro VIN</dt>
+        <dd class="text-sm mono">{{ v.vin || '—' }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Mise en circulation</dt>
+        <dd class="text-sm">{{ year(v.dateMiseEnCirculation) || '—' }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Propriétaire</dt>
+        <dd class="text-sm">{{ v.ownerName }}</dd>
+      </div>
+      @if (v.titulaire && v.titulaire.clientId !== v.clientId) {
+        <div class="info-list__row">
+          <dt class="text-xs">Titulaire</dt>
+          <dd class="text-sm">{{ v.titulaire.displayName }}</dd>
+        </div>
+      }
+    </dl>
+    <div class="stat-tiles">
+      <div class="stat-tile">
+        <span class="text-2xl stat-tile__value">{{ v.dossiersCount ?? '—' }}</span>
+        <span class="text-xs stat-tile__label">Dossiers</span>
+      </div>
+    </div>
+    <a [routerLink]="[v.id]" class="preview-full-link" (click)="closePreview()">
+      Voir le véhicule complet <i class="fas fa-arrow-right"></i>
+    </a>
+  }
+</app-preview-drawer>

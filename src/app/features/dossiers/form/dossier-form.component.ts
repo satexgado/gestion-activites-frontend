@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable, forkJoin, of } from 'rxjs';
@@ -28,7 +28,8 @@ import {
   SearchableSelectOption,
   SearchableSelectSuggestions,
 } from '../../../design-system/ui/ds-searchable-select/ds-searchable-select.component';
-import { FilePickerDrawerComponent } from '../../../shared';
+import { DraftRecoveryBannerComponent, FilePickerDrawerComponent } from '../../../shared';
+import { FormDraftHandle, FormDraftService } from '../../../core/services/form-draft.service';
 
 const DOSSIER_TYPE_LABELS: Record<DossierType, string> = {
   [DossierType.CarteGrise]: 'Carte grise',
@@ -46,6 +47,7 @@ const DOSSIER_TYPE_LABELS: Record<DossierType, string> = {
     DsBadgeComponent,
     DsSearchableSelectComponent,
     FilePickerDrawerComponent,
+    DraftRecoveryBannerComponent,
   ],
   templateUrl: './dossier-form.component.html',
   styleUrl: './dossier-form.component.scss',
@@ -63,6 +65,9 @@ export class DossierFormComponent implements OnInit {
   private readonly notifications = inject(NotificationService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly formDraftService = inject(FormDraftService);
+  private readonly destroyRef = inject(DestroyRef);
+  protected draft!: FormDraftHandle;
 
   /** Reference to the Vehicle picker — used only to auto-open it when a prefilled client has several vehicles and none was explicitly chosen (see Bloc 8 prefill). */
   private readonly vehicleSelect = viewChild<DsSearchableSelectComponent>('vehicleSelect');
@@ -88,6 +93,15 @@ export class DossierFormComponent implements OnInit {
   protected readonly vehicleOptions = computed<SearchableSelectOption[]>(() =>
     this.vehicles().map((v) => ({ id: v.id, label: `${v.marque} ${v.modele} · ${v.immatriculation || 'sans plaque'}` }))
   );
+
+  /** Selected vehicle's titulaire, only when it differs from the managing client — mirrors vehicle-detail/vehicle-list's same "only when different" rule. */
+  protected selectedVehicleTitulaire(): { displayName: string } | null {
+    const vehicle = this.vehicles().find((v) => v.id === this.form.controls.vehicleId.value);
+    if (!vehicle?.titulaire || vehicle.titulaire.clientId === vehicle.clientId) {
+      return null;
+    }
+    return vehicle.titulaire;
+  }
 
   /** ds-searchable-select options for Modèle de processus — already fully loaded (max 100, sorted by usage), simple client-side filtering, no suggestions (plan Bloc 3 decision). */
   protected readonly processTemplateOptions = computed<SearchableSelectOption[]>(() =>
@@ -150,6 +164,7 @@ export class DossierFormComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.draft = this.formDraftService.attach('dossier-form', this.form, this.destroyRef);
     this.processTemplateService.listSortedByUsage({ per_page: 100 }).subscribe((templates) => this.processTemplates.set(templates));
     this.documentTypeService.list({ per_page: 100 }).subscribe((response) => this.documentTypes.set(response.data));
 
@@ -390,9 +405,20 @@ export class DossierFormComponent implements OnInit {
       })
       .subscribe({
         next: (dossier) => {
-          this.attachPreselectedFiles(dossier.id, dossier.documents).subscribe(() => {
-            this.notifications.success('Dossier créé.');
-            this.router.navigate(['/dossiers', dossier.id]);
+          this.attachPreselectedFiles(dossier.id, dossier.documents).subscribe({
+            next: () => {
+              this.notifications.success('Dossier créé.');
+              this.draft.clear();
+              this.router.navigate(['/dossiers', dossier.id]);
+            },
+            error: () => {
+              this.saving.set(false);
+              this.notifications.error(
+                'Dossier créé, mais certaines pièces jointes présélectionnées n\'ont pas pu être attachées.'
+              );
+              this.draft.clear();
+              this.router.navigate(['/dossiers', dossier.id]);
+            },
           });
         },
         error: () => this.saving.set(false),

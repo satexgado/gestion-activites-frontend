@@ -51,6 +51,14 @@ export const CLIENT_PORTAL_ROUTES: Routes = [
     data: { title: "Centre d'aide", permissions: [Permission.PortalRead] },
   },
   {
+    // Same ordering caveat as 'demande'/'aide' above — must stay before ':id'.
+    path: 'titulaires/:id',
+    loadComponent: () =>
+      import('./titulaire-detail/portal-titulaire-detail.component').then((m) => m.PortalTitulaireDetailComponent),
+    canActivate: [permissionGuard],
+    data: { title: 'Titulaire', permissions: [Permission.PortalRead] },
+  },
+  {
     path: ':id',
     loadComponent: () => import('./dossier-view/dossier-view.component').then((m) => m.DossierViewComponent),
     canActivate: [permissionGuard],

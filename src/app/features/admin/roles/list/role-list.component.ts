@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { EmptyStateComponent, PreviewDrawerComponent } from '../../../../shared';
@@ -10,10 +10,12 @@ import { PermissionCatalogItem } from '../../../../core/models/admin/permission-
 import { AdminUser } from '../../../../core/models/admin/admin-user.model';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { ConfirmDialogService } from '../../../../shared/ui/confirm-dialog/confirm-dialog.service';
+import { UndoToastService } from '../../../../shared/ui/undo-toast/undo-toast.service';
 import { groupPermissionsByCatalog, PermissionGroup } from '../../../../core/utils/permission-group.util';
 import { DsCardComponent } from '../../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../../design-system/ui/ds-badge/ds-badge.component';
 import { DsAvatarComponent } from '../../../../design-system/ui/ds-avatar/ds-avatar.component';
+import { ScrollMemoryService } from '../../../../core/services/scroll-memory.service';
 
 @Component({
   selector: 'app-role-list',
@@ -21,12 +23,15 @@ import { DsAvatarComponent } from '../../../../design-system/ui/ds-avatar/ds-ava
   templateUrl: './role-list.component.html',
   styleUrl: './role-list.component.scss',
 })
-export class RoleListComponent implements OnInit {
+export class RoleListComponent implements OnInit, OnDestroy {
   private readonly roleService = inject(RoleService);
   private readonly permissionCatalogService = inject(PermissionCatalogService);
   private readonly userService = inject(AdminUserService);
   private readonly notifications = inject(NotificationService);
   private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly undoToast = inject(UndoToastService);
+  private readonly scrollMemory = inject(ScrollMemoryService);
+  private static readonly SCROLL_KEY = 'role-list';
 
   protected readonly rows = signal<Role[]>([]);
   protected readonly loading = signal(false);
@@ -55,10 +60,15 @@ export class RoleListComponent implements OnInit {
   protected readonly previewUsers = signal<AdminUser[]>([]);
 
   ngOnInit(): void {
-    this.load();
+    this.load(true);
     this.permissionCatalogService.list().subscribe((response) => {
       this.permissionCatalog = response.data;
     });
+  }
+
+  /** Bloc I — remembers scroll position for up to 10 minutes so returning from a detail screen doesn't reset to the top. */
+  ngOnDestroy(): void {
+    this.scrollMemory.save(RoleListComponent.SCROLL_KEY, window.scrollY);
   }
 
   protected onSearch(value: string): void {
@@ -100,8 +110,10 @@ export class RoleListComponent implements OnInit {
         if (!confirmed) return;
         this.roleService.delete(role.id).subscribe({
           next: () => {
-            this.notifications.success('Rôle supprimé.');
             this.load();
+            this.undoToast.showUndo(`${role.label} supprimé`, () => {
+              this.roleService.restore(role.id).subscribe(() => this.load());
+            });
           },
           error: (err) => {
             this.notifications.error(err?.error?.message ?? 'Suppression impossible.');
@@ -110,12 +122,18 @@ export class RoleListComponent implements OnInit {
       });
   }
 
-  private load(): void {
+  private load(restoreScroll = false): void {
     this.loading.set(true);
     this.roleService.list().subscribe({
       next: (roles) => {
         this.rows.set(roles);
         this.loading.set(false);
+        if (restoreScroll) {
+          const savedScrollTop = this.scrollMemory.restore(RoleListComponent.SCROLL_KEY);
+          if (savedScrollTop !== null) {
+            setTimeout(() => window.scrollTo({ top: savedScrollTop }));
+          }
+        }
       },
       error: () => this.loading.set(false),
     });

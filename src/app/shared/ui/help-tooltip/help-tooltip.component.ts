@@ -29,9 +29,24 @@ export class HelpTooltipComponent {
   readonly basePath = input('/aide');
 
   protected readonly open = signal(false);
+  /** Host-relative `left` offset (px) for the panel, clamped so it never crosses either
+   * viewport edge — see recomputePosition(). Null until first computed (panel closed). */
+  protected readonly panelLeft = signal<number | null>(null);
+  /** Whether the panel opens below (default) or above the trigger — see recomputePosition(). */
+  protected readonly panelPlacement = signal<'below' | 'above'>('below');
+
+  private static readonly PANEL_WIDTH = 240;
+  /** Rough upper bound, not a measured value (same pragmatic estimate as PANEL_WIDTH) — enough
+   * for ~4 lines of text plus the optional "En savoir plus" link, to decide whether the panel
+   * should flip above the trigger instead of opening below into too little space. */
+  private static readonly PANEL_MAX_HEIGHT = 140;
+  private static readonly VIEWPORT_MARGIN = 12;
 
   protected toggle(): void {
     this.open.update((v) => !v);
+    if (this.open()) {
+      this.recomputePosition();
+    }
   }
 
   protected close(): void {
@@ -48,5 +63,30 @@ export class HelpTooltipComponent {
   @HostListener('document:keydown.escape')
   protected onEscape(): void {
     this.close();
+  }
+
+  @HostListener('window:resize')
+  protected onResize(): void {
+    if (this.open()) {
+      this.recomputePosition();
+    }
+  }
+
+  /** The panel is `position: absolute` anchored to this host (small "?" icon), which by
+   * default opens flush-left (`left: 0`) — fine until the host sits near the right edge of
+   * a narrow container (e.g. a 420px drawer), where a 240px panel would overflow past the
+   * viewport. Same clamp-math approach as onboarding-tour.component.ts's popoverLeft(). */
+  private recomputePosition(): void {
+    const hostRect = this.elementRef.nativeElement.getBoundingClientRect();
+    const idealViewportLeft = hostRect.left;
+    const minViewportLeft = HelpTooltipComponent.VIEWPORT_MARGIN;
+    const maxViewportLeft = window.innerWidth - HelpTooltipComponent.PANEL_WIDTH - HelpTooltipComponent.VIEWPORT_MARGIN;
+    const clampedViewportLeft = Math.min(Math.max(idealViewportLeft, minViewportLeft), maxViewportLeft);
+    this.panelLeft.set(clampedViewportLeft - hostRect.left);
+
+    const spaceBelow = window.innerHeight - hostRect.bottom;
+    this.panelPlacement.set(
+      spaceBelow < HelpTooltipComponent.PANEL_MAX_HEIGHT + HelpTooltipComponent.VIEWPORT_MARGIN ? 'above' : 'below'
+    );
   }
 }

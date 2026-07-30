@@ -1,12 +1,14 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { VehicleService } from '../data/vehicle.service';
+import { TitulaireService } from '../data/titulaire.service';
 import { ClientService } from '../../clients/data/client.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { Vehicle, VehicleType } from '../../../core/models/vehicle/vehicle.model';
+import { TitulaireType } from '../../../core/models/titulaire/titulaire.model';
 import { clientDisplayName } from '../../../core/utils/client-display-name.util';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import {
@@ -14,10 +16,13 @@ import {
   SearchableSelectOption,
   SearchableSelectSuggestions,
 } from '../../../design-system/ui/ds-searchable-select/ds-searchable-select.component';
+import { DraftRecoveryBannerComponent } from '../../../shared';
+import { FormDraftHandle, FormDraftService } from '../../../core/services/form-draft.service';
+import { vibrateTap } from '../../../core/utils/haptics.util';
 
 @Component({
   selector: 'app-vehicle-form',
-  imports: [ReactiveFormsModule, RouterLink, DsCardComponent, DsSearchableSelectComponent],
+  imports: [ReactiveFormsModule, RouterLink, DsCardComponent, DsSearchableSelectComponent, DraftRecoveryBannerComponent],
   templateUrl: './vehicle-form.component.html',
   styleUrl: './vehicle-form.component.scss',
 })
@@ -25,13 +30,18 @@ export class VehicleFormComponent implements OnInit {
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly vehicleService = inject(VehicleService);
   private readonly clientService = inject(ClientService);
+  private readonly titulaireService = inject(TitulaireService);
   private readonly notifications = inject(NotificationService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly formDraftService = inject(FormDraftService);
+  private readonly destroyRef = inject(DestroyRef);
+  protected draft!: FormDraftHandle;
 
   protected readonly saving = signal(false);
   protected readonly editingId = signal<number | null>(null);
   protected readonly vehicleTypes = Object.values(VehicleType);
+  protected readonly titulaireTypes = Object.values(TitulaireType);
 
   /** Edit mode (or query-param preselect) fallback label — the client picked isn't
    * necessarily among the last search results/suggestions the searchable select has seen. */
@@ -51,6 +61,21 @@ export class VehicleFormComponent implements OnInit {
       .list({ page: Math.floor(offset / limit) + 1, per_page: limit })
       .pipe(map((response) => response.data.map((c) => ({ id: c.id, label: clientDisplayName(c) }))));
 
+  /** Same edit-mode fallback-label need as clientInitialOption, but for the "Titulaire existant" select. */
+  protected readonly titulaireInitialOption = signal<SearchableSelectOption | null>(null);
+
+  protected readonly titulaireSearch = (query: string): Observable<SearchableSelectOption[]> =>
+    this.titulaireService
+      .list({ search: query, per_page: 20 })
+      .pipe(map((response) => response.data.map((t) => ({ id: t.id, label: t.displayName }))));
+
+  protected readonly titulaireSuggestions = (): Observable<SearchableSelectSuggestions> => this.titulaireService.suggestions();
+
+  protected readonly titulaireLoadAll = (offset: number, limit: number): Observable<SearchableSelectOption[]> =>
+    this.titulaireService
+      .list({ page: Math.floor(offset / limit) + 1, per_page: limit })
+      .pipe(map((response) => response.data.map((t) => ({ id: t.id, label: t.displayName }))));
+
   /** 17 alphanumeric characters, excluding I/O/Q (ISO 3779) — matches the hint text next to the field. Optional: Validators.pattern only fires on a non-empty value. */
   private static readonly VIN_PATTERN = /^[A-HJ-NPR-Z0-9]{17}$/i;
 
@@ -62,7 +87,20 @@ export class VehicleFormComponent implements OnInit {
     modele: ['', [Validators.required, Validators.maxLength(100)]],
     dateMiseEnCirculation: [''],
     type: this.fb.control<VehicleType | ''>('', Validators.required),
+    // Le client est-il aussi le titulaire (propriétaire légal) du véhicule ? Cas par défaut/le plus fréquent.
+    estTitulaire: this.fb.control<boolean>(true),
+    titulaireId: this.fb.control<number | null>(null),
+    titulaireType: this.fb.control<TitulaireType | ''>(''),
+    titulaireNom: [''],
+    titulairePrenom: [''],
+    titulaireNomLegal: [''],
+    titulaireEmail: ['', Validators.email],
+    titulaireTelephone: [''],
+    titulaireAdresse: [''],
   });
+
+  /** True once the user has unchecked "le client est le titulaire" but neither picked an existing titulaire nor filled the new-tiers fields. */
+  protected readonly titulaireIncomplete = signal(false);
 
   protected invalidFieldsCount(): number {
     return Object.values(this.form.controls).filter((control) => control.invalid).length;
@@ -75,6 +113,7 @@ export class VehicleFormComponent implements OnInit {
       if (!idParam) {
         this.editingId.set(null);
         this.resetForm();
+        this.draft = this.formDraftService.attach('vehicle-form', this.form, this.destroyRef);
 
         const preselectedClientId = this.route.snapshot.queryParamMap.get('clientId');
         if (preselectedClientId) {
@@ -87,6 +126,7 @@ export class VehicleFormComponent implements OnInit {
 
       const id = Number(idParam);
       this.editingId.set(id);
+      this.draft = this.formDraftService.attach(`vehicle-form:edit:${id}`, this.form, this.destroyRef);
       this.vehicleService.get(id).subscribe((vehicle) => this.patchForm(vehicle));
     });
   }
@@ -98,6 +138,27 @@ export class VehicleFormComponent implements OnInit {
     });
   }
 
+  protected toggleEstTitulaire(): void {
+    vibrateTap();
+    const estTitulaire = !this.form.controls.estTitulaire.value;
+    this.form.controls.estTitulaire.setValue(estTitulaire);
+    if (estTitulaire) {
+      // Retour au cas par défaut : on efface toute sélection/saisie de titulaire tiers.
+      this.form.patchValue({
+        titulaireId: null,
+        titulaireType: '',
+        titulaireNom: '',
+        titulairePrenom: '',
+        titulaireNomLegal: '',
+        titulaireEmail: '',
+        titulaireTelephone: '',
+        titulaireAdresse: '',
+      });
+      this.titulaireInitialOption.set(null);
+      this.titulaireIncomplete.set(false);
+    }
+  }
+
   protected submit(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
@@ -105,7 +166,14 @@ export class VehicleFormComponent implements OnInit {
     }
 
     const raw = this.form.getRawValue();
-    const payload: Partial<Vehicle> = {
+
+    if (!raw.estTitulaire && !raw.titulaireId && !raw.titulaireNom && !raw.titulaireNomLegal) {
+      this.titulaireIncomplete.set(true);
+      return;
+    }
+    this.titulaireIncomplete.set(false);
+
+    const payload: Partial<Vehicle> & Record<string, unknown> = {
       clientId: raw.clientId!,
       immatriculation: raw.immatriculation || undefined,
       vin: raw.vin || undefined,
@@ -113,7 +181,22 @@ export class VehicleFormComponent implements OnInit {
       modele: raw.modele,
       dateMiseEnCirculation: raw.dateMiseEnCirculation || undefined,
       type: raw.type as VehicleType,
+      estTitulaire: raw.estTitulaire,
     };
+
+    if (!raw.estTitulaire) {
+      if (raw.titulaireId) {
+        payload['titulaireId'] = raw.titulaireId;
+      } else {
+        payload['titulaireType'] = raw.titulaireType || undefined;
+        payload['titulaireNom'] = raw.titulaireNom || undefined;
+        payload['titulairePrenom'] = raw.titulairePrenom || undefined;
+        payload['titulaireNomLegal'] = raw.titulaireNomLegal || undefined;
+        payload['titulaireEmail'] = raw.titulaireEmail || undefined;
+        payload['titulaireTelephone'] = raw.titulaireTelephone || undefined;
+        payload['titulaireAdresse'] = raw.titulaireAdresse || undefined;
+      }
+    }
 
     this.saving.set(true);
     const id = this.editingId();
@@ -122,6 +205,7 @@ export class VehicleFormComponent implements OnInit {
     request.subscribe({
       next: () => {
         this.notifications.success(id ? 'Véhicule modifié.' : 'Véhicule créé.');
+        this.draft.clear();
         this.router.navigate(['/vehicles']);
       },
       error: () => this.saving.set(false),
@@ -137,10 +221,26 @@ export class VehicleFormComponent implements OnInit {
       modele: '',
       dateMiseEnCirculation: '',
       type: '',
+      estTitulaire: true,
+      titulaireId: null,
+      titulaireType: '',
+      titulaireNom: '',
+      titulairePrenom: '',
+      titulaireNomLegal: '',
+      titulaireEmail: '',
+      titulaireTelephone: '',
+      titulaireAdresse: '',
     });
+    this.titulaireInitialOption.set(null);
+    this.titulaireIncomplete.set(false);
   }
 
   private patchForm(vehicle: Vehicle): void {
+    // Édition : ne préremplit jamais les champs "nouveau tiers" avec les données d'un titulaire
+    // existant (potentiellement partagé par d'autres véhicules) — seul un changement de titulaire
+    // sélectionné (via recherche, ou retour à "le client est le titulaire") est possible ici.
+    const estTitulaire = !vehicle.titulaire || vehicle.titulaire.clientId === vehicle.clientId;
+
     this.form.patchValue({
       clientId: vehicle.clientId,
       immatriculation: vehicle.immatriculation ?? '',
@@ -149,7 +249,13 @@ export class VehicleFormComponent implements OnInit {
       modele: vehicle.modele,
       dateMiseEnCirculation: vehicle.dateMiseEnCirculation ?? '',
       type: vehicle.type,
+      estTitulaire,
+      titulaireId: !estTitulaire ? (vehicle.titulaireId ?? null) : null,
     });
     this.loadClientInitialOption(vehicle.clientId);
+
+    if (!estTitulaire && vehicle.titulaire) {
+      this.titulaireInitialOption.set({ id: vehicle.titulaire.id, label: vehicle.titulaire.displayName });
+    }
   }
 }

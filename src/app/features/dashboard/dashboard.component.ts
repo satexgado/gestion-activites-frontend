@@ -2,21 +2,47 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
+import { forkJoin } from 'rxjs';
 import { DashboardService } from './data/dashboard.service';
 import { DashboardSummary } from '../../core/models/dashboard/dashboard.model';
-import { Dossier } from '../../core/models/dossier/dossier.model';
+import { Dossier, FinancialStatus } from '../../core/models/dossier/dossier.model';
 import { EntityViewItem } from '../../core/models/entity-view-item.model';
 import { DOSSIER_STATUS_LABELS } from '../../core/config/route-data.types';
 import { dossierStatusVariant } from '../../core/utils/status-variant.util';
+import { FINANCIAL_STATUS_LABELS, financialStatusVariant } from '../../core/utils/financial-status.util';
 import { DsCardComponent } from '../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../design-system/ui/ds-badge/ds-badge.component';
 import { AuthService } from '../../core/services/auth.service';
-import { DASHBOARD_WIDGET_CATALOG, WorkspaceProfileService } from '../../core/services/workspace-profile.service';
+import {
+  DASHBOARD_WIDGET_CATALOG,
+  DASHBOARD_WIDGET_GROUP_LABELS,
+  DashboardWidgetGroup,
+  WorkspaceProfileService,
+} from '../../core/services/workspace-profile.service';
 import { GettingStartedChecklistComponent } from './getting-started-checklist/getting-started-checklist.component';
-import { PreviewDrawerComponent, SparklineComponent, SparklinePoint } from '../../shared';
+import { DashboardReportWidgetComponent } from './dashboard-report-widget/dashboard-report-widget.component';
+import { DsAccordionComponent } from '../../design-system/ui/ds-accordion/ds-accordion.component';
+import { SavedReportsService } from '../reporting/data/saved-reports.service';
+import { DEFAULT_REPORT_CATEGORY_LABELS, SavedReport } from '../../core/models/reporting/reporting.model';
+import { PreviewDrawerComponent, SparklineComponent, SparklinePoint, HelpTooltipComponent } from '../../shared';
 import { environment } from '../../../environments/environment';
 
 type WidgetGroup = { type: 'kpi-row'; keys: string[] } | { type: 'section'; key: string };
+
+/** One entry in the grouped "Widgets disponibles" drawer list — either a static catalog widget or a not-yet-pinned report. */
+interface AvailableWidgetEntry {
+  key: string;
+  label: string;
+  description: string;
+}
+
+interface AvailableWidgetGroup {
+  label: string;
+  entries: AvailableWidgetEntry[];
+}
+
+/** Reports without a category (older/uncategorized "Mes rapports" rows) land here — every seeded default report always has one, so this is effectively the "Mes rapports" catch-all. */
+const UNCATEGORIZED_REPORTS_LABEL = 'Mes rapports';
 
 @Component({
   selector: 'app-dashboard',
@@ -25,8 +51,11 @@ type WidgetGroup = { type: 'kpi-row'; keys: string[] } | { type: 'section'; key:
     DsCardComponent,
     DsBadgeComponent,
     GettingStartedChecklistComponent,
+    DashboardReportWidgetComponent,
+    DsAccordionComponent,
     PreviewDrawerComponent,
     SparklineComponent,
+    HelpTooltipComponent,
     CdkDropList,
     CdkDrag,
     CdkDragHandle,
@@ -38,6 +67,7 @@ export class DashboardComponent implements OnInit {
   protected readonly authService = inject(AuthService);
   protected readonly workspaceProfile = inject(WorkspaceProfileService);
   private readonly dashboardService = inject(DashboardService);
+  private readonly savedReportsService = inject(SavedReportsService);
   private readonly http = inject(HttpClient);
   private readonly apiUrl = environment.apiUrl;
 
@@ -48,7 +78,47 @@ export class DashboardComponent implements OnInit {
   protected readonly catalog = DASHBOARD_WIDGET_CATALOG.filter((w) => !w.requiresFullAccess || this.authService.isFullAccess);
 
   protected readonly visibleWidgets = computed(() => this.workspaceProfile.effectiveWidgets());
-  protected readonly availableWidgets = computed(() => this.catalog.filter((w) => !this.visibleWidgets().includes(w.key)));
+
+  /** Default + owned reports, fetched once on init — merged with the static catalog into groupedAvailableWidgets() below. */
+  protected readonly availableReports = signal<SavedReport[]>([]);
+
+  /** "Widgets disponibles" grouped for scannability as the list grows: static catalog widgets first (by their `group`), then not-yet-pinned reports (by their backend `category`) — both exclude whatever's already visible. */
+  protected readonly groupedAvailableWidgets = computed<AvailableWidgetGroup[]>(() => {
+    const visible = this.visibleWidgets();
+    const groups: AvailableWidgetGroup[] = [];
+
+    for (const groupKey of Object.keys(DASHBOARD_WIDGET_GROUP_LABELS) as DashboardWidgetGroup[]) {
+      const entries = this.catalog
+        .filter((w) => w.group === groupKey && !visible.includes(w.key))
+        .map((w) => ({ key: w.key, label: w.label, description: w.description }));
+      if (entries.length) {
+        groups.push({ label: DASHBOARD_WIDGET_GROUP_LABELS[groupKey], entries });
+      }
+    }
+
+    const reportsByCategory = new Map<string, SavedReport[]>();
+    for (const report of this.availableReports()) {
+      if (visible.includes(`report:${report.id}`)) {
+        continue;
+      }
+      const key = report.category ?? '';
+      const bucket = reportsByCategory.get(key);
+      if (bucket) {
+        bucket.push(report);
+      } else {
+        reportsByCategory.set(key, [report]);
+      }
+    }
+
+    for (const [categoryKey, reports] of reportsByCategory) {
+      groups.push({
+        label: DEFAULT_REPORT_CATEGORY_LABELS[categoryKey] ?? UNCATEGORIZED_REPORTS_LABEL,
+        entries: reports.map((r) => ({ key: `report:${r.id}`, label: r.name, description: r.description ?? '' })),
+      });
+    }
+
+    return groups.sort((a, b) => a.label.localeCompare(b.label, 'fr', { sensitivity: 'base' }));
+  });
 
   /** "Volume de dossiers" and "Reprendre où j'en étais" have their own data outside DashboardSummary
    * (a separate sparkline series, a separate per-user recent-items list) — fetched lazily, only
@@ -60,11 +130,12 @@ export class DashboardComponent implements OnInit {
 
   /** Groups consecutive same-category widgets (without ever changing their relative order) so
    * a lone KPI card can stretch to fill its row instead of leaving an empty CSS grid cell next
-   * to it when a full-width section widget immediately follows it. */
+   * to it when a full-width section widget immediately follows it. A `report:{id}` key has no
+   * catalog entry — always full-width ('section'), never folded into a KPI row. */
   protected readonly widgetGroups = computed<WidgetGroup[]>(() => {
     const groups: WidgetGroup[] = [];
     for (const key of this.visibleWidgets()) {
-      const category = this.catalog.find((w) => w.key === key)?.category;
+      const category = this.catalog.find((w) => w.key === key)?.category ?? 'section';
       if (category === 'section') {
         groups.push({ type: 'section', key });
         continue;
@@ -79,8 +150,34 @@ export class DashboardComponent implements OnInit {
     return groups;
   });
 
+  /** Populated by DashboardReportWidgetComponent's `resolved` output once each pinned report's name is fetched — avoids a second GET per report just to label it in the "Widgets affichés" list. */
+  protected readonly reportWidgetNames = signal<Record<number, string>>({});
+
   protected widgetLabel(key: string): string {
+    const reportId = this.reportIdFromKey(key);
+    if (reportId !== null) {
+      return this.reportWidgetNames()[reportId] ?? 'Rapport…';
+    }
     return this.catalog.find((w) => w.key === key)?.label ?? key;
+  }
+
+  protected reportIdFromKey(key: string): number | null {
+    const match = key.match(/^report:(\d+)$/);
+    return match ? Number(match[1]) : null;
+  }
+
+  /** Takes the whole (union-typed) group rather than `group.key` so the `type !== 'kpi-row'` narrowing happens here, in TS — the Angular template's `@else if` chain doesn't reliably narrow a discriminated union across a member-access condition. */
+  protected reportIdForGroup(group: WidgetGroup): number | null {
+    return group.type === 'kpi-row' ? null : this.reportIdFromKey(group.key);
+  }
+
+  protected onReportWidgetResolved(reportId: number, name: string): void {
+    this.reportWidgetNames.update((names) => ({ ...names, [reportId]: name }));
+  }
+
+  /** The pinned report was deleted since being added — remove its stale `report:{id}` key from the stored layout, silently (this fires on load, not from a user action). */
+  protected pruneOrphanedWidget(key: string): void {
+    this.workspaceProfile.updateWidgets(this.visibleWidgets().filter((k) => k !== key)).subscribe();
   }
 
   protected onWidgetDrop(event: CdkDragDrop<string[]>): void {
@@ -111,6 +208,10 @@ export class DashboardComponent implements OnInit {
     });
     this.fetchDossierVolumeIfNeeded();
     this.fetchRecentItemsIfNeeded();
+
+    forkJoin([this.savedReportsService.listDefault(), this.savedReportsService.listMine()]).subscribe(([defaults, mine]) => {
+      this.availableReports.set([...defaults, ...mine]);
+    });
   }
 
   /** Only fetches once, and only if the widget is (or was just made) visible — no point
@@ -137,7 +238,12 @@ export class DashboardComponent implements OnInit {
     return DOSSIER_STATUS_LABELS[status as keyof typeof DOSSIER_STATUS_LABELS]?.label ?? status;
   }
 
+  protected financialLabel(status: FinancialStatus): string {
+    return FINANCIAL_STATUS_LABELS[status] ?? status;
+  }
+
   protected readonly statusVariant = dossierStatusVariant;
+  protected readonly financialVariant = financialStatusVariant;
 
   protected clientName(dossier: Dossier): string {
     return dossier.client?.displayName ?? `Client #${dossier.clientId}`;
@@ -154,12 +260,6 @@ export class DashboardComponent implements OnInit {
   protected daysSince(isoDate: string): number {
     const ms = Date.now() - new Date(isoDate).getTime();
     return Math.max(0, Math.floor(ms / (1000 * 60 * 60 * 24)));
-  }
-
-  /** IKEA effect follow-through: the priority modules picked in the one-time welcome
-   * setup (see WelcomeSetupComponent) lightly highlight the matching KPI card here. */
-  protected isPriorityModule(key: string): boolean {
-    return this.workspaceProfile.priorities().includes(key);
   }
 
   protected maxCount(summary: DashboardSummary): number {

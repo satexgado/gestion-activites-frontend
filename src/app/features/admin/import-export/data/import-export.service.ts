@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../../../environments/environment';
 import { PaginatedResponse, PaginationParams } from '../../../../core/models/common/pagination.model';
 import {
+  ExportEntity,
   ImportCommitResult,
   ImportEntity,
   ImportLog,
@@ -53,7 +54,7 @@ export class ImportExportService {
   /** Used both by the Import/Export screen's centralized "Exporter tout" and by the
    * "Exporter en Excel" toolbar buttons on the Clients/Véhicules/Dossiers list screens
    * (which pass their current search/filter state; `all=true` ignores it). */
-  exportData(entity: ImportEntity, filters: object = {}, all = false): Observable<Blob> {
+  exportData(entity: ExportEntity, filters: object = {}, all = false): Observable<Blob> {
     let httpParams = new HttpParams();
     if (all) {
       httpParams = httpParams.set('all', '1');

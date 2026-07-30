@@ -42,11 +42,20 @@
       <app-default-reports-section
         [reports]="defaultReports()"
         [loading]="reportsLoading()"
+        [pinnedReportIds]="pinnedReportIds()"
         (run)="onRunReport($event)"
         (customize)="onCustomizeReport($event)"
+        (togglePin)="onToggleDashboardPin($event)"
       />
     } @else {
-      <app-my-reports-section [reports]="myReports()" [loading]="reportsLoading()" (run)="onRunReport($event)" (delete)="onDeleteReport($event)" />
+      <app-my-reports-section
+        [reports]="myReports()"
+        [loading]="reportsLoading()"
+        [pinnedReportIds]="pinnedReportIds()"
+        (run)="onRunReport($event)"
+        (delete)="onDeleteReport($event)"
+        (togglePin)="onToggleDashboardPin($event)"
+      />
     }
   </app-preview-drawer>
 }

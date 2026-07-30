@@ -25,6 +25,10 @@ export class FichierService extends BaseApiService {
     return this.remove(id);
   }
 
+  restore(id: number): Observable<Fichier> {
+    return this.restoreOne<Fichier>(id);
+  }
+
   downloadUrl(id: number): string {
     return `${this.url(id)}/download`;
   }

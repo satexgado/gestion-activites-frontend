@@ -35,6 +35,16 @@
   color: var(--color-text-secondary);
 }
 
+.dossier-hero__titulaire-link {
+  color: var(--color-text-secondary);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--color-accent);
+    text-decoration: underline;
+  }
+}
+
 .dossier-hero__actions {
   display: flex;
   gap: var(--space-2);

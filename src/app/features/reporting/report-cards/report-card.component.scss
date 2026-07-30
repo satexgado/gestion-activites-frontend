@@ -4,24 +4,25 @@
 
 .report-card {
   // ds-card is an unstyled custom element (display: inline by default) — without this,
-  // position: relative below doesn't give .report-card__actions a reliable containing
-  // block and it renders detached from the card. Same pattern as ds-card.analytics-panel
-  // etc. in statistics-page.component.scss.
+  // the card doesn't behave like a block in the surrounding CSS grid.
   display: block;
-  position: relative;
   padding: var(--space-3) var(--space-4);
   height: 100%;
 }
 
-// Plain flex row — the run button (icon+title) plus the optional help-tooltip sit as
-// siblings here, not nested, since a <button> can't contain another <button> (the
-// help-tooltip's own trigger) without breaking HTML validity and double-firing run().
+// Plain flex row — the run button (icon+title), the optional help-tooltip, and the actions
+// block all sit as siblings here (not nested — a <button> can't contain another <button>,
+// the help-tooltip's own trigger, without breaking HTML validity and double-firing run()).
+// The actions block used to be position:absolute with a fixed padding-right reserved for
+// it on this row, sized for a single button — it silently overlapped the help-tooltip once
+// a second button (pin-to-dashboard) became always-present alongside "Personnaliser". Flowing
+// it in the row instead means the layout is correct for any number of action buttons, with
+// nothing to keep in sync.
 .report-card__main {
   display: flex;
   align-items: flex-start;
   gap: var(--space-2);
   width: 100%;
-  padding-right: var(--space-6); // room for the action icons that overlay top-right
 
   app-help-tooltip {
     flex-shrink: 0;
@@ -70,10 +71,15 @@
 }
 
 .report-card__actions {
-  position: absolute;
-  top: 50%;
-  right: var(--space-6);
-  transform: translateY(-50%);
   display: flex;
+  align-self: center;
+  flex-shrink: 0;
   gap: var(--space-1);
+
+  // Pinned-to-dashboard state for the "chart-line" toggle button — filled accent instead
+  // of the default hover-only treatment, so a pinned report is recognizable at rest.
+  .icon-btn--active {
+    color: var(--color-accent);
+    background: var(--color-accent-tint);
+  }
 }

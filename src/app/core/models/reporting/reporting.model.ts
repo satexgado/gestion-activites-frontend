@@ -39,6 +39,8 @@ export interface SavedReport {
   id: number;
   name: string;
   description: string | null;
+  /** Thematic grouping slug (see DEFAULT_REPORT_CATEGORY_LABELS) — null for older/uncategorized "Mes rapports" rows. */
+  category: string | null;
   ownerId: number | null;
   isDefault: boolean;
   metric: string;
@@ -50,9 +52,23 @@ export interface SavedReport {
   createdAt: string;
 }
 
+/** Display label per DefaultReportsSeeder `category` slug — order here drives the display order of grouped sections. */
+export const DEFAULT_REPORT_CATEGORY_LABELS: Record<string, string> = {
+  volume_statut: 'Volume & statut',
+  delais_traitement: 'Délais de traitement',
+  facturation_finances: 'Facturation / Finances',
+  alertes_retards: 'Alertes / Retards',
+  vehicules: 'Véhicules',
+  clients: 'Clients',
+};
+
+/** Fallback label for a category slug the frontend map doesn't (yet) know — keeps grouping resilient to new backend categories. */
+export const UNCATEGORIZED_REPORT_LABEL = 'Autres';
+
 export interface SavedReportPayload {
   name: string;
   description?: string | null;
+  category?: string | null;
   metric: string;
   dimension: string;
   chartType: ChartType;
@@ -103,6 +119,7 @@ export const REPORT_COLUMNS_BY_ENTITY: Record<ReportEntity, { key: string; label
     { key: 'type', label: 'Type' },
     { key: 'client', label: 'Client' },
     { key: 'date_mise_en_circulation', label: 'Mise en circulation' },
+    { key: 'titulaire', label: 'Titulaire' },
   ],
   dossiers: [
     { key: 'reference', label: 'Référence' },

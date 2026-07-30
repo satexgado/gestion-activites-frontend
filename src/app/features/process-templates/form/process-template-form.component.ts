@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { FormArray, FormGroup, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
@@ -13,6 +13,9 @@ import {
 } from '../../../core/models/process-template/process-template.model';
 import { DocumentType } from '../../../core/models/document-type/document-type.model';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
+import { DraftRecoveryBannerComponent } from '../../../shared';
+import { FormDraftHandle, FormDraftService } from '../../../core/services/form-draft.service';
+import { vibrateTap } from '../../../core/utils/haptics.util';
 
 const DOSSIER_TYPE_LABELS: Record<DossierType, string> = {
   [DossierType.CarteGrise]: 'Carte grise',
@@ -22,7 +25,7 @@ const DOSSIER_TYPE_LABELS: Record<DossierType, string> = {
 
 @Component({
   selector: 'app-process-template-form',
-  imports: [ReactiveFormsModule, RouterLink, DsCardComponent, CdkDropList, CdkDrag, CdkDragHandle],
+  imports: [ReactiveFormsModule, RouterLink, DsCardComponent, CdkDropList, CdkDrag, CdkDragHandle, DraftRecoveryBannerComponent],
   templateUrl: './process-template-form.component.html',
   styleUrl: './process-template-form.component.scss',
 })
@@ -33,6 +36,9 @@ export class ProcessTemplateFormComponent implements OnInit {
   private readonly notifications = inject(NotificationService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly formDraftService = inject(FormDraftService);
+  private readonly destroyRef = inject(DestroyRef);
+  protected draft!: FormDraftHandle;
 
   protected readonly saving = signal(false);
   protected readonly editingId = signal<number | null>(null);
@@ -58,14 +64,42 @@ export class ProcessTemplateFormComponent implements OnInit {
         this.editingId.set(null);
         this.resetForm();
         this.addEtape();
+        this.draft = this.formDraftService.attach('process-template-form', this.form, this.destroyRef);
         return;
       }
 
       const id = Number(idParam);
       this.editingId.set(id);
+      this.draft = this.formDraftService.attach(`process-template-form:edit:${id}`, this.form, this.destroyRef);
       this.processTemplateService.get(id).subscribe((template) => this.patchForm(template));
     });
   }
+
+  /** Rebuilds the etapes/documentsRequis FormArrays from a stored draft's raw value — a plain
+   * form.patchValue() can't grow/shrink FormArrays, so this mirrors patchForm()'s array-rebuild logic. */
+  protected readonly applyDraft = (value: unknown): void => {
+    const draftValue = value as {
+      code: string;
+      label: string;
+      dossierType: DossierType | '';
+      actif: boolean;
+      etapes: ProcessStep[];
+      documentsRequis: TemplateDocumentRequirement[];
+    };
+
+    this.form.patchValue({
+      code: draftValue.code,
+      label: draftValue.label,
+      dossierType: draftValue.dossierType,
+      actif: draftValue.actif,
+    });
+
+    this.etapesArray.clear();
+    (draftValue.etapes ?? []).forEach((step) => this.etapesArray.push(this.buildEtapeGroup(step)));
+
+    this.documentsRequisArray.clear();
+    (draftValue.documentsRequis ?? []).forEach((req) => this.documentsRequisArray.push(this.buildRequirementGroup(req)));
+  };
 
   protected get etapesArray(): FormArray<FormGroup> {
     return this.form.controls.etapes;
@@ -80,6 +114,7 @@ export class ProcessTemplateFormComponent implements OnInit {
   }
 
   protected toggleActif(): void {
+    vibrateTap();
     this.form.controls.actif.setValue(!this.form.controls.actif.value);
   }
 
@@ -98,6 +133,23 @@ export class ProcessTemplateFormComponent implements OnInit {
       next.add(stepGroup);
     }
     this.collapsedSteps.set(next);
+  }
+
+  /** Progressive disclosure (plan Bloc F) — description/délaiJours stay hidden behind "Options avancées" until opened, same per-FormGroup-identity keying as collapsedSteps. */
+  protected readonly advancedOpenSteps = signal<Set<FormGroup>>(new Set());
+
+  protected isAdvancedOpen(stepGroup: FormGroup): boolean {
+    return this.advancedOpenSteps().has(stepGroup);
+  }
+
+  protected toggleAdvanced(stepGroup: FormGroup): void {
+    const next = new Set(this.advancedOpenSteps());
+    if (next.has(stepGroup)) {
+      next.delete(stepGroup);
+    } else {
+      next.add(stepGroup);
+    }
+    this.advancedOpenSteps.set(next);
   }
 
   protected addEtape(): void {
@@ -187,6 +239,7 @@ export class ProcessTemplateFormComponent implements OnInit {
   /** Explicit toggle (rather than relying on native label-click-forwards-to-hidden-checkbox
    * behavior, which is inconsistent) so the badge is reliably clickable anywhere on its surface. */
   protected toggleObligatoire(index: number): void {
+    vibrateTap();
     const control = this.documentsRequisArray.at(index).controls['obligatoire'];
     control.setValue(!control.value);
   }
@@ -241,6 +294,7 @@ export class ProcessTemplateFormComponent implements OnInit {
     request.subscribe({
       next: () => {
         this.notifications.success(id ? 'Modèle modifié.' : 'Modèle créé.');
+        this.draft.clear();
         this.router.navigate(['/admin/process-templates']);
       },
       error: () => this.saving.set(false),

@@ -157,9 +157,7 @@
     </main>
   </div>
 
-  @if (!workspaceProfile.configured()) {
-    <app-welcome-setup />
-  } @else if (!onboardingService.tourCompleted()) {
+  @if (!onboardingService.tourCompleted()) {
     <app-onboarding-tour [steps]="onboardingSteps" />
   }
 </div>

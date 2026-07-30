@@ -1,0 +1,17 @@
+@if (service.state(); as state) {
+  <div
+    class="undo-toast"
+    [class.undo-toast--paused]="service.paused()"
+    role="status"
+    aria-live="polite"
+    (mouseenter)="onMouseEnter()"
+    (mouseleave)="onMouseLeave()"
+  >
+    <span class="undo-toast__message">{{ state.message }}</span>
+    <button type="button" class="undo-toast__action" (click)="undo()">Annuler</button>
+    <button type="button" class="undo-toast__dismiss" (click)="dismiss()" aria-label="Fermer">
+      <i class="fas fa-times"></i>
+    </button>
+    <div class="undo-toast__progress" [style.animation-duration.ms]="state.durationMs"></div>
+  </div>
+}

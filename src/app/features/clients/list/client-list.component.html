@@ -114,6 +114,8 @@
         title="Aucun client"
         message="Créez votre premier client pour commencer à suivre ses véhicules et dossiers."
         helpChapter="clients"
+        actionLabel="+ Ajouter un client"
+        (action)="router.navigate(['/clients/new'])"
       />
     }
   } @else {
@@ -194,6 +196,9 @@
                   }
                 </td>
                 <td class="actions-col">
+                  <button type="button" class="icon-btn" title="Aperçu rapide" aria-label="Aperçu rapide" (click)="openClientPreview(client)">
+                    <i class="fas fa-search-plus"></i>
+                  </button>
                   <a [routerLink]="[client.id]" class="icon-btn" title="Voir le détail" aria-label="Voir le détail">
                     <i class="fas fa-eye"></i>
                   </a>
@@ -305,6 +310,7 @@
               <span class="text-sm client-card__phone"><i class="fas fa-phone"></i> {{ client.telephone }}</span>
             }
             <div class="client-card__actions">
+              <button type="button" class="icon-btn" title="Aperçu rapide" aria-label="Aperçu rapide" (click)="openClientPreview(client)"><i class="fas fa-search-plus"></i></button>
               <a [routerLink]="[client.id]" class="icon-btn" title="Voir le détail" aria-label="Voir le détail"><i class="fas fa-eye"></i></a>
               @if (authService.hasPermission(Permission.DossiersWrite)) {
                 <a
@@ -369,3 +375,49 @@
     }
   }
 </ds-card>
+
+<app-preview-drawer [open]="previewOpen()" title="Aperçu du client" (closed)="closePreview()">
+  @if (previewClient(); as c) {
+    <dl class="info-list">
+      <div class="info-list__row">
+        <dt class="text-xs">Nom</dt>
+        <dd class="text-sm">{{ displayName(c) }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Type</dt>
+        <dd class="text-sm">{{ c.type === 'professionnel' ? 'Professionnel' : 'Particulier' }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Email</dt>
+        <dd class="text-sm">{{ c.email }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Téléphone</dt>
+        <dd class="text-sm">{{ c.telephone || '—' }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Adresse</dt>
+        <dd class="text-sm">{{ c.adresse || '—' }}</dd>
+      </div>
+      @if (c.actif !== undefined) {
+        <div class="info-list__row">
+          <dt class="text-xs">Statut</dt>
+          <dd class="text-sm"><ds-badge [variant]="c.actif ? 'success' : 'neutral'">{{ c.actif ? 'Actif' : 'Inactif' }}</ds-badge></dd>
+        </div>
+      }
+    </dl>
+    <div class="stat-tiles">
+      <div class="stat-tile">
+        <span class="text-2xl stat-tile__value">{{ c.vehiclesCount ?? '—' }}</span>
+        <span class="text-xs stat-tile__label">Véhicules</span>
+      </div>
+      <div class="stat-tile">
+        <span class="text-2xl stat-tile__value">{{ c.dossiersCount ?? '—' }}</span>
+        <span class="text-xs stat-tile__label">Dossiers</span>
+      </div>
+    </div>
+    <a [routerLink]="[c.id]" class="preview-full-link" (click)="closePreview()">
+      Voir le client complet <i class="fas fa-arrow-right"></i>
+    </a>
+  }
+</app-preview-drawer>

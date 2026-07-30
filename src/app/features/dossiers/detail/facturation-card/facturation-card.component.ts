@@ -12,10 +12,12 @@ import { financialStatusVariant, FINANCIAL_STATUS_LABELS } from '../../../../cor
 import { downloadBlob } from '../../../../core/utils/download-blob.util';
 import { DsCardComponent } from '../../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../../design-system/ui/ds-badge/ds-badge.component';
+import { PreviewDrawerComponent } from '../../../../shared/ui/preview-drawer/preview-drawer.component';
+import { PaiementsCardComponent } from '../paiements-card/paiements-card.component';
 
 @Component({
   selector: 'app-facturation-card',
-  imports: [DatePipe, ReactiveFormsModule, DsCardComponent, DsBadgeComponent],
+  imports: [DatePipe, ReactiveFormsModule, DsCardComponent, DsBadgeComponent, PreviewDrawerComponent, PaiementsCardComponent],
   templateUrl: './facturation-card.component.html',
   styleUrl: './facturation-card.component.scss',
 })
@@ -36,6 +38,7 @@ export class FacturationCardComponent {
   protected readonly confirmFormOpen = signal(false);
   protected readonly confirming = signal(false);
   protected readonly downloadingInvoice = signal(false);
+  protected readonly paiementsDrawerOpen = signal(false);
 
   protected readonly canDownloadInvoice = computed(
     () => this.dossier().statut === DossierStatus.Finalise && this.dossier().prix !== null
@@ -44,6 +47,14 @@ export class FacturationCardComponent {
   protected readonly confirmForm = this.fb.group({
     prix: this.fb.control<number | null>(null, [Validators.required, Validators.min(0)]),
   });
+
+  protected openPaiementsDrawer(): void {
+    this.paiementsDrawerOpen.set(true);
+  }
+
+  protected closePaiementsDrawer(): void {
+    this.paiementsDrawerOpen.set(false);
+  }
 
   protected openConfirmForm(): void {
     this.confirmForm.reset({ prix: null });

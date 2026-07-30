@@ -7,11 +7,23 @@
     <h1 class="text-3xl">{{ editingId() ? 'Modifier l\'utilisateur' : 'Nouvel utilisateur' }}</h1>
   </div>
 
+  <app-draft-recovery-banner
+    [visible]="draft.draftAvailable()"
+    [savedAt]="draft.draftSavedAt()"
+    (restore)="draft.restore()"
+    (discard)="draft.discard()"
+  />
+
   <form [formGroup]="form" (ngSubmit)="submit()">
     <ds-card class="form-section">
       <div class="form-grid">
         <div class="field">
-          <label for="name">Nom <span class="required">*</span></label>
+          <label for="name">
+            Nom <span class="required">*</span>
+            @if (form.controls.name.valid && form.controls.name.touched) {
+              <i class="fas fa-check field-success-icon" aria-hidden="true"></i>
+            }
+          </label>
           <input
             id="name"
             type="text"
@@ -26,7 +38,12 @@
         </div>
 
         <div class="field">
-          <label for="email">Email <span class="required">*</span></label>
+          <label for="email">
+            Email <span class="required">*</span>
+            @if (form.controls.email.valid && form.controls.email.touched) {
+              <i class="fas fa-check field-success-icon" aria-hidden="true"></i>
+            }
+          </label>
           <input
             id="email"
             type="email"
@@ -45,6 +62,9 @@
         <div class="field">
           <label for="password">
             Mot de passe @if (!editingId()) { <span class="required">*</span> }
+            @if (form.controls.password.valid && form.controls.password.touched && form.controls.password.value) {
+              <i class="fas fa-check field-success-icon" aria-hidden="true"></i>
+            }
           </label>
           <input
             id="password"
@@ -64,7 +84,12 @@
         </div>
 
         <div class="field">
-          <label for="role">Rôle <span class="required">*</span></label>
+          <label for="role">
+            Rôle <span class="required">*</span>
+            @if (form.controls.role.valid && form.controls.role.touched) {
+              <i class="fas fa-check field-success-icon" aria-hidden="true"></i>
+            }
+          </label>
           <select
             id="role"
             class="select"

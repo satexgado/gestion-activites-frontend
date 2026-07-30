@@ -36,9 +36,16 @@ export interface DashboardSummary {
   /** Oldest dossiers currently awaiting a client or admin action, for the "priority" queue. */
   priorityDossiers: Dossier[];
   /** Getting-started checklist signals (GettingStartedChecklistComponent) — data-driven, no manual checkbox state. */
+  /** Scoped to the current user (created_by) — never another admin's — so a fresh admin sees their own progress, not the organization's. */
+  hasCreatedClient: boolean;
+  hasCreatedVehicle: boolean;
+  hasCreatedDossier: boolean;
+  /** Deliberately organization-wide, not per-user — shared setup state, not a personal action (see DashboardController::summary()). */
   hasDocumentType: boolean;
+  /** Scoped to the current user (actor_id) — never another admin's. */
   hasDownloadedTemplate: boolean;
   hasUsedStatistics: boolean;
+  /** Deliberately organization-wide, not per-user — same reasoning as hasDocumentType. */
   hasTarifBase: boolean;
   /** "À traiter aujourd'hui" widget — blocked dossiers, stale client rates, missing documents, merged and capped at 5 each. */
   todaysActions: TodaysAction[];

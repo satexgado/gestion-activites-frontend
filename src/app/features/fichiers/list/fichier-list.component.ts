@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -16,10 +16,12 @@ import { clientDisplayName } from '../../../core/utils/client-display-name.util'
 import { downloadBlob } from '../../../core/utils/download-blob.util';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
+import { UndoToastService } from '../../../shared/ui/undo-toast/undo-toast.service';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/ds-pagination.component';
 import { DsSearchableSelectComponent, SearchableSelectOption } from '../../../design-system/ui/ds-searchable-select/ds-searchable-select.component';
+import { ScrollMemoryService } from '../../../core/services/scroll-memory.service';
 
 interface DeleteBlockedUsage {
   dossierDocumentId: number;
@@ -50,12 +52,15 @@ interface DeleteBlockedUsage {
   templateUrl: './fichier-list.component.html',
   styleUrl: './fichier-list.component.scss',
 })
-export class FichierListComponent implements OnInit {
+export class FichierListComponent implements OnInit, OnDestroy {
   private readonly fichierService = inject(FichierService);
   private readonly clientService = inject(ClientService);
   private readonly documentTypeService = inject(DocumentTypeService);
   private readonly notifications = inject(NotificationService);
   private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly undoToast = inject(UndoToastService);
+  private readonly scrollMemory = inject(ScrollMemoryService);
+  private static readonly SCROLL_KEY = 'fichier-list';
 
   @ViewChild('filtersRef') private readonly filtersRef?: ElementRef<HTMLElement>;
 
@@ -106,13 +111,18 @@ export class FichierListComponent implements OnInit {
   protected readonly deleteBlockedUsages = signal<DeleteBlockedUsage[] | null>(null);
 
   ngOnInit(): void {
-    this.load();
+    this.load(true);
     this.documentTypeService.list({ per_page: 100 }).subscribe((response) => this.documentTypes.set(response.data));
 
     this.clientFilterControl.valueChanges.subscribe((id) => {
       this.clientFilter.set(id ?? '');
       this.applyFilters();
     });
+  }
+
+  /** Bloc I — remembers scroll position for up to 10 minutes so returning from a detail screen doesn't reset to the top. */
+  ngOnDestroy(): void {
+    this.scrollMemory.save(FichierListComponent.SCROLL_KEY, window.scrollY);
   }
 
   protected onSearch(value: string): void {
@@ -243,21 +253,23 @@ export class FichierListComponent implements OnInit {
     this.fichierService.fetchBlob(fichier.id).subscribe((blob) => downloadBlob(blob, fichier.nomOriginal));
   }
 
-  /** Permanent deletion (plan Bloc 4) — only reachable here, only when 0 usages remain; a 422 surfaces the blocking usages instead of failing silently. */
+  /** Deletion (plan Bloc 4) — only reachable here, only when 0 usages remain; a 422 surfaces the blocking usages instead of failing silently. Soft-deleted with an Undo toast (Bloc A) — the physical file is only removed once the retention window passes. */
   protected deleteFichier(fichier: Fichier): void {
     this.confirmDialog
       .confirm({
-        title: 'Supprimer définitivement',
-        message: `Supprimer définitivement "${fichier.nomOriginal}" ? Cette action efface le contenu physique et est irréversible.`,
+        title: 'Supprimer le fichier',
+        message: `Supprimer "${fichier.nomOriginal}" ?`,
         danger: true,
       })
       .subscribe((confirmed) => {
         if (!confirmed) return;
         this.fichierService.delete(fichier.id).subscribe({
           next: () => {
-            this.notifications.success('Fichier supprimé définitivement.');
             this.closePreview();
             this.load();
+            this.undoToast.showUndo(`${fichier.nomOriginal} supprimé`, () => {
+              this.fichierService.restore(fichier.id).subscribe(() => this.load());
+            });
           },
           error: (err) => {
             if (err.status === 422 && err.error?.usages) {
@@ -270,13 +282,19 @@ export class FichierListComponent implements OnInit {
       });
   }
 
-  private load(): void {
+  private load(restoreScroll = false): void {
     this.loading.set(true);
     this.fichierService.list(this.filter).subscribe({
       next: (response) => {
         this.rows.set(response.data);
         this.meta.set(response.meta);
         this.loading.set(false);
+        if (restoreScroll) {
+          const savedScrollTop = this.scrollMemory.restore(FichierListComponent.SCROLL_KEY);
+          if (savedScrollTop !== null) {
+            setTimeout(() => window.scrollTo({ top: savedScrollTop }));
+          }
+        }
       },
       error: () => this.loading.set(false),
     });

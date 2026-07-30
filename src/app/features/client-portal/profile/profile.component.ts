@@ -7,10 +7,11 @@ import { clientDisplayName } from '../../../core/utils/client-display-name.util'
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsAvatarComponent } from '../../../design-system/ui/ds-avatar/ds-avatar.component';
 import { EmptyStateComponent } from '../../../shared';
+import { ProfileNotificationsListComponent } from '../../profile/notifications-list/profile-notifications-list.component';
 
 @Component({
   selector: 'app-portal-profile',
-  imports: [DsCardComponent, DsAvatarComponent, EmptyStateComponent, ReactiveFormsModule],
+  imports: [DsCardComponent, DsAvatarComponent, EmptyStateComponent, ReactiveFormsModule, ProfileNotificationsListComponent],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss',
 })

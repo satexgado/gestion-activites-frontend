@@ -44,6 +44,17 @@
   z-index: 60;
 }
 
+// Portal sidebar hosts the trigger near the bottom of a narrow 100vh column — opening
+// downward/right (the topbar default above) would clip under the viewport and spill off
+// the left edge. Flip both axes: open upward (plenty of room in the nav column above)
+// and anchor the panel's left edge to the trigger instead of its right.
+.notifications-bell__panel--sidebar {
+  top: auto;
+  bottom: calc(100% + var(--space-2));
+  right: auto;
+  left: 0;
+}
+
 .notifications-bell__header {
   display: flex;
   align-items: center;
@@ -131,6 +142,21 @@
   &:hover {
     background: var(--color-accent-tint);
     filter: brightness(0.97);
+  }
+}
+
+// Optimistic-UI rollback feedback (plan Bloc G) — brief flash when the server rejects a mark-as-read that already applied locally.
+.notifications-bell__item--flash-error {
+  animation: notifications-bell-flash-error 0.6s ease-out;
+}
+
+@keyframes notifications-bell-flash-error {
+  0%,
+  100% {
+    background: transparent;
+  }
+  30% {
+    background: var(--color-danger-tint);
   }
 }
 

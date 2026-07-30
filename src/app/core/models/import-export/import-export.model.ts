@@ -1,5 +1,9 @@
 export type ImportEntity = 'clients' | 'vehicles' | 'dossiers';
 
+/** Export-only entities have no bulk-import counterpart (no template/preview/commit) — Titulaires
+ * are created implicitly via vehicles, never through a standalone import. */
+export type ExportEntity = ImportEntity | 'titulaires';
+
 export type ImportRowStatus = 'valid' | 'warning' | 'error';
 
 export interface ImportPreviewRow {

@@ -5,11 +5,22 @@
   <div class="page-header">
     <h1 class="text-3xl">{{ editingId() ? 'Modifier le modèle de processus' : 'Nouveau modèle de processus' }}</h1>
   </div>
+  <app-draft-recovery-banner
+    [visible]="draft.draftAvailable()"
+    [savedAt]="draft.draftSavedAt()"
+    (restore)="draft.restore(applyDraft)"
+    (discard)="draft.discard()"
+  />
   <form [formGroup]="form" (ngSubmit)="submit()" class="process-template-form">
     <ds-card class="form-card">
       <div class="form-grid-3">
         <div class="field">
-          <label for="code">Code <span class="required">*</span></label>
+          <label for="code">
+            Code <span class="required">*</span>
+            @if (form.controls.code.valid && form.controls.code.touched) {
+              <i class="fas fa-check field-success-icon" aria-hidden="true"></i>
+            }
+          </label>
           <input
             id="code"
             type="text"
@@ -24,7 +35,12 @@
         </div>
 
         <div class="field">
-          <label for="label">Libellé <span class="required">*</span></label>
+          <label for="label">
+            Libellé <span class="required">*</span>
+            @if (form.controls.label.valid && form.controls.label.touched) {
+              <i class="fas fa-check field-success-icon" aria-hidden="true"></i>
+            }
+          </label>
           <input
             id="label"
             type="text"
@@ -39,7 +55,12 @@
         </div>
 
         <div class="field">
-          <label for="dossierType">Type dossier <span class="required">*</span></label>
+          <label for="dossierType">
+            Type dossier <span class="required">*</span>
+            @if (form.controls.dossierType.valid && form.controls.dossierType.touched) {
+              <i class="fas fa-check field-success-icon" aria-hidden="true"></i>
+            }
+          </label>
           <select
             id="dossierType"
             class="select"
@@ -178,23 +199,6 @@
                       [attr.aria-label]="'Code de l\'étape ' + (i + 1)"
                     />
                   </div>
-                  <input
-                    type="text"
-                    class="step-row__description-input"
-                    formControlName="description"
-                    placeholder="Description (optionnel)"
-                    [attr.aria-label]="'Description de l\'étape ' + (i + 1)"
-                  />
-                </div>
-
-                <div class="step-row__delay">
-                  <input
-                    type="number"
-                    min="0"
-                    formControlName="delaiJours"
-                    [attr.aria-label]="'Délai en jours de l\'étape ' + (i + 1)"
-                  />
-                  <span>j</span>
                 </div>
 
                 <div class="row-actions">
@@ -225,6 +229,46 @@
                 >
                   <i class="fas fa-chevron-up"></i>
                 </button>
+              </div>
+
+              <div class="step-row__advanced">
+                <button
+                  type="button"
+                  class="step-row__advanced-toggle"
+                  (click)="toggleAdvanced(etapeGroup)"
+                  [attr.aria-expanded]="isAdvancedOpen(etapeGroup)"
+                >
+                  <i class="fas" [class.fa-chevron-right]="!isAdvancedOpen(etapeGroup)" [class.fa-chevron-down]="isAdvancedOpen(etapeGroup)"></i>
+                  Options avancées
+                </button>
+                @if (isAdvancedOpen(etapeGroup)) {
+                  <div class="step-row__advanced-fields">
+                    <div class="field">
+                      <label [attr.for]="'description-' + i">Description</label>
+                      <input
+                        [id]="'description-' + i"
+                        type="text"
+                        class="step-row__description-input"
+                        formControlName="description"
+                        placeholder="Description (optionnel)"
+                        [attr.aria-label]="'Description de l\'étape ' + (i + 1)"
+                      />
+                    </div>
+                    <div class="field">
+                      <label [attr.for]="'delai-' + i">Délai</label>
+                      <div class="step-row__delay">
+                        <input
+                          [id]="'delai-' + i"
+                          type="number"
+                          min="0"
+                          formControlName="delaiJours"
+                          [attr.aria-label]="'Délai en jours de l\'étape ' + (i + 1)"
+                        />
+                        <span>j</span>
+                      </div>
+                    </div>
+                  </div>
+                }
               </div>
 
               <div class="step-row__docs">

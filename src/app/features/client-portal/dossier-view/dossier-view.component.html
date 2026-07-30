@@ -48,6 +48,10 @@
       </div>
       <p class="text-sm dossier-hero__sub">
         {{ d.processTemplate?.label ?? 'Dossier' }}{{ vehicleLabel() ? ' · ' + vehicleLabel() : '' }}
+        @if (d.vehicle?.titulaire; as titulaire) {
+          ·
+          <a [routerLink]="['/portal/titulaires', titulaire.id]" class="dossier-hero__titulaire-link">Titulaire : {{ titulaire.displayName }}</a>
+        }
       </p>
     </div>
 

@@ -4,14 +4,18 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { Vehicle } from '../../../core/models/vehicle/vehicle.model';
 
+export interface PortalVehicleFilter {
+  titulaire_id?: number;
+}
+
 /** Client-portal vehicle access — flat, unpaginated (a client's own fleet is small), scoped server-side to the authenticated user's client_id. */
 @Injectable({ providedIn: 'root' })
 export class PortalVehicleService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = environment.apiUrl;
 
-  list(): Observable<Vehicle[]> {
-    return this.http.get<Vehicle[]>(`${this.apiUrl}/portal/vehicles`);
+  list(filter?: PortalVehicleFilter): Observable<Vehicle[]> {
+    return this.http.get<Vehicle[]>(`${this.apiUrl}/portal/vehicles`, { params: { ...filter } });
   }
 
   createOne(payload: Partial<Vehicle>): Observable<Vehicle> {

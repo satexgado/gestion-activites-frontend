@@ -18,8 +18,10 @@
           [title]="report.name"
           [description]="report.description ?? ''"
           [deletable]="true"
+          [pinnedToDashboard]="pinnedReportIds().has(report.id)"
           (run)="run.emit(report)"
           (delete)="delete.emit(report)"
+          (togglePin)="togglePin.emit(report)"
         />
       }
     </div>

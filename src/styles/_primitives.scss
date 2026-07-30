@@ -231,6 +231,76 @@
   }
 }
 
+// ---- Compact list — bordered single-column rows for a list of items grouped inside a
+// ds-accordion body (report list on Statistiques, "Widgets disponibles" on the dashboard).
+// Global rather than component-scoped because both usages need the identical look. Two shapes
+// of item content are supported: a clickable row (.compact-list__run, icon + title, wraps in a
+// <button>) for items with a run action, or a plain .compact-list__title on its own for items
+// that are just a label (no click behavior) — __title carries flex: 1 either way so it works
+// standalone or nested inside __run. ----
+.compact-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.compact-list__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.compact-list__run {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: none;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+
+.compact-list__icon {
+  flex-shrink: 0;
+  color: var(--color-accent);
+  font-size: var(--text-sm);
+}
+
+.compact-list__title {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compact-list__actions {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: var(--space-1);
+
+  // Same pinned-state treatment as .report-card__actions .icon-btn--active.
+  .icon-btn--active {
+    color: var(--color-accent);
+    background: var(--color-accent-tint);
+  }
+}
+
 // ---- Rule list — simple icon + label + badge(s) + actions row, used by the
 // Administration screens (document types, process templates) and any future
 // "list of configuration rules" screen. ----
@@ -477,6 +547,14 @@ ds-card.section-card {
 .field-error {
   color: var(--color-danger);
   font-size: var(--text-xs);
+}
+
+// Mirrors .field-error's positive counterpart — shown next to a label once its
+// control is valid AND touched, same on-blur timing as the error state.
+.field-success-icon {
+  color: var(--color-success);
+  margin-left: var(--space-1);
+  font-size: 0.85em;
 }
 
 .hint {

@@ -189,6 +189,9 @@
                 <div class="rule-row__body">
                   <span class="text-base mono rule-row__label">{{ vehicle.immatriculation ?? 'Sans plaque' }}</span>
                   <span class="text-xs rule-row__meta">{{ vehicle.marque }} {{ vehicle.modele }} · {{ typeLabel(vehicle.type) }}</span>
+                  @if (vehicle.titulaire && vehicle.titulaire.clientId !== vehicle.clientId) {
+                    <a [routerLink]="['/titulaires', vehicle.titulaire.id]" class="text-xs rule-row__meta">Titulaire : {{ vehicle.titulaire.displayName }}</a>
+                  }
                 </div>
                 <div class="rule-row__actions">
                   <button type="button" class="icon-btn" title="Aperçu rapide" aria-label="Aperçu rapide du véhicule" (click)="openVehiclePreview(vehicle)">
@@ -229,6 +232,32 @@
           </ul>
         }
       </ds-card>
+
+      @if (authService.isFullAccess) {
+        <ds-card class="section-card">
+          <div class="section-card__header">
+            <h2 class="text-xl section-card__title">Activité</h2>
+            <a routerLink="/admin/activity-log" class="text-sm section-card__link">Voir tout</a>
+          </div>
+
+          @if (activity().length === 0) {
+            <app-empty-state icon="fas fa-clipboard-list" title="Aucune activité" message="Aucune action enregistrée pour ce client." />
+          } @else {
+            <ul class="history-list">
+              @for (log of activity(); track log.id) {
+                <li class="history-item">
+                  <span class="text-xs history-item__date">{{ log.createdAt | date: 'd MMM, HH:mm' }}</span>
+                  <span class="text-sm history-item__label">
+                    <ds-badge [variant]="actionVariant(log.action)">{{ actionLabel(log.action) }}</ds-badge>
+                    {{ log.description }}
+                  </span>
+                  <span class="text-xs history-item__author">{{ log.actorName }}</span>
+                </li>
+              }
+            </ul>
+          }
+        </ds-card>
+      }
     </div>
 
   </div>
@@ -284,6 +313,12 @@
           <dt class="text-xs">Marque / Modèle</dt>
           <dd class="text-sm">{{ v.marque }} {{ v.modele }}</dd>
         </div>
+        @if (v.titulaire && v.titulaire.clientId !== v.clientId) {
+          <div class="info-list__row">
+            <dt class="text-xs">Titulaire</dt>
+            <dd class="text-sm">{{ v.titulaire.displayName }}</dd>
+          </div>
+        }
         <div class="info-list__row">
           <dt class="text-xs">Type</dt>
           <dd class="text-sm">{{ typeLabel(v.type) }}</dd>

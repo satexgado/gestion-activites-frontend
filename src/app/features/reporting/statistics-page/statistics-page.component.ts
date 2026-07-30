@@ -5,6 +5,7 @@ import { Observable, interval, switchMap, takeWhile } from 'rxjs';
 import { ChartBuilderComponent, ChartRendererComponent, EmptyStateComponent, DataTableComponent, TableColumn, PreviewDrawerComponent } from '../../../shared';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeVariant } from '../../../design-system/ui/ds-badge/ds-badge.component';
+import { vibrateTap } from '../../../core/utils/haptics.util';
 import {
   ChartFilterTypeConfig,
   ChartFormData,
@@ -19,7 +20,9 @@ import { vehicleTypeLabel } from '../../../core/utils/vehicle-type.util';
 import { VehicleType } from '../../../core/models/vehicle/vehicle.model';
 import { clientDisplayName } from '../../../core/utils/client-display-name.util';
 import { NotificationService } from '../../../core/services/notification.service';
+import { WorkspaceProfileService } from '../../../core/services/workspace-profile.service';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
+import { UndoToastService } from '../../../shared/ui/undo-toast/undo-toast.service';
 import { downloadBlob } from '../../../core/utils/download-blob.util';
 import { ProcessTemplateService } from '../../process-templates/data/process-template.service';
 import { ClientService } from '../../clients/data/client.service';
@@ -58,6 +61,7 @@ const METRICS: ChartOption[] = [
   { value: 'dossiers_montant_encaisse', label: 'Montant encaissé' },
   { value: 'dossiers_montant_restant_du', label: 'Montant restant dû' },
   { value: 'vehicles_count', label: 'Nombre de véhicules' },
+  { value: 'vehicles_tiers_count', label: 'Nombre de véhicules gérés pour un tiers' },
   { value: 'clients_count', label: 'Nombre de clients' },
   { value: 'clients_actifs_count', label: 'Nombre de clients actifs' },
 ];
@@ -69,6 +73,7 @@ const ENTITY_BY_METRIC: Record<string, ReportEntity> = {
   dossiers_montant_encaisse: 'dossiers',
   dossiers_montant_restant_du: 'dossiers',
   vehicles_count: 'vehicles',
+  vehicles_tiers_count: 'vehicles',
   clients_count: 'clients',
   clients_actifs_count: 'clients',
 };
@@ -116,7 +121,9 @@ export class StatisticsPageComponent implements OnInit {
   private readonly savedReportsService = inject(SavedReportsService);
   private readonly reportExportService = inject(ReportExportService);
   private readonly notifications = inject(NotificationService);
+  private readonly workspaceProfile = inject(WorkspaceProfileService);
   private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly undoToast = inject(UndoToastService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly datePipe = inject(DatePipe);
 
@@ -170,6 +177,16 @@ export class StatisticsPageComponent implements OnInit {
   /** Which of the two report grids is shown — merged into one toggled section so both don't compete for vertical space at once. */
   protected readonly reportsView = signal<'default' | 'mine'>('default');
 
+  /** Report ids currently pinned to the dashboard — parsed from the `report:{id}` keys in effectiveWidgets(). */
+  protected readonly pinnedReportIds = computed<ReadonlySet<number>>(() => {
+    const ids = this.workspaceProfile
+      .effectiveWidgets()
+      .map((key) => key.match(/^report:(\d+)$/)?.[1])
+      .filter((id): id is string => !!id)
+      .map(Number);
+    return new Set(ids);
+  });
+
   // Progressive disclosure: both panels used to render permanently inline above/beside
   // the chart. Now tucked behind app-preview-drawer (already used elsewhere for
   // dossier-assignment quick previews) — the report picker starts OPEN (it's the
@@ -204,6 +221,7 @@ export class StatisticsPageComponent implements OnInit {
       { value: 'client_id', label: 'Client' },
       { value: 'marque', label: 'Marque' },
       { value: 'type', label: 'Type' },
+      { value: 'titulaire_id', label: 'Titulaire' },
     ]);
 
     this.filterTypes.set([
@@ -362,6 +380,17 @@ export class StatisticsPageComponent implements OnInit {
     this.builderDrawerOpen.set(true);
   }
 
+  /** Adds/removes `report:{id}` from the dashboard's stored widget list — the dashboard renders it as a live mini-chart (see DashboardReportWidgetComponent). */
+  protected onToggleDashboardPin(report: SavedReport): void {
+    const key = `report:${report.id}`;
+    const current = this.workspaceProfile.effectiveWidgets();
+    const widgets = current.includes(key) ? current.filter((k) => k !== key) : [...current, key];
+
+    this.workspaceProfile.updateWidgets(widgets).subscribe({
+      error: () => this.notifications.error('Impossible de mettre à jour le tableau de bord.'),
+    });
+  }
+
   protected onDeleteReport(report: SavedReport): void {
     this.confirmDialog
       .confirm({ title: 'Supprimer le rapport', message: `Supprimer le rapport « ${report.name} » ?`, danger: true })
@@ -370,7 +399,11 @@ export class StatisticsPageComponent implements OnInit {
         this.savedReportsService.delete(report.id).subscribe({
           next: () => {
             this.myReports.set(this.myReports().filter((r) => r.id !== report.id));
-            this.notifications.success('Rapport supprimé.');
+            this.undoToast.showUndo(`${report.name} supprimé`, () => {
+              this.savedReportsService.restore(report.id).subscribe((restored) => {
+                this.myReports.set([restored, ...this.myReports()]);
+              });
+            });
           },
           error: () => this.notifications.error('Impossible de supprimer ce rapport.'),
         });
@@ -404,6 +437,7 @@ export class StatisticsPageComponent implements OnInit {
   }
 
   protected onToggleTableFacet(): void {
+    vibrateTap();
     this.showTableFacet.set(!this.showTableFacet());
   }
 

@@ -28,6 +28,19 @@
   margin-top: 2px;
 }
 
+.vehicle-card__titulaire {
+  display: block;
+  color: var(--color-text-tertiary);
+  margin-top: 2px;
+  text-decoration: none;
+  width: fit-content;
+
+  &:hover {
+    color: var(--color-accent);
+    text-decoration: underline;
+  }
+}
+
 .echeance-list {
   display: flex;
   flex-direction: column;

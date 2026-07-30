@@ -103,14 +103,34 @@
             </li>
           }
         }
+        @if (showTeamRecents()) {
+          <li class="ds-searchable-select__section-label" role="presentation">Récents dans l'équipe</li>
+          @for (opt of activeItems().slice(recentsCount() + frequentsCount(), recentsCount() + frequentsCount() + teamRecentsCount()); track opt.id; let i = $index) {
+            <li
+              [id]="optionId(recentsCount() + frequentsCount() + i)"
+              class="ds-searchable-select__option"
+              [class.ds-searchable-select__option--active]="recentsCount() + frequentsCount() + i === highlightedIndex()"
+              [class.ds-searchable-select__option--selected]="isSelected(opt.id)"
+              role="option"
+              [attr.aria-selected]="isSelected(opt.id)"
+              (mousedown)="$event.preventDefault()"
+              (click)="selectOption(opt)"
+            >
+              {{ opt.label }}
+              @if (isSelected(opt.id)) {
+                <i class="fas fa-check ds-searchable-select__check"></i>
+              }
+            </li>
+          }
+        }
         @if (showAllSection()) {
           @if (allItems().length > 0) {
             <li class="ds-searchable-select__section-label" role="presentation">Tous</li>
-            @for (opt of activeItems().slice(recentsCount() + frequentsCount()); track opt.id; let i = $index) {
+            @for (opt of activeItems().slice(recentsCount() + frequentsCount() + teamRecentsCount()); track opt.id; let i = $index) {
               <li
-                [id]="optionId(recentsCount() + frequentsCount() + i)"
+                [id]="optionId(recentsCount() + frequentsCount() + teamRecentsCount() + i)"
                 class="ds-searchable-select__option"
-                [class.ds-searchable-select__option--active]="recentsCount() + frequentsCount() + i === highlightedIndex()"
+                [class.ds-searchable-select__option--active]="recentsCount() + frequentsCount() + teamRecentsCount() + i === highlightedIndex()"
                 [class.ds-searchable-select__option--selected]="isSelected(opt.id)"
                 role="option"
                 [attr.aria-selected]="isSelected(opt.id)"
@@ -140,7 +160,17 @@
       } @else if (belowMinLength()) {
         <li class="ds-searchable-select__hint" role="presentation">Tapez au moins 2 caractères…</li>
       } @else if (activeItems().length === 0 && !loading()) {
-        <li class="ds-searchable-select__empty" role="presentation">Aucun résultat</li>
+        @if (didYouMeanSuggestion(); as suggestion) {
+          <li class="ds-searchable-select__empty ds-searchable-select__did-you-mean" role="presentation">
+            Aucun résultat pour « {{ query() }} ». Vouliez-vous dire
+            <button type="button" class="ds-searchable-select__did-you-mean-btn" (mousedown)="$event.preventDefault()" (click)="applyDidYouMean()">
+              « {{ suggestion }} »
+            </button>
+            ?
+          </li>
+        } @else {
+          <li class="ds-searchable-select__empty" role="presentation">Aucun résultat</li>
+        }
       } @else {
         @for (opt of visibleOptions(); track opt.id; let i = $index) {
           <li

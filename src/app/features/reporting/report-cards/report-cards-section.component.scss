@@ -19,10 +19,20 @@
   gap: var(--space-3);
 }
 
+// .report-cards-group is now the ds-accordion host itself (see default-reports-section.component.html)
+// — its own header/border styling comes from ds-accordion's "card" variant, this just spaces instances apart.
+.report-cards-group + .report-cards-group {
+  margin-top: var(--space-3);
+}
+
 .report-card-skeleton {
   height: 92px;
   border-radius: var(--radius-lg);
 }
+
+// .compact-list* (row style for report/widget lists inside a ds-accordion body) now lives in
+// src/styles/_primitives.scss — reused by default-reports-section AND dashboard's "Widgets
+// disponibles" list, which is why it isn't scoped to this component anymore.
 
 // Lighter than a real report-card — dashed border, muted text, "+" icon — reads as an
 // empty slot to fill, not as a disabled/greyed-out report.

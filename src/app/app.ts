@@ -3,10 +3,11 @@ import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Rout
 import { BehaviorSubject } from 'rxjs';
 import { SharedModule } from './shared/shared-module';
 import { ConfirmDialogComponent } from './shared/ui/confirm-dialog/confirm-dialog.component';
+import { UndoToastComponent } from './shared/ui/undo-toast/undo-toast.component';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, SharedModule, ConfirmDialogComponent],
+  imports: [RouterOutlet, SharedModule, ConfirmDialogComponent, UndoToastComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss'
 })

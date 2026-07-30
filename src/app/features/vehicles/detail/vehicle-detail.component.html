@@ -104,7 +104,7 @@
         <h2 class="text-xl section-card__title">Informations</h2>
         <dl class="info-list">
           <div class="info-list__row">
-            <dt class="text-xs">Propriétaire</dt>
+            <dt class="text-xs">Géré par</dt>
             <dd class="text-sm">
               @if (client(); as c) {
                 <a [routerLink]="['/clients', c.id]">{{ c.nom }} {{ c.prenom }}</a>
@@ -113,6 +113,12 @@
               }
             </dd>
           </div>
+          @if (v.titulaire && v.titulaire.clientId !== v.clientId) {
+            <div class="info-list__row">
+              <dt class="text-xs">Titulaire</dt>
+              <dd class="text-sm"><a [routerLink]="['/titulaires', v.titulaire.id]">{{ v.titulaire.displayName }}</a></dd>
+            </div>
+          }
           <div class="info-list__row">
             <dt class="text-xs">Type</dt>
             <dd class="text-sm">{{ typeLabel(v.type) }}</dd>
@@ -199,6 +205,9 @@
                   <span class="text-xs rule-row__meta">{{ dossier.processTemplate?.label ?? 'Dossier' }}</span>
                 </div>
                 <ds-badge [variant]="statusVariant(dossier.statut)">{{ statusLabel(dossier.statut) }}</ds-badge>
+                @if (dossier.statutFinancier !== 'paye') {
+                  <ds-badge [variant]="financialVariant(dossier.statutFinancier)">{{ financialLabel(dossier.statutFinancier) }}</ds-badge>
+                }
                 <div class="rule-row__actions">
                   <a [routerLink]="['/dossiers', dossier.id]" class="icon-btn" title="Voir le détail" aria-label="Voir le détail">
                     <i class="fas fa-eye"></i>
@@ -209,6 +218,32 @@
           </ul>
         }
       </ds-card>
+
+      @if (authService.isFullAccess) {
+        <ds-card class="section-card">
+          <div class="section-card__header">
+            <h2 class="text-xl section-card__title">Activité</h2>
+            <a routerLink="/admin/activity-log" class="text-sm section-card__link">Voir tout</a>
+          </div>
+
+          @if (activity().length === 0) {
+            <app-empty-state icon="fas fa-clipboard-list" title="Aucune activité" message="Aucune action enregistrée pour ce véhicule." />
+          } @else {
+            <ul class="history-list">
+              @for (log of activity(); track log.id) {
+                <li class="history-item">
+                  <span class="text-xs history-item__date">{{ log.createdAt | date: 'd MMM, HH:mm' }}</span>
+                  <span class="text-sm history-item__label">
+                    <ds-badge [variant]="actionVariant(log.action)">{{ actionLabel(log.action) }}</ds-badge>
+                    {{ log.description }}
+                  </span>
+                  <span class="text-xs history-item__author">{{ log.actorName }}</span>
+                </li>
+              }
+            </ul>
+          }
+        </ds-card>
+      }
     </div>
 
     <div class="detail-side">

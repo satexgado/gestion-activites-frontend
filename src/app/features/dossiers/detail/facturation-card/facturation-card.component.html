@@ -42,6 +42,10 @@
     </div>
   </dl>
 
+  <button type="button" class="btn btn--secondary facturation-card__confirm" (click)="openPaiementsDrawer()">
+    <i class="fas fa-receipt"></i> Paiements
+  </button>
+
   @if (dossier().prix === null && authService.hasPermission(Permission.DossiersWrite)) {
     @if (!confirmFormOpen()) {
       <button type="button" class="btn btn--secondary facturation-card__confirm" (click)="openConfirmForm()">
@@ -85,3 +89,7 @@
     </button>
   }
 </ds-card>
+
+<app-preview-drawer [open]="paiementsDrawerOpen()" title="Paiements" (closed)="closePaiementsDrawer()">
+  <app-paiements-card [dossier]="dossier()" (dossierUpdated)="dossierUpdated.emit($event)" />
+</app-preview-drawer>

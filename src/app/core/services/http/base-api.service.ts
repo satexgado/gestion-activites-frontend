@@ -74,4 +74,9 @@ export abstract class BaseApiService {
   protected remove(id: number | string, options?: RequestOptions): Observable<void> {
     return this.trackLoading(this.http.delete<void>(this.url(id)), options?.loadingKey ?? null);
   }
+
+  /** Undo-toast target — mirrors remove(), POSTs to `{resource}/{id}/restore` (never PATCH/PUT: it's an action, not a resource update). */
+  protected restoreOne<T>(id: number | string, options?: RequestOptions): Observable<T> {
+    return this.trackLoading(this.http.post<T>(`${this.url(id)}/restore`, {}), options?.loadingKey ?? null);
+  }
 }

@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { forkJoin } from 'rxjs';
 import { EmptyStateComponent, SparklineComponent, SparklinePoint } from '../../../../shared';
@@ -8,9 +8,11 @@ import { ActivityLog, ActivityLogFilter, ActivityLogTopActor } from '../../../..
 import { AdminUser } from '../../../../core/models/admin/admin-user.model';
 import { PaginationMeta } from '../../../../core/models/common/pagination.model';
 import { DsCardComponent } from '../../../../design-system/ui/ds-card/ds-card.component';
-import { DsBadgeComponent, DsBadgeVariant } from '../../../../design-system/ui/ds-badge/ds-badge.component';
+import { DsBadgeComponent } from '../../../../design-system/ui/ds-badge/ds-badge.component';
 import { DsPaginationComponent } from '../../../../design-system/ui/ds-pagination/ds-pagination.component';
 import { DsAvatarComponent } from '../../../../design-system/ui/ds-avatar/ds-avatar.component';
+import { ScrollMemoryService } from '../../../../core/services/scroll-memory.service';
+import { actionLabel, actionVariant } from '../../../../core/utils/activity-log.util';
 
 interface ActionGroup {
   group: string;
@@ -40,50 +42,17 @@ const GROUP_LABELS: Record<string, string> = {
   reporting: 'Statistiques et Analyse',
 };
 
-/** The verb half of every action slug currently written by ActivityLog::record() (backend) — see the grep-confirmed
- * full list across AuthController/ClientController/VehicleController/DossierController/DossierWorkflowController/
- * DossierDocumentController/PortalDossierController/DocumentTypeController/ProcessTemplateController/Admin\*. */
-const VERB_LABELS: Record<string, string> = {
-  created: 'Créé',
-  updated: 'Modifié',
-  deleted: 'Supprimé',
-  'status-changed': 'Statut modifié',
-  'role-changed': 'Rôle modifié',
-  login: 'Connexion',
-  logout: 'Déconnexion',
-  'profile-updated': 'Profil mis à jour',
-  advanced: 'Étape avancée',
-  'self-assigned': 'Auto-assigné',
-  reassigned: 'Réassigné',
-  cancelled: 'Annulé',
-  uploaded: 'Déposé',
-  validated: 'Validé',
-  'uploaded-by-client': 'Déposé par le client',
-  'template-downloaded': 'Modèle téléchargé',
-  analyzed: 'Analyse générée',
-};
-
-function actionLabel(action: string): string {
-  const verb = action.split(':')[1] ?? action;
-  return VERB_LABELS[verb] ?? verb.replace(/-/g, ' ');
-}
-
-function actionVariant(action: string): DsBadgeVariant {
-  if (action.endsWith(':created')) return 'success';
-  if (action.endsWith(':deleted')) return 'danger';
-  if (action.includes('login')) return 'info';
-  return 'neutral';
-}
-
 @Component({
   selector: 'app-activity-log-list',
   imports: [DatePipe, EmptyStateComponent, DsCardComponent, DsBadgeComponent, DsPaginationComponent, SparklineComponent, DsAvatarComponent],
   templateUrl: './activity-log-list.component.html',
   styleUrl: './activity-log-list.component.scss',
 })
-export class ActivityLogListComponent implements OnInit {
+export class ActivityLogListComponent implements OnInit, OnDestroy {
   private readonly activityLogService = inject(ActivityLogService);
   private readonly userService = inject(AdminUserService);
+  private readonly scrollMemory = inject(ScrollMemoryService);
+  private static readonly SCROLL_KEY = 'activity-log-list';
 
   @ViewChild('filtersRef') private readonly filtersRef?: ElementRef<HTMLElement>;
 
@@ -160,10 +129,19 @@ export class ActivityLogListComponent implements OnInit {
         this.actors.set(actors.data);
         this.actionGroups.set(this.groupActions(actions.data));
         this.loading.set(false);
+        const savedScrollTop = this.scrollMemory.restore(ActivityLogListComponent.SCROLL_KEY);
+        if (savedScrollTop !== null) {
+          setTimeout(() => window.scrollTo({ top: savedScrollTop }));
+        }
       },
       error: () => this.loading.set(false),
     });
     this.loadSparkline();
+  }
+
+  /** Bloc I — remembers scroll position for up to 10 minutes so returning from a detail screen doesn't reset to the top. */
+  ngOnDestroy(): void {
+    this.scrollMemory.save(ActivityLogListComponent.SCROLL_KEY, window.scrollY);
   }
 
   protected onSearch(value: string): void {

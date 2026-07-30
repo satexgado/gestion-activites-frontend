@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { PortalDossierService } from '../data/portal-dossier.service';
@@ -13,6 +13,8 @@ import {
   DsSearchableSelectComponent,
   SearchableSelectOption,
 } from '../../../design-system/ui/ds-searchable-select/ds-searchable-select.component';
+import { DraftRecoveryBannerComponent } from '../../../shared';
+import { FormDraftHandle, FormDraftService } from '../../../core/services/form-draft.service';
 
 const DOSSIER_TYPE_LABELS: Record<DossierType, string> = {
   [DossierType.CarteGrise]: 'Carte grise',
@@ -22,7 +24,7 @@ const DOSSIER_TYPE_LABELS: Record<DossierType, string> = {
 
 @Component({
   selector: 'app-dossier-request',
-  imports: [ReactiveFormsModule, RouterLink, DsCardComponent, DsBadgeComponent, DsSearchableSelectComponent],
+  imports: [ReactiveFormsModule, RouterLink, DsCardComponent, DsBadgeComponent, DsSearchableSelectComponent, DraftRecoveryBannerComponent],
   templateUrl: './dossier-request.component.html',
   styleUrl: './dossier-request.component.scss',
 })
@@ -34,6 +36,10 @@ export class DossierRequestComponent implements OnInit {
   private readonly notifications = inject(NotificationService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly formDraftService = inject(FormDraftService);
+  private readonly destroyRef = inject(DestroyRef);
+  /** Only the "add a new vehicle inline" form is autosaved — the other form's two fields are plain selects, nothing free-typed to protect. */
+  protected draft!: FormDraftHandle;
 
   protected readonly saving = signal(false);
   protected readonly vehicles = signal<Vehicle[]>([]);
@@ -64,6 +70,13 @@ export class DossierRequestComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.draft = this.formDraftService.attach('dossier-request', this.newVehicleForm, this.destroyRef);
+    if (this.draft.draftAvailable()) {
+      // Surface the "add a new vehicle" section up front so the recovery banner + restored
+      // fields are actually visible, rather than hidden behind the existing-vehicle picker.
+      this.addingVehicle.set(true);
+    }
+
     // Prefill from query params ("Refaire une demande similaire" / renewal reminder) —
     // applied only once the matching entity is confirmed present in the loaded list,
     // so a stale or foreign id silently no-ops instead of selecting nothing.
@@ -149,6 +162,7 @@ export class DossierRequestComponent implements OnInit {
     this.portalDossierService.createOne({ vehicleId, processTemplateId }).subscribe({
       next: (dossier) => {
         this.notifications.success('Votre demande a été envoyée.');
+        this.draft.clear();
         this.router.navigate(['/portal', dossier.id]);
       },
       error: () => this.saving.set(false),

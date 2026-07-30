@@ -46,6 +46,21 @@
   }
 }
 
+// Optimistic-UI rollback feedback (plan Bloc G) — see notifications-bell.component.scss's identical pattern.
+.notif-item--flash-error {
+  animation: notif-item-flash-error 0.6s ease-out;
+}
+
+@keyframes notif-item-flash-error {
+  0%,
+  100% {
+    background: transparent;
+  }
+  30% {
+    background: var(--color-danger-tint);
+  }
+}
+
 .notif-item__icon {
   flex-shrink: 0;
   width: 36px;

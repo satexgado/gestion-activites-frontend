@@ -45,7 +45,7 @@ export class MyDossiersComponent implements OnInit {
   private readonly portalDossierService = inject(PortalDossierService);
   private readonly portalVehicleService = inject(PortalVehicleService);
   private readonly notifications = inject(NotificationService);
-  private readonly router = inject(Router);
+  protected readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
   protected readonly rows = signal<PortalDossierRow[]>([]);

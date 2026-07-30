@@ -108,6 +108,20 @@
   text-align: center;
 }
 
+.ds-searchable-select__did-you-mean-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--color-accent);
+  font-weight: var(--font-weight-semibold);
+  font-size: inherit;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--color-accent-hover);
+  }
+}
+
 .ds-searchable-select__loading-row {
   display: flex;
   justify-content: center;

@@ -95,7 +95,10 @@
         <a [routerLink]="['/clients', c.id]">{{ c.nom }} {{ c.prenom }}</a>
       }
       @if (vehicle(); as v) {
-        · {{ v.marque }} {{ v.modele }} · <span class="mono">{{ v.immatriculation }}</span>
+        · <a [routerLink]="['/vehicles', v.id]">{{ v.marque }} {{ v.modele }} · <span class="mono">{{ v.immatriculation }}</span></a>
+        @if (v.titulaire && v.titulaire.clientId !== v.clientId) {
+          · <a [routerLink]="['/titulaires', v.titulaire.id]" class="summary-line__titulaire">Titulaire : {{ v.titulaire.displayName }}</a>
+        }
       }
     </p>
 
@@ -278,21 +281,13 @@
         </ul>
       </ds-card>
 
-      @if (isOfflineDossierDetail(d)) {
-        <ds-card class="section-card">
-          <h2 class="text-xl section-card__title">Paiements</h2>
-          <p class="text-sm">Indisponible hors-ligne — les paiements ne sont jamais mis en cache.</p>
-        </ds-card>
-      } @else {
-        <app-paiements-card [dossier]="d" (dossierUpdated)="onDossierUpdated($event)" />
-      }
     </div>
 
     <div class="detail-side">
       @if (isOfflineDossierDetail(d)) {
         <ds-card class="section-card">
           <h2 class="text-xl section-card__title">Facturation</h2>
-          <p class="text-sm">Indisponible hors-ligne — les montants ne sont jamais mis en cache.</p>
+          <p class="text-sm">Indisponible hors-ligne — les montants et paiements ne sont jamais mis en cache.</p>
         </ds-card>
       } @else {
         <app-facturation-card [dossier]="d" (dossierUpdated)="onDossierUpdated($event)" />
@@ -333,7 +328,7 @@
 
       <ds-card class="section-card">
         <h2 class="text-xl section-card__title">Historique</h2>
-        <ul class="history-list">
+        <ul class="history-list" #historyList>
           @for (event of d.historique; track event.id) {
             <li class="history-item">
               <span class="text-xs history-item__date">{{ event.createdAt | date: 'd MMM, HH:mm' }}</span>

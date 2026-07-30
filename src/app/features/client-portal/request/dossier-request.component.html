@@ -11,7 +11,12 @@
       </div>
 
       <div class="field numbered-field">
-        <label for="processTemplateId"><span class="numbered-field__badge">1</span> Type de démarche <span class="required">*</span></label>
+        <label for="processTemplateId">
+          <span class="numbered-field__badge">1</span> Type de démarche <span class="required">*</span>
+          @if (form.controls.processTemplateId.valid && form.controls.processTemplateId.touched) {
+            <i class="fas fa-check field-success-icon" aria-hidden="true"></i>
+          }
+        </label>
         <select id="processTemplateId" class="select select--lg" formControlName="processTemplateId">
           <option [value]="null" disabled>Choisir une démarche</option>
           @for (template of processTemplates(); track template.id) {
@@ -40,24 +45,45 @@
             <i class="fas fa-plus"></i> Ajouter un nouveau véhicule
           </button>
         } @else {
+          <app-draft-recovery-banner
+            [visible]="draft.draftAvailable()"
+            [savedAt]="draft.draftSavedAt()"
+            (restore)="draft.restore()"
+            (discard)="draft.discard()"
+          />
           <div class="new-vehicle-fields" [formGroup]="newVehicleForm">
             <div class="form-grid">
               <div class="field">
-                <label for="marque">Marque <span class="required">*</span></label>
+                <label for="marque">
+                  Marque <span class="required">*</span>
+                  @if (newVehicleForm.controls.marque.valid && newVehicleForm.controls.marque.touched) {
+                    <i class="fas fa-check field-success-icon" aria-hidden="true"></i>
+                  }
+                </label>
                 <input id="marque" type="text" class="input" formControlName="marque" />
                 @if (newVehicleForm.controls.marque.invalid && newVehicleForm.controls.marque.touched) {
                   <span class="field-error" role="alert">Marque requise.</span>
                 }
               </div>
               <div class="field">
-                <label for="modele">Modèle <span class="required">*</span></label>
+                <label for="modele">
+                  Modèle <span class="required">*</span>
+                  @if (newVehicleForm.controls.modele.valid && newVehicleForm.controls.modele.touched) {
+                    <i class="fas fa-check field-success-icon" aria-hidden="true"></i>
+                  }
+                </label>
                 <input id="modele" type="text" class="input" formControlName="modele" />
                 @if (newVehicleForm.controls.modele.invalid && newVehicleForm.controls.modele.touched) {
                   <span class="field-error" role="alert">Modèle requis.</span>
                 }
               </div>
               <div class="field">
-                <label for="type">Type <span class="required">*</span></label>
+                <label for="type">
+                  Type <span class="required">*</span>
+                  @if (newVehicleForm.controls.type.valid && newVehicleForm.controls.type.touched) {
+                    <i class="fas fa-check field-success-icon" aria-hidden="true"></i>
+                  }
+                </label>
                 <select id="type" class="select" formControlName="type">
                   <option value="" disabled>Choisir un type</option>
                   @for (type of vehicleTypes; track type) {

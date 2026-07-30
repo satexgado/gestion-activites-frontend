@@ -55,6 +55,8 @@ export interface DossierVehicleSummary {
   marque: string;
   modele: string;
   immatriculation?: string;
+  /** Only present for a genuine third-party titulaire — never the vehicle's own managing client. */
+  titulaire?: { id: number; displayName: string };
 }
 
 export interface DossierProcessTemplateSummary {
@@ -108,4 +110,5 @@ export interface DossierFilter extends BaseFilter {
   client_id?: number;
   vehicle_id?: number;
   assignee_id?: number;
+  titulaire_id?: number;
 }

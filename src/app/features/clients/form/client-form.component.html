@@ -1,10 +1,16 @@
 <div class="page-container">
-  <a routerLink="/clients" class="back-link text-sm">
-    <i class="fas fa-arrow-left"></i> Clients
+  <a [routerLink]="fromTitulaireId() ? ['/titulaires', fromTitulaireId()] : '/clients'" class="back-link text-sm">
+    <i class="fas fa-arrow-left"></i> {{ fromTitulaireId() ? 'Titulaire' : 'Clients' }}
   </a>
   <div class="page-header">
     <h1 class="text-3xl">{{ editingId() ? 'Modifier le client' : 'Nouveau client' }}</h1>
   </div>
+  <app-draft-recovery-banner
+    [visible]="draft.draftAvailable()"
+    [savedAt]="draft.draftSavedAt()"
+    (restore)="draft.restore()"
+    (discard)="draft.discard()"
+  />
   <form [formGroup]="form" (ngSubmit)="submit()" class="client-form">
     <div class="form-sections">
       <ds-card class="form-section">
@@ -77,7 +83,12 @@
 
         <div class="form-grid">
           <div class="field">
-            <label for="nom">Nom <span class="required">*</span></label>
+            <label for="nom">
+              Nom <span class="required">*</span>
+              @if (form.controls.nom.valid && form.controls.nom.touched) {
+                <i class="fas fa-check field-success-icon" aria-hidden="true"></i>
+              }
+            </label>
             <input
               id="nom"
               type="text"
@@ -106,7 +117,12 @@
 
         <div class="form-grid">
           <div class="field">
-            <label for="email">Email <span class="required">*</span></label>
+            <label for="email">
+              Email <span class="required">*</span>
+              @if (form.controls.email.valid && form.controls.email.touched) {
+                <i class="fas fa-check field-success-icon" aria-hidden="true"></i>
+              }
+            </label>
             <input
               id="email"
               type="email"
@@ -171,7 +187,7 @@
         </span>
       }
       <div class="form-footer__actions">
-        <a routerLink="/clients" class="btn btn--secondary">Annuler</a>
+        <a [routerLink]="fromTitulaireId() ? ['/titulaires', fromTitulaireId()] : '/clients'" class="btn btn--secondary">Annuler</a>
         <button type="submit" class="btn btn--primary" [disabled]="saving()">
           <i class="fas fa-check"></i> {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
         </button>

@@ -1,44 +1,112 @@
-import { Injectable, computed, inject } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { Observable, tap } from 'rxjs';
+import { Observable } from 'rxjs';
 import { AuthService } from './auth.service';
 import { User } from '../models/auth/user.model';
 import { environment } from '../../../environments/environment';
 
+/** Picker-facing grouping only (for "Widgets disponibles") — unrelated to `category` below, which is a layout hint. */
+export type DashboardWidgetGroup = 'indicateurs' | 'suivi-dossiers' | 'autres';
+
+export const DASHBOARD_WIDGET_GROUP_LABELS: Record<DashboardWidgetGroup, string> = {
+  indicateurs: 'Indicateurs clés',
+  'suivi-dossiers': 'Suivi des dossiers',
+  autres: 'Autres',
+};
+
 export interface DashboardWidgetMeta {
   key: string;
   label: string;
+  /** Layout hint: 'kpi' widgets are packed into a shared row, 'section' widgets are full-width. */
   category: 'kpi' | 'section';
+  /** Picker grouping in "Widgets disponibles" — see DASHBOARD_WIDGET_GROUP_LABELS. */
+  group: DashboardWidgetGroup;
+  /** One-sentence explanation shown via the "?" help-tooltip next to the widget in the picker. */
+  description: string;
   /** Admin module's sole gate — see AuthService.isFullAccess. Omitted for widgets visible to everyone with dashboard access. */
   requiresFullAccess?: boolean;
+  /** Pre-selected on first load and after "Réinitialiser". Everything else is opt-in via "Widgets disponibles". */
+  defaultEnabled?: boolean;
 }
 
 /** Every widget the dashboard's widget builder can show — see DashboardComponent. */
 export const DASHBOARD_WIDGET_CATALOG: DashboardWidgetMeta[] = [
-  { key: 'kpi-dossiers', label: 'Dossiers actifs', category: 'kpi' },
-  { key: 'kpi-clients', label: 'Clients', category: 'kpi' },
-  { key: 'kpi-vehicules', label: 'Véhicules', category: 'kpi' },
-  { key: 'statusChart', label: 'Dossiers par statut', category: 'section' },
-  { key: 'priorityList', label: 'À traiter en priorité', category: 'section' },
-  { key: 'todayActions', label: 'À traiter aujourd\'hui', category: 'section' },
-  { key: 'recentItems', label: 'Reprendre où j\'en étais', category: 'section' },
-  { key: 'dossierVolume', label: 'Volume de dossiers', category: 'section' },
-  { key: 'agentWorkload', label: 'Charge par agent', category: 'section', requiresFullAccess: true },
+  {
+    key: 'kpi-dossiers',
+    label: 'Dossiers actifs',
+    category: 'kpi',
+    group: 'indicateurs',
+    description: "Affiche le nombre de dossiers actuellement actifs, avec l'évolution par rapport au mois dernier.",
+    defaultEnabled: true,
+  },
+  {
+    key: 'kpi-clients',
+    label: 'Clients',
+    category: 'kpi',
+    group: 'indicateurs',
+    description: 'Affiche le nombre total de clients et ceux ajoutés ce mois-ci.',
+    defaultEnabled: true,
+  },
+  {
+    key: 'kpi-vehicules',
+    label: 'Véhicules',
+    category: 'kpi',
+    group: 'indicateurs',
+    description: 'Affiche le nombre total de véhicules enregistrés, tous propriétaires confondus.',
+    defaultEnabled: true,
+  },
+  {
+    key: 'statusChart',
+    label: 'Dossiers par statut',
+    category: 'section',
+    group: 'suivi-dossiers',
+    description: 'Répartit les dossiers par étape (brouillon, en cours, finalisé...) pour repérer un goulot d\'étranglement en un coup d\'œil.',
+    defaultEnabled: true,
+  },
+  {
+    key: 'priorityList',
+    label: 'À traiter en priorité',
+    category: 'section',
+    group: 'suivi-dossiers',
+    description: "Liste les dossiers en attente d'action depuis le plus longtemps, à traiter en priorité.",
+    defaultEnabled: true,
+  },
+  {
+    key: 'todayActions',
+    label: "À traiter aujourd'hui",
+    category: 'section',
+    group: 'suivi-dossiers',
+    description: 'Regroupe les dossiers bloqués, les tarifs à revoir et les documents manquants qui demandent une action aujourd\'hui.',
+  },
+  {
+    key: 'recentItems',
+    label: "Reprendre où j'en étais",
+    category: 'section',
+    group: 'autres',
+    description: 'Retrouve rapidement les derniers dossiers et clients consultés.',
+  },
+  {
+    key: 'dossierVolume',
+    label: 'Volume de dossiers',
+    category: 'section',
+    group: 'autres',
+    description: 'Trace le volume de nouveaux dossiers créés sur les 14 derniers jours.',
+  },
+  {
+    key: 'agentWorkload',
+    label: 'Charge par agent',
+    category: 'section',
+    group: 'autres',
+    description: 'Compare le nombre de dossiers en cours géré par chaque agent.',
+    requiresFullAccess: true,
+  },
 ];
 
-/** Priority key (from the welcome-setup chip picker) -> widget keys it should pull to the front by default. */
-const PRIORITY_WIDGET_MAP: Record<string, string[]> = {
-  dossiers: ['kpi-dossiers', 'priorityList'],
-  vehicules: ['kpi-vehicules'],
-  statistiques: ['statusChart'],
-};
-
 /**
- * Workspace setup (agency name + priority modules) and dashboard widget layout —
- * server-persisted per user (PATCH /api/user/workspace-preferences), same precedent as
- * OnboardingService, so it follows the user across devices instead of living in
- * localStorage (which used to be shared across every account on the same browser).
+ * Dashboard widget layout — server-persisted per user (PATCH /api/user/workspace-preferences),
+ * same precedent as OnboardingService, so it follows the user across devices instead of living
+ * in localStorage (which used to be shared across every account on the same browser).
  */
 @Injectable({ providedIn: 'root' })
 export class WorkspaceProfileService {
@@ -49,39 +117,74 @@ export class WorkspaceProfileService {
   private readonly currentUser = toSignal(this.authService.currentUser$);
   private readonly prefs = computed(() => this.currentUser()?.workspacePreferences ?? null);
 
-  readonly configured = computed(() => this.prefs()?.configured ?? false);
-  readonly agencyName = computed(() => this.prefs()?.agencyName ?? '');
-  readonly priorities = computed(() => this.prefs()?.priorities ?? []);
   readonly dashboardLayout = computed(() => this.prefs()?.dashboardLayout ?? null);
 
-  /** Falls back to a priority-derived default until the user manually customizes the widget builder at least once. */
-  readonly effectiveWidgets = computed(() => this.dashboardLayout()?.widgets ?? this.defaultWidgetOrder(this.priorities()));
+  /**
+   * Set synchronously by updateWidgets()/resetDashboardLayout() before their PATCH is even
+   * enqueued, cleared once that request's response is applied. Two "Ajouter" clicks fired
+   * back-to-back both call in on the same tick — reading this first (instead of the last
+   * server-confirmed `dashboardLayout`) makes effectiveWidgets() reflect the just-requested
+   * state immediately, so the second call's payload is built on top of the first's, not on
+   * stale pre-save data.
+   */
+  private readonly optimisticWidgets = signal<string[] | null>(null);
 
-  /** All widgets visible by default (removing one is a manual-only action), matching priorities pulled to the front.
+  /**
+   * Every updateWidgets()/resetDashboardLayout() PATCH is appended here rather than fired
+   * directly — the optimistic array above only fixes what each request's payload contains,
+   * not what order their responses land in. Two concurrent PATCHes to the same endpoint can
+   * resolve out of order over the network; whichever response arrives last unconditionally
+   * overwrites `currentUser`, so an in-flight-but-earlier request finishing after a later one
+   * would silently revert it. Chaining through this promise makes every PATCH wait for the
+   * previous one's response before firing, so responses always land in request order.
+   */
+  private requestChain: Promise<void> = Promise.resolve();
+
+  /** Falls back to the default widget set until the user manually customizes the widget builder at least once. */
+  readonly effectiveWidgets = computed(() => this.optimisticWidgets() ?? this.dashboardLayout()?.widgets ?? this.defaultWidgetOrder());
+
+  /** Widgets shown on first load and after "Réinitialiser" — everything else is opt-in only via "Widgets disponibles".
    * Full-access-only widgets (e.g. "Charge par agent") are excluded entirely for other roles, not just hidden. */
-  defaultWidgetOrder(priorities: string[]): string[] {
-    const boosted = priorities.flatMap((priority) => PRIORITY_WIDGET_MAP[priority] ?? []);
-    const catalogKeys = DASHBOARD_WIDGET_CATALOG.filter((w) => !w.requiresFullAccess || this.authService.isFullAccess).map(
-      (w) => w.key
-    );
-    return [...new Set([...boosted, ...catalogKeys])];
-  }
-
-  complete(agencyName: string, priorities: string[]): Observable<User> {
-    return this.http
-      .patch<User>(`${this.apiUrl}/user/workspace-preferences`, { agencyName, priorities })
-      .pipe(tap((user) => this.authService.setCurrentUser(user)));
+  defaultWidgetOrder(): string[] {
+    return DASHBOARD_WIDGET_CATALOG.filter(
+      (w) => w.defaultEnabled && (!w.requiresFullAccess || this.authService.isFullAccess)
+    ).map((w) => w.key);
   }
 
   updateWidgets(widgets: string[]): Observable<User> {
-    return this.http
-      .patch<User>(`${this.apiUrl}/user/workspace-preferences`, { dashboardLayout: { widgets } })
-      .pipe(tap((user) => this.authService.setCurrentUser(user)));
+    this.optimisticWidgets.set(widgets);
+    return this.enqueuePatch({ widgets });
   }
 
   resetDashboardLayout(): Observable<User> {
-    return this.http
-      .patch<User>(`${this.apiUrl}/user/workspace-preferences`, { dashboardLayout: null })
-      .pipe(tap((user) => this.authService.setCurrentUser(user)));
+    this.optimisticWidgets.set(this.defaultWidgetOrder());
+    return this.enqueuePatch(null);
+  }
+
+  /** Queues a PATCH behind whatever's already in flight — see requestChain above. */
+  private enqueuePatch(dashboardLayout: { widgets: string[] } | null): Observable<User> {
+    return new Observable<User>((subscriber) => {
+      this.requestChain = this.requestChain.then(
+        () =>
+          new Promise<void>((resolveTurn) => {
+            this.http.patch<User>(`${this.apiUrl}/user/workspace-preferences`, { dashboardLayout }).subscribe({
+              next: (user) => {
+                this.authService.setCurrentUser(user);
+                this.optimisticWidgets.set(null);
+                subscriber.next(user);
+              },
+              error: (error) => {
+                this.optimisticWidgets.set(null);
+                subscriber.error(error);
+                resolveTurn();
+              },
+              complete: () => {
+                subscriber.complete();
+                resolveTurn();
+              },
+            });
+          })
+      );
+    });
   }
 }

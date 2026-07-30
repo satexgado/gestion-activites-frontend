@@ -203,6 +203,40 @@
   </section>
 
   <section class="ds-section">
+    <h2 class="text-xl">Composants — Accordéon</h2>
+    <p class="text-base ds-section__desc">
+      Pour garder lisibles des listes groupées qui grandissent (catégories de rapports, widgets
+      disponibles du dashboard). Chaque groupe se déplie/replie indépendamment des autres — pas
+      un accordéon strict à ouverture exclusive. 4 propositions visuelles ci-dessous, mêmes
+      données et même comportement, seul le style change.
+    </p>
+    <div class="ds-accordion-demo-grid">
+      @for (v of accordionDemoVariants; track v.variant) {
+        <div class="ds-accordion-demo-variant">
+          <div class="ds-accordion-demo-variant__heading">
+            <span class="ds-tag">{{ v.title }}</span>
+            <span class="text-xs ds-accordion-demo-variant__desc">{{ v.description }}</span>
+          </div>
+          <div class="ds-accordion-demo-variant__stack">
+            @for (group of accordionDemoGroups; track group.label; let first = $first) {
+              <ds-accordion [label]="group.label" [count]="group.items.length" [variant]="v.variant" [defaultOpen]="first">
+                <ul class="ds-accordion-demo-list">
+                  @for (item of group.items; track item) {
+                    <li>{{ item }}</li>
+                  }
+                </ul>
+              </ds-accordion>
+            }
+          </div>
+        </div>
+      }
+    </div>
+    <pre class="ds-code mono text-sm">&lt;ds-accordion label="Facturation / Finances" [count]="4" variant="card"&gt;
+  &lt;!-- contenu du groupe --&gt;
+&lt;/ds-accordion&gt;</pre>
+  </section>
+
+  <section class="ds-section">
     <h2 class="text-xl">Conventions — Responsive</h2>
     <p class="text-base ds-section__desc">
       Trois paliers partagés dans <code class="mono">src/styles/_breakpoints.scss</code> : 640px

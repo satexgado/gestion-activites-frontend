@@ -5,6 +5,12 @@
   <div class="page-header">
     <h1 class="text-3xl">Nouveau tarif spécifique</h1>
   </div>
+  <app-draft-recovery-banner
+    [visible]="draft.draftAvailable()"
+    [savedAt]="draft.draftSavedAt()"
+    (restore)="draft.restore()"
+    (discard)="draft.discard()"
+  />
   <form [formGroup]="form" (ngSubmit)="submit()" class="tarif-form">
     <ds-card class="form-card">
       <div class="form-grid">
@@ -45,7 +51,12 @@
       }
 
       <div class="field">
-        <label for="montant">Montant <span class="required">*</span></label>
+        <label for="montant">
+          Montant <span class="required">*</span>
+          @if (form.controls.montant.valid && form.controls.montant.touched) {
+            <i class="fas fa-check field-success-icon" aria-hidden="true"></i>
+          }
+        </label>
         <div class="input-suffix">
           <input
             id="montant"
@@ -65,7 +76,12 @@
       </div>
 
       <div class="field">
-        <label for="dateEffet">Date d'effet <span class="required">*</span></label>
+        <label for="dateEffet">
+          Date d'effet <span class="required">*</span>
+          @if (form.controls.dateEffet.valid && form.controls.dateEffet.touched) {
+            <i class="fas fa-check field-success-icon" aria-hidden="true"></i>
+          }
+        </label>
         <input
           id="dateEffet"
           type="date"

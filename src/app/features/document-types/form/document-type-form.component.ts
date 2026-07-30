@@ -5,6 +5,7 @@ import { DocumentTypeService } from '../data/document-type.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { DocumentType } from '../../../core/models/document-type/document-type.model';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
+import { vibrateTap } from '../../../core/utils/haptics.util';
 
 @Component({
   selector: 'app-document-type-form',
@@ -84,10 +85,12 @@ export class DocumentTypeFormComponent implements OnInit {
   /** Explicit toggle (rather than relying on native label-click-forwards-to-hidden-checkbox
    * behavior, which is inconsistent) so each switch is reliably clickable anywhere on its surface. */
   protected toggleObligatoire(): void {
+    vibrateTap();
     this.form.controls.obligatoire.setValue(!this.form.controls.obligatoire.value);
   }
 
   protected toggleActif(): void {
+    vibrateTap();
     this.form.controls.actif.setValue(!this.form.controls.actif.value);
   }
 

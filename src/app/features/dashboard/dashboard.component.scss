@@ -14,12 +14,6 @@
   }
 }
 
-.page-header__greeting {
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text-tertiary);
-  margin-left: var(--space-2);
-}
-
 // ---- Reciprocity preview (brand-new account only, see s.totalDossiers === 0) ----
 .preview-hint-card {
   display: block;
@@ -89,12 +83,6 @@
 
 ds-card.kpi-card {
   display: block;
-}
-
-// IKEA effect follow-through — a subtle highlight for the module(s) picked as
-// priorities in the one-time welcome setup, not a loud/attention-grabbing treatment.
-.kpi-card--priority {
-  border: 1px solid var(--color-accent);
 }
 
 .kpi-card__top {
@@ -336,6 +324,20 @@ ds-card.section-card {
   white-space: nowrap;
 }
 
+.priority-item__titulaire {
+  display: block;
+  margin-top: var(--space-1);
+  padding-left: var(--space-4);
+  color: var(--color-text-tertiary);
+  font-size: var(--text-xs);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--color-accent);
+    text-decoration: underline;
+  }
+}
+
 // ---- Widget builder panel (app-preview-drawer content) ----
 .customize-panel {
   display: flex;
@@ -374,11 +376,6 @@ ds-card.section-card {
   }
 }
 
-.customize-list__item--available {
-  border-style: dashed;
-  background: transparent;
-}
-
 .customize-list__handle {
   display: flex;
   align-items: center;
@@ -393,10 +390,10 @@ ds-card.section-card {
   }
 }
 
-.customize-list__label {
-  flex: 1;
-  color: var(--color-text-primary);
-  font-weight: var(--font-weight-medium);
+// .customize-list-group is now the ds-accordion host itself (see dashboard.component.html)
+// — its own header/border styling comes from ds-accordion's "card" variant, this just spaces instances apart.
+.customize-list-group + .customize-list-group {
+  margin-top: var(--space-3);
 }
 
 // ---- Loading skeleton ----

@@ -110,7 +110,7 @@ ds-card.form-card {
   padding: 0;
 
   &:hover {
-    background: rgba(0, 0, 0, .08);
+    background: var(--color-sunken);
   }
 
   &:focus-visible {

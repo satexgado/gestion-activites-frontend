@@ -1,29 +1,34 @@
 import { Component, ElementRef, HostListener, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Subject } from 'rxjs';
 import { debounceTime, distinctUntilChanged, switchMap } from 'rxjs/operators';
 import { forkJoin, of } from 'rxjs';
 import { ClientService } from '../../../features/clients/data/client.service';
 import { VehicleService } from '../../../features/vehicles/data/vehicle.service';
 import { DossierService } from '../../../features/dossiers/data/dossier.service';
+import { TitulaireService } from '../../../features/vehicles/data/titulaire.service';
 import { ProcessTemplateService } from '../../../features/process-templates/data/process-template.service';
 import { Client } from '../../models/client/client.model';
 import { Vehicle } from '../../models/vehicle/vehicle.model';
-import { Dossier } from '../../models/dossier/dossier.model';
+import { Dossier, FinancialStatus } from '../../models/dossier/dossier.model';
+import { Titulaire, TitulaireType } from '../../models/titulaire/titulaire.model';
 import { DOSSIER_STATUS_LABELS } from '../../config/route-data.types';
 import { dossierStatusVariant } from '../../utils/status-variant.util';
+import { FINANCIAL_STATUS_LABELS, financialStatusVariant } from '../../utils/financial-status.util';
 import { clientDisplayName } from '../../utils/client-display-name.util';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { AuthService } from '../../services/auth.service';
 import { environment } from '../../../../environments/environment';
 import { CommandDefinition, buildCommandDefinitions } from './command-definitions';
 import { EntityViewItem } from '../../models/entity-view-item.model';
+import { RecentSearchesService } from '../../services/recent-searches.service';
 
 interface SearchResults {
   clients: Client[];
   vehicles: Vehicle[];
   dossiers: Dossier[];
+  titulaires: Titulaire[];
 }
 
 interface CommandPaletteSuggestions {
@@ -32,7 +37,13 @@ interface CommandPaletteSuggestions {
   mostUsedCommand: { actionSlug: string } | null;
 }
 
-const EMPTY_RESULTS: SearchResults = { clients: [], vehicles: [], dossiers: [] };
+interface NudgeSuggestion {
+  type: 'client' | 'vehicle' | 'dossier';
+  label: string;
+  route: (string | number)[];
+}
+
+const EMPTY_RESULTS: SearchResults = { clients: [], vehicles: [], dossiers: [], titulaires: [] };
 const MIN_QUERY_LENGTH = 2;
 const RESULTS_PER_GROUP = 5;
 
@@ -45,7 +56,7 @@ const RESULTS_PER_GROUP = 5;
  */
 @Component({
   selector: 'app-global-search',
-  imports: [DsBadgeComponent],
+  imports: [RouterLink, DsBadgeComponent],
   templateUrl: './global-search.component.html',
   styleUrl: './global-search.component.scss',
 })
@@ -54,10 +65,12 @@ export class GlobalSearchComponent implements OnInit {
   private readonly clientService = inject(ClientService);
   private readonly vehicleService = inject(VehicleService);
   private readonly dossierService = inject(DossierService);
+  private readonly titulaireService = inject(TitulaireService);
   private readonly processTemplateService = inject(ProcessTemplateService);
   private readonly elementRef = inject(ElementRef<HTMLElement>);
   private readonly authService = inject(AuthService);
   private readonly http = inject(HttpClient);
+  protected readonly recentSearches = inject(RecentSearchesService);
   private readonly apiUrl = environment.apiUrl;
 
   @ViewChild('input') private readonly inputRef!: ElementRef<HTMLInputElement>;
@@ -67,6 +80,7 @@ export class GlobalSearchComponent implements OnInit {
   protected readonly loading = signal(false);
   protected readonly results = signal<SearchResults>(EMPTY_RESULTS);
   protected readonly statusVariant = dossierStatusVariant;
+  protected readonly financialVariant = financialStatusVariant;
 
   private readonly allCommands = buildCommandDefinitions().filter((c) => this.isCommandVisible(c));
 
@@ -80,6 +94,9 @@ export class GlobalSearchComponent implements OnInit {
 
   protected readonly suggestions = signal<CommandPaletteSuggestions | null>(null);
   private suggestionsFetched = false;
+
+  /** "Did you mean…?" nudge (plan Bloc D) — fetched only once client/vehicle/dossier search all came back empty for a real (>= MIN_QUERY_LENGTH) query. */
+  protected readonly nudgeSuggestion = signal<NudgeSuggestion | null>(null);
 
   private processTemplateLabels = new Map<number, string>();
 
@@ -96,13 +113,15 @@ export class GlobalSearchComponent implements OnInit {
             return of(EMPTY_RESULTS);
           }
           this.loading.set(true);
+          this.recentSearches.record(value.trim());
           return forkJoin({
             clients: this.clientService.list({ search: value, per_page: RESULTS_PER_GROUP }),
             vehicles: this.vehicleService.list({ search: value, per_page: RESULTS_PER_GROUP }),
             dossiers: this.dossierService.list({ search: value, per_page: RESULTS_PER_GROUP }),
+            titulaires: this.titulaireService.list({ search: value, per_page: RESULTS_PER_GROUP }),
           }).pipe(
-            switchMap(({ clients, vehicles, dossiers }) =>
-              of({ clients: clients.data, vehicles: vehicles.data, dossiers: dossiers.data })
+            switchMap(({ clients, vehicles, dossiers, titulaires }) =>
+              of({ clients: clients.data, vehicles: vehicles.data, dossiers: dossiers.data, titulaires: titulaires.data })
             )
           );
         })
@@ -110,7 +129,19 @@ export class GlobalSearchComponent implements OnInit {
       .subscribe((results) => {
         this.results.set(results);
         this.loading.set(false);
+        this.nudgeSuggestion.set(null);
+
+        const q = this.query().trim();
+        if (q.length >= MIN_QUERY_LENGTH && !this.hasResults()) {
+          this.fetchNudge(q);
+        }
       });
+  }
+
+  private fetchNudge(query: string): void {
+    this.http
+      .get<{ suggestion: NudgeSuggestion | null }>(`${this.apiUrl}/command-palette/nudge`, { params: { q: query } })
+      .subscribe((res) => this.nudgeSuggestion.set(res.suggestion));
   }
 
   ngOnInit(): void {
@@ -125,7 +156,17 @@ export class GlobalSearchComponent implements OnInit {
 
   protected hasResults(): boolean {
     const r = this.results();
-    return r.clients.length > 0 || r.vehicles.length > 0 || r.dossiers.length > 0 || this.matchedCommands().length > 0;
+    return (
+      r.clients.length > 0 ||
+      r.vehicles.length > 0 ||
+      r.dossiers.length > 0 ||
+      r.titulaires.length > 0 ||
+      this.matchedCommands().length > 0
+    );
+  }
+
+  protected titulaireTypeLabel(titulaire: Titulaire): string {
+    return titulaire.type === TitulaireType.Professionnel ? 'Professionnel' : 'Particulier';
   }
 
   protected readonly clientLabel = clientDisplayName;
@@ -136,6 +177,10 @@ export class GlobalSearchComponent implements OnInit {
 
   protected dossierStatusLabel(status: string): string {
     return DOSSIER_STATUS_LABELS[status as keyof typeof DOSSIER_STATUS_LABELS]?.label ?? status;
+  }
+
+  protected financialLabel(status: FinancialStatus): string {
+    return FINANCIAL_STATUS_LABELS[status] ?? status;
   }
 
   /** The "most used command" suggestion — resolved from the backend's actionSlug against our own static command list. */
@@ -160,6 +205,11 @@ export class GlobalSearchComponent implements OnInit {
   protected onFocus(): void {
     this.open.set(true);
     this.fetchSuggestionsOnce();
+  }
+
+  protected searchFromRecent(term: string): void {
+    this.query.set(term);
+    this.queryChanges.next(term);
   }
 
   protected navigateTo(path: (string | number)[]): void {

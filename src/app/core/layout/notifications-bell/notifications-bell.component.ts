@@ -34,11 +34,15 @@ export class NotificationsBellComponent implements OnInit {
 
   /** Where a notification click navigates — staff shell uses '/dossiers' (default), client portal passes '/portal'. */
   basePath = input('/dossiers');
+  /** True when hosted in the portal sidebar footer (near the bottom of a narrow 100vh column) — flips the panel to open upward/leftward instead of the topbar's downward/rightward default. See .notifications-bell__panel--sidebar. */
+  readonly sidebar = input(false);
 
   protected readonly open = signal(false);
   protected readonly loading = signal(false);
   protected readonly notifications = signal<AppNotification[]>([]);
   protected readonly unreadCount = signal(0);
+  /** Optimistic-UI rollback feedback (plan Bloc G) — a notification id sits here briefly to trigger a red flash, then self-clears. */
+  protected readonly flashErrorIds = signal<Set<number>>(new Set());
 
   ngOnInit(): void {
     this.refresh();
@@ -72,14 +76,30 @@ export class NotificationsBellComponent implements OnInit {
 
   protected openNotification(notification: AppNotification): void {
     if (!notification.readAt) {
-      this.notificationsService.markReadAndUpdate(notification.id, this.notifications, this.unreadCount);
+      this.notificationsService.markReadAndUpdate(notification.id, this.notifications, this.unreadCount, (id) =>
+        this.flashError(id)
+      );
     }
     this.close();
     this.router.navigate([this.basePath(), notification.dossierId]);
   }
 
   protected markAllRead(): void {
-    this.notificationsService.markAllReadAndUpdate(this.notifications, this.unreadCount);
+    this.notificationsService.markAllReadAndUpdate(this.notifications, this.unreadCount, () =>
+      this.notifications().forEach((n) => this.flashError(n.id))
+    );
+  }
+
+  /** Briefly flags a row for the red flash, then self-clears — see .notifications-bell__item--flash-error. */
+  private flashError(id: number): void {
+    this.flashErrorIds.update((ids) => new Set(ids).add(id));
+    setTimeout(() => {
+      this.flashErrorIds.update((ids) => {
+        const next = new Set(ids);
+        next.delete(id);
+        return next;
+      });
+    }, 600);
   }
 
   private refresh(): void {

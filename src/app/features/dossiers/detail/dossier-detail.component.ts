@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, OnDestroy, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { DsProcessStepperComponent, ProcessStepView } from '../../../design-system/ui/ds-process-stepper/ds-process-stepper.component';
@@ -15,6 +15,7 @@ import { FichierService } from '../../fichiers/data/fichier.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
+import { UndoToastService } from '../../../shared/ui/undo-toast/undo-toast.service';
 import { Permission } from '../../../core/models/auth/permission.enum';
 import { Dossier, DossierDocument, DocumentStatus } from '../../../core/models/dossier/dossier.model';
 import { Client } from '../../../core/models/client/client.model';
@@ -29,12 +30,12 @@ import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.compo
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { DsOfflineBannerComponent } from '../../../design-system/ui/ds-offline-banner/ds-offline-banner.component';
 import { FacturationCardComponent } from './facturation-card/facturation-card.component';
-import { PaiementsCardComponent } from './paiements-card/paiements-card.component';
 import { OfflineReadCacheService } from '../../../core/services/offline-read-cache.service';
 import { NetworkStatusService } from '../../../core/services/network-status.service';
 import { OfflineActionQueueService } from '../../../core/services/offline-action-queue.service';
 import { isNetworkFailure } from '../../../core/utils/http-network-failure.util';
 import { OfflineDossier, isOfflineDossierDetail, redactDossierFinancials } from '../../../core/utils/dossier-offline-redact.util';
+import { ScrollMemoryService } from '../../../core/services/scroll-memory.service';
 
 interface DossierDetailSnapshot {
   dossier: OfflineDossier;
@@ -55,7 +56,6 @@ interface DossierDetailSnapshot {
     DsBadgeComponent,
     DsOfflineBannerComponent,
     FacturationCardComponent,
-    PaiementsCardComponent,
     FilePickerDrawerComponent,
     DsProcessStepperComponent,
   ],
@@ -63,8 +63,11 @@ interface DossierDetailSnapshot {
   templateUrl: './dossier-detail.component.html',
   styleUrl: './dossier-detail.component.scss',
 })
-export class DossierDetailComponent implements OnInit {
+export class DossierDetailComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
+  private readonly scrollMemory = inject(ScrollMemoryService);
+  /** Only real continuous-scroll area in this screen (everything else is paginated) — element-based, unlike the window-scroll lists (Bloc I). */
+  @ViewChild('historyList') private readonly historyListRef?: ElementRef<HTMLElement>;
   private readonly router = inject(Router);
   private readonly dossierService = inject(DossierService);
   private readonly workflowService = inject(DossierWorkflowService);
@@ -79,6 +82,7 @@ export class DossierDetailComponent implements OnInit {
   protected readonly authService = inject(AuthService);
   private readonly notifications = inject(NotificationService);
   private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly undoToast = inject(UndoToastService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly datePipe = inject(DatePipe);
 
@@ -139,6 +143,17 @@ export class DossierDetailComponent implements OnInit {
         this.load(dossierId);
       }
     });
+  }
+
+  /** Bloc I — remembers the Historique box's internal scroll position for up to 10 minutes. */
+  ngOnDestroy(): void {
+    if (this.currentDossierId !== null && this.historyListRef) {
+      this.scrollMemory.save(this.historyScrollKey(this.currentDossierId), this.historyListRef.nativeElement.scrollTop);
+    }
+  }
+
+  private historyScrollKey(id: number): string {
+    return `dossier-detail-history:${id}`;
   }
 
   protected statusLabel(status: string): string {
@@ -350,8 +365,10 @@ export class DossierDetailComponent implements OnInit {
         if (!confirmed) return;
         this.dossierService.delete(dossier.id).subscribe({
           next: () => {
-            this.notifications.success('Dossier supprimé.');
             this.router.navigate(['/dossiers']);
+            this.undoToast.showUndo(`Dossier ${dossier.reference} supprimé`, () => {
+              this.dossierService.restore(dossier.id).subscribe();
+            });
           },
           error: (err) => {
             this.notifications.error(isNetworkFailure(err) ? 'Hors-ligne — cette action ne peut pas être mise en file d\'attente.' : 'Impossible de supprimer ce dossier.');
@@ -570,17 +587,27 @@ export class DossierDetailComponent implements OnInit {
         this.working.set(false);
         this.offlineMode.set(false);
         this.setupFileControls(dossier.documents);
-        this.clientService.get(dossier.clientId).subscribe((c) => {
-          this.client.set(c);
-          this.saveOfflineSnapshot(dossier);
+        this.restoreHistoryScroll(id);
+        this.clientService.get(dossier.clientId).subscribe({
+          next: (c) => {
+            this.client.set(c);
+            this.saveOfflineSnapshot(dossier);
+          },
+          error: () => {},
         });
-        this.vehicleService.get(dossier.vehicleId).subscribe((v) => {
-          this.vehicle.set(v);
-          this.saveOfflineSnapshot(dossier);
+        this.vehicleService.get(dossier.vehicleId).subscribe({
+          next: (v) => {
+            this.vehicle.set(v);
+            this.saveOfflineSnapshot(dossier);
+          },
+          error: () => {},
         });
-        this.processTemplateService.get(dossier.processTemplateId).subscribe((pt) => {
-          this.processTemplate.set(pt);
-          this.saveOfflineSnapshot(dossier);
+        this.processTemplateService.get(dossier.processTemplateId).subscribe({
+          next: (pt) => {
+            this.processTemplate.set(pt);
+            this.saveOfflineSnapshot(dossier);
+          },
+          error: () => {},
         });
       },
       error: (err) => {
@@ -599,7 +626,20 @@ export class DossierDetailComponent implements OnInit {
         this.setupFileControls(snapshot.data.dossier.documents);
         this.offlineMode.set(true);
         this.offlineSyncedAt.set(snapshot.syncedAt);
+        this.restoreHistoryScroll(id);
       },
+    });
+  }
+
+  private restoreHistoryScroll(id: number): void {
+    const savedScrollTop = this.scrollMemory.restore(this.historyScrollKey(id));
+    if (savedScrollTop === null) {
+      return;
+    }
+    setTimeout(() => {
+      if (this.historyListRef) {
+        this.historyListRef.nativeElement.scrollTop = savedScrollTop;
+      }
     });
   }
 

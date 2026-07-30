@@ -7,6 +7,7 @@ import { PaginatedResponse } from '../../../core/models/common/pagination.model'
 
 export interface PortalDossierFilter extends BaseFilter {
   vehicle_id?: number;
+  titulaire_id?: number;
 }
 
 /** Average processing time of finalized dossiers for one process template (all clients, aggregate only). */

@@ -4,6 +4,11 @@
     @if (vehicle().immatriculation) {
       <span class="text-sm mono vehicle-card__plate">{{ vehicle().immatriculation }}</span>
     }
+    @if (vehicle().titulaire && vehicle().titulaire!.clientId !== vehicle().clientId) {
+      <a [routerLink]="['/portal/titulaires', vehicle().titulaire!.id]" class="text-xs vehicle-card__titulaire">
+        Titulaire : {{ vehicle().titulaire!.displayName }}
+      </a>
+    }
   </div>
   <a [routerLink]="['/portal/dossiers']" [queryParams]="{ vehicleId: vehicle().id }" class="btn btn--secondary btn--sm">
     <i class="fas fa-folder-open"></i> Ses dossiers

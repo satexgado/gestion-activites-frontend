@@ -36,6 +36,10 @@ export class VehicleService extends BaseApiService {
     return this.remove(id);
   }
 
+  restore(id: number): Observable<Vehicle> {
+    return this.restoreOne<Vehicle>(id);
+  }
+
   /**
    * Staff-side équivalent of PortalVehicleService.attachDocument() — attaches
    * or refreshes one of the vehicle's 3 échéance documents (see

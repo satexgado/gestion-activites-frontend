@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { EmptyStateComponent, PreviewDrawerComponent } from '../../../../shared';
 import { AdminUserService } from '../data/admin-user.service';
@@ -16,6 +16,7 @@ import { DsCardComponent } from '../../../../design-system/ui/ds-card/ds-card.co
 import { DsBadgeComponent } from '../../../../design-system/ui/ds-badge/ds-badge.component';
 import { DsAvatarComponent } from '../../../../design-system/ui/ds-avatar/ds-avatar.component';
 import { DsPaginationComponent } from '../../../../design-system/ui/ds-pagination/ds-pagination.component';
+import { ScrollMemoryService } from '../../../../core/services/scroll-memory.service';
 
 @Component({
   selector: 'app-admin-user-list',
@@ -31,12 +32,14 @@ import { DsPaginationComponent } from '../../../../design-system/ui/ds-paginatio
   templateUrl: './admin-user-list.component.html',
   styleUrl: './admin-user-list.component.scss',
 })
-export class AdminUserListComponent implements OnInit {
+export class AdminUserListComponent implements OnInit, OnDestroy {
   private readonly userService = inject(AdminUserService);
   private readonly roleService = inject(RoleService);
   private readonly permissionCatalogService = inject(PermissionCatalogService);
   private readonly notifications = inject(NotificationService);
   private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly scrollMemory = inject(ScrollMemoryService);
+  private static readonly SCROLL_KEY = 'admin-user-list';
 
   protected readonly rows = signal<AdminUser[]>([]);
   protected readonly meta = signal<PaginationMeta | null>(null);
@@ -45,6 +48,8 @@ export class AdminUserListComponent implements OnInit {
   protected readonly roleFilter = signal('');
   protected readonly statusFilter = signal<'' | 'true' | 'false'>('');
   protected readonly roles = signal<Role[]>([]);
+  protected readonly sortField = signal<string | null>(null);
+  protected readonly sortDirection = signal<'asc' | 'desc'>('asc');
 
   /** Fixed-length placeholder array for skeleton rows while loading(). */
   protected readonly skeletonRows = Array.from({ length: 5 }, (_, i) => i);
@@ -59,11 +64,16 @@ export class AdminUserListComponent implements OnInit {
   protected readonly previewPermissionGroups = signal<PermissionGroup[]>([]);
 
   ngOnInit(): void {
-    this.load();
+    this.load(true);
     this.roleService.list().subscribe((roles) => this.roles.set(roles));
     this.permissionCatalogService.list().subscribe((response) => {
       this.permissionCatalog = response.data;
     });
+  }
+
+  /** Bloc I — remembers scroll position for up to 10 minutes so returning from a detail screen doesn't reset to the top. */
+  ngOnDestroy(): void {
+    this.scrollMemory.save(AdminUserListComponent.SCROLL_KEY, window.scrollY);
   }
 
   protected onSearch(value: string): void {
@@ -86,6 +96,20 @@ export class AdminUserListComponent implements OnInit {
 
   protected onPageChange(page: number): void {
     this.filter = { ...this.filter, page };
+    this.load();
+  }
+
+  protected onSortFieldChange(field: string): void {
+    this.sortField.set(field || null);
+    this.sortDirection.set('asc');
+    this.filter = { ...this.filter, sort: field || undefined, direction: field ? 'asc' : undefined, page: 1 };
+    this.load();
+  }
+
+  protected toggleSortDirection(): void {
+    const next = this.sortDirection() === 'asc' ? 'desc' : 'asc';
+    this.sortDirection.set(next);
+    this.filter = { ...this.filter, direction: next };
     this.load();
   }
 
@@ -133,13 +157,19 @@ export class AdminUserListComponent implements OnInit {
       });
   }
 
-  private load(): void {
+  private load(restoreScroll = false): void {
     this.loading.set(true);
     this.userService.list(this.filter).subscribe({
       next: (response) => {
         this.rows.set(response.data);
         this.meta.set(response.meta);
         this.loading.set(false);
+        if (restoreScroll) {
+          const savedScrollTop = this.scrollMemory.restore(AdminUserListComponent.SCROLL_KEY);
+          if (savedScrollTop !== null) {
+            setTimeout(() => window.scrollTo({ top: savedScrollTop }));
+          }
+        }
       },
       error: () => this.loading.set(false),
     });

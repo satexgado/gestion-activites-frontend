@@ -1,10 +1,11 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { NotificationsFeedService } from '../../../core/services/notifications-feed.service';
 import { AppNotification } from '../../../core/models/notification/notification.model';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
 import { EmptyStateComponent } from '../../../shared';
 import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/ds-pagination.component';
+import { ScrollMemoryService } from '../../../core/services/scroll-memory.service';
 
 const TYPE_ICONS: Record<string, string> = {
   creation: 'fas fa-plus-circle',
@@ -25,19 +26,31 @@ const TYPE_ICONS: Record<string, string> = {
   templateUrl: './profile-notifications-list.component.html',
   styleUrl: './profile-notifications-list.component.scss',
 })
-export class ProfileNotificationsListComponent implements OnInit {
+export class ProfileNotificationsListComponent implements OnInit, OnDestroy {
   private readonly notificationsService = inject(NotificationsFeedService);
   private readonly router = inject(Router);
+  private readonly scrollMemory = inject(ScrollMemoryService);
+  private static readonly SCROLL_KEY = 'profile-notifications-list';
+
+  /** Where a notification click navigates — staff profile uses '/dossiers' (default), client portal profile passes '/portal'. */
+  readonly basePath = input('/dossiers');
 
   protected readonly loading = signal(false);
   protected readonly notifications = signal<AppNotification[]>([]);
   protected readonly meta = signal<PaginationMeta | null>(null);
   protected readonly unreadCount = signal(0);
+  /** Optimistic-UI rollback feedback (plan Bloc G) — see notifications-bell.component.ts's identical pattern. */
+  protected readonly flashErrorIds = signal<Set<number>>(new Set());
 
   private page = 1;
 
   ngOnInit(): void {
-    this.load();
+    this.load(true);
+  }
+
+  /** Bloc I — remembers scroll position for up to 10 minutes so returning from a detail screen doesn't reset to the top. */
+  ngOnDestroy(): void {
+    this.scrollMemory.save(ProfileNotificationsListComponent.SCROLL_KEY, window.scrollY);
   }
 
   protected typeIcon(type: string): string {
@@ -62,16 +75,31 @@ export class ProfileNotificationsListComponent implements OnInit {
 
   protected openNotification(notification: AppNotification): void {
     if (!notification.readAt) {
-      this.notificationsService.markReadAndUpdate(notification.id, this.notifications, this.unreadCount);
+      this.notificationsService.markReadAndUpdate(notification.id, this.notifications, this.unreadCount, (id) =>
+        this.flashError(id)
+      );
     }
-    this.router.navigate(['/dossiers', notification.dossierId]);
+    this.router.navigate([this.basePath(), notification.dossierId]);
   }
 
   protected markAllRead(): void {
-    this.notificationsService.markAllReadAndUpdate(this.notifications, this.unreadCount);
+    this.notificationsService.markAllReadAndUpdate(this.notifications, this.unreadCount, () =>
+      this.notifications().forEach((n) => this.flashError(n.id))
+    );
   }
 
-  private load(): void {
+  private flashError(id: number): void {
+    this.flashErrorIds.update((ids) => new Set(ids).add(id));
+    setTimeout(() => {
+      this.flashErrorIds.update((ids) => {
+        const next = new Set(ids);
+        next.delete(id);
+        return next;
+      });
+    }, 600);
+  }
+
+  private load(restoreScroll = false): void {
     this.loading.set(true);
     this.notificationsService.listAll({ page: this.page, per_page: 10 }).subscribe({
       next: (response) => {
@@ -79,6 +107,12 @@ export class ProfileNotificationsListComponent implements OnInit {
         this.meta.set(response.meta);
         this.unreadCount.set(response.unreadCount);
         this.loading.set(false);
+        if (restoreScroll) {
+          const savedScrollTop = this.scrollMemory.restore(ProfileNotificationsListComponent.SCROLL_KEY);
+          if (savedScrollTop !== null) {
+            setTimeout(() => window.scrollTo({ top: savedScrollTop }));
+          }
+        }
       },
       error: () => this.loading.set(false),
     });

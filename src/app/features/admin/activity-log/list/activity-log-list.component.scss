@@ -269,11 +269,9 @@ ds-card.list-card {
 }
 
 .activity-timeline__day-label {
-  margin: var(--space-3) 0 0;
-  color: var(--color-text-tertiary);
+  margin: var(--space-4) 0 0;
+  color: var(--color-text-secondary);
   font-weight: var(--font-weight-semibold);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 
   &:first-child {
     margin-top: 0;
@@ -288,12 +286,33 @@ ds-card.list-card {
   gap: var(--space-3);
 }
 
-// ---- Row layout: avatar + name in front (scan "who" as fast as "what"), badge + time trailing ----
+// ---- Row layout: avatar + name in front (scan "who" as fast as "what"), badge + time trailing.
+// Rendered as its own card — overrides .history-item's timeline (border-left/column) look, which
+// stays as-is for its other user (a dossier's own "Fil de suivi" event list). ----
 .activity-row {
   display: flex;
+  flex-direction: row;
   align-items: center;
   gap: var(--space-3);
   flex-wrap: wrap;
+  padding: var(--space-4);
+  border-left: none;
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+// A softer mix than --color-danger-tint (not the full tint itself) — the avatar and the
+// "Supprimé" badge both use the full tint, so the card needs to be lighter than either or
+// they'd blend into the card and lose their pill/circle definition.
+.activity-row--danger {
+  background: color-mix(in srgb, var(--color-danger-tint) 45%, var(--color-surface));
+}
+
+.activity-row--danger .activity-row__actor-name,
+.activity-row--danger .activity-row__description,
+.activity-row--danger .activity-row__time {
+  color: var(--color-danger);
 }
 
 .activity-row__actor {

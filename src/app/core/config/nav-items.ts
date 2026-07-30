@@ -33,6 +33,12 @@ export const BACKOFFICE_NAV_ITEMS: NavItem[] = [
     permissions: [Permission.VehiclesRead],
   },
   {
+    label: 'Titulaires',
+    route: '/titulaires',
+    icon: 'fas fa-id-card',
+    permissions: [Permission.VehiclesRead],
+  },
+  {
     label: 'Dossiers actifs',
     route: '/dossiers',
     icon: 'fas fa-folder-open',

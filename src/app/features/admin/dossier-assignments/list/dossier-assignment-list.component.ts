@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -24,6 +24,7 @@ import { clientDisplayName } from '../../../../core/utils/client-display-name.ut
 import { DsCardComponent } from '../../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../../design-system/ui/ds-badge/ds-badge.component';
 import { DsPaginationComponent } from '../../../../design-system/ui/ds-pagination/ds-pagination.component';
+import { ScrollMemoryService } from '../../../../core/services/scroll-memory.service';
 
 type PreviewKind = 'dossier' | 'client' | 'vehicle' | null;
 
@@ -42,7 +43,7 @@ type PreviewKind = 'dossier' | 'client' | 'vehicle' | null;
   templateUrl: './dossier-assignment-list.component.html',
   styleUrl: './dossier-assignment-list.component.scss',
 })
-export class DossierAssignmentListComponent implements OnInit {
+export class DossierAssignmentListComponent implements OnInit, OnDestroy {
   private readonly assignmentService = inject(DossierAssignmentService);
   private readonly userService = inject(AdminUserService);
   private readonly dossierService = inject(DossierService);
@@ -50,6 +51,8 @@ export class DossierAssignmentListComponent implements OnInit {
   private readonly vehicleService = inject(VehicleService);
   private readonly processTemplateService = inject(ProcessTemplateService);
   private readonly notifications = inject(NotificationService);
+  private readonly scrollMemory = inject(ScrollMemoryService);
+  private static readonly SCROLL_KEY = 'dossier-assignment-list';
 
   protected readonly statusVariant = dossierStatusVariant;
   protected readonly vehicleTypeLabel = vehicleTypeLabel;
@@ -98,9 +101,18 @@ export class DossierAssignmentListComponent implements OnInit {
         this.rows.set(dossiers.data);
         this.meta.set(dossiers.meta);
         this.loading.set(false);
+        const savedScrollTop = this.scrollMemory.restore(DossierAssignmentListComponent.SCROLL_KEY);
+        if (savedScrollTop !== null) {
+          setTimeout(() => window.scrollTo({ top: savedScrollTop }));
+        }
       },
       error: () => this.loading.set(false),
     });
+  }
+
+  /** Bloc I — remembers scroll position for up to 10 minutes so returning from a detail screen doesn't reset to the top. */
+  ngOnDestroy(): void {
+    this.scrollMemory.save(DossierAssignmentListComponent.SCROLL_KEY, window.scrollY);
   }
 
   protected processTemplateLabel(processTemplateId: number): string {

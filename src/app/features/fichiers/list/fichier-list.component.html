@@ -241,6 +241,11 @@
                 </span>
               </span>
             </a>
+            @if (usage.titulaireLabel && usage.titulaireId) {
+              <a [routerLink]="['/titulaires', usage.titulaireId]" class="text-xs fichier-usage__titulaire" (click)="closePreview()">
+                Titulaire : {{ usage.titulaireLabel }}
+              </a>
+            }
           </li>
         }
       </ul>

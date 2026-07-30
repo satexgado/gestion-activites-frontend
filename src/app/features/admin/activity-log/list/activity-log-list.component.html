@@ -120,7 +120,7 @@
           <h3 class="text-sm activity-timeline__day-label">{{ group.label }}</h3>
           <ul class="history-list activity-timeline__list">
             @for (log of group.logs; track log.id) {
-              <li class="history-item activity-row">
+              <li class="history-item activity-row" [class.activity-row--danger]="actionVariant(log.action) === 'danger'">
                 <button
                   type="button"
                   class="activity-row__actor"
@@ -128,7 +128,7 @@
                   [title]="log.actorId !== null ? 'Filtrer sur ' + log.actorName : undefined"
                   (click)="onActorNameClick(log)"
                 >
-                  <ds-avatar [name]="log.actorName" variant="auto" size="sm" />
+                  <ds-avatar [name]="log.actorName" [variant]="actionVariant(log.action) === 'danger' ? 'danger' : 'accent'" size="md" />
                   <span class="text-sm activity-row__actor-name">{{ log.actorName }}</span>
                 </button>
                 <span class="text-sm activity-row__description">{{ log.description }}</span>

@@ -17,6 +17,9 @@ export interface FichierUsage {
   vehicleLabel?: string;
   /** Just the plate — vehicleLabel already bundles marque+modele+plate. */
   vehiclePlate?: string;
+  /** Present only when the vehicle's titulaire differs from its managing client (see Vehicle.titulaire). */
+  titulaireId?: number;
+  titulaireLabel?: string;
   dateExpiration?: string | null;
 }
 

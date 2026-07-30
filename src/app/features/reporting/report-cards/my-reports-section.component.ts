@@ -12,7 +12,10 @@ import { ReportCardComponent } from './report-card.component';
 export class MyReportsSectionComponent {
   readonly reports = input<SavedReport[]>([]);
   readonly loading = input(false);
+  /** Ids of reports currently pinned to the dashboard (`report:{id}` in effectiveWidgets()) — drives the pin button's active state. */
+  readonly pinnedReportIds = input<ReadonlySet<number>>(new Set());
 
   readonly run = output<SavedReport>();
   readonly delete = output<SavedReport>();
+  readonly togglePin = output<SavedReport>();
 }

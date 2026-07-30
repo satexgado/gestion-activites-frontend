@@ -38,6 +38,10 @@ export class SavedReportsService {
     return this.http.delete<void>(`${this.apiUrl}/${id}`);
   }
 
+  restore(id: number): Observable<SavedReport> {
+    return this.http.post<SavedReport>(`${this.apiUrl}/${id}/restore`, {});
+  }
+
   /** "Personnaliser ce rapport" — clone a default report into a new row the current user owns. */
   duplicate(id: number, name?: string): Observable<SavedReport> {
     return this.http.post<SavedReport>(`${this.apiUrl}/${id}/duplicate`, name ? { name } : {});

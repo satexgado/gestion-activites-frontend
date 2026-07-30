@@ -24,6 +24,8 @@ export interface VehicleEcheance {
 export interface Vehicle {
   id: number;
   clientId: number;
+  /** The vehicle's legal owner — distinct from clientId, the managing client (see Titulaire). */
+  titulaireId?: number;
   immatriculation?: string;
   vin?: string;
   marque: string;
@@ -36,6 +38,8 @@ export interface Vehicle {
   dossiersCount?: number;
   /** Present only on list responses, eager-loaded server-side (see VehicleController@index). */
   client?: { id: number; displayName: string };
+  /** Present only when eager-loaded (show/store) — see VehicleResource. */
+  titulaire?: { id: number; clientId?: number; displayName: string };
   /** Present only on Portail client responses (see PortalVehicleController). */
   echeances?: VehicleEcheance[];
 }

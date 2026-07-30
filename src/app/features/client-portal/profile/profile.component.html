@@ -28,7 +28,10 @@
   </div>
 
   <ds-card class="section-card">
-    <h2 class="text-xl section-card__title">Informations</h2>
+    <div class="form-section__header">
+      <i class="fas fa-id-badge"></i>
+      <h2>Informations</h2>
+    </div>
     <dl class="info-list">
       <div class="info-list__row">
         <dt class="text-xs">Type</dt>
@@ -51,7 +54,10 @@
   </ds-card>
 
   <ds-card class="section-card">
-    <h2 class="text-xl section-card__title">Coordonnées</h2>
+    <div class="form-section__header">
+      <i class="fas fa-address-book"></i>
+      <h2>Coordonnées</h2>
+    </div>
     <form [formGroup]="form" (ngSubmit)="save()" class="profile-form">
       <div class="field">
         <label for="profile-telephone">Téléphone</label>
@@ -75,3 +81,11 @@
     message="Impossible de charger votre profil pour le moment."
   />
 }
+
+<ds-card class="section-card">
+  <div class="form-section__header">
+    <i class="far fa-bell"></i>
+    <h2>Mes notifications</h2>
+  </div>
+  <app-profile-notifications-list [basePath]="'/portal'" />
+</ds-card>

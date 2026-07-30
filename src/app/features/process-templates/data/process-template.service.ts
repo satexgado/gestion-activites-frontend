@@ -45,4 +45,8 @@ export class ProcessTemplateService extends BaseApiService {
   delete(id: number): Observable<void> {
     return this.remove(id);
   }
+
+  restore(id: number): Observable<ProcessTemplate> {
+    return this.restoreOne<ProcessTemplate>(id);
+  }
 }

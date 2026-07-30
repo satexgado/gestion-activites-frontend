@@ -38,23 +38,55 @@ export class NotificationsFeedService {
     return this.http.post<void>(`${this.apiUrl}/notifications/read-all`, {});
   }
 
-  /** Marks one notification read server-side, then applies the same local-state update the bell and the full notifications page both need. */
+  /**
+   * Optimistic UI (plan Bloc G) — flips the local read state immediately, before the server
+   * confirms, then fires the PATCH in parallel. On failure, rolls back to the exact prior
+   * snapshot and calls `onError` (if given) so the caller can trigger a brief red flash on
+   * that row — the only signal a plain boolean rollback wouldn't convey on its own.
+   */
   markReadAndUpdate(
     id: number,
     notifications: WritableSignal<AppNotification[]>,
-    unreadCount: WritableSignal<number>
+    unreadCount: WritableSignal<number>,
+    onError?: (id: number) => void
   ): void {
-    this.markRead(id).subscribe(() => {
-      notifications.update((list) => list.map((n) => (n.id === id ? { ...n, readAt: new Date().toISOString() } : n)));
-      unreadCount.update((count) => Math.max(0, count - 1));
+    const previousNotifications = notifications();
+    const target = previousNotifications.find((n) => n.id === id);
+    if (!target || target.readAt) {
+      return;
+    }
+    const previousUnreadCount = unreadCount();
+
+    notifications.set(previousNotifications.map((n) => (n.id === id ? { ...n, readAt: new Date().toISOString() } : n)));
+    unreadCount.set(Math.max(0, previousUnreadCount - 1));
+
+    this.markRead(id).subscribe({
+      error: () => {
+        notifications.set(previousNotifications);
+        unreadCount.set(previousUnreadCount);
+        onError?.(id);
+      },
     });
   }
 
-  /** Marks every notification read server-side, then applies the same local-state update the bell and the full notifications page both need. */
-  markAllReadAndUpdate(notifications: WritableSignal<AppNotification[]>, unreadCount: WritableSignal<number>): void {
-    this.markAllRead().subscribe(() => {
-      notifications.update((list) => list.map((n) => ({ ...n, readAt: n.readAt ?? new Date().toISOString() })));
-      unreadCount.set(0);
+  /** Same optimistic-then-rollback shape as markReadAndUpdate(), for "Tout marquer comme lu". */
+  markAllReadAndUpdate(
+    notifications: WritableSignal<AppNotification[]>,
+    unreadCount: WritableSignal<number>,
+    onError?: () => void
+  ): void {
+    const previousNotifications = notifications();
+    const previousUnreadCount = unreadCount();
+
+    notifications.set(previousNotifications.map((n) => ({ ...n, readAt: n.readAt ?? new Date().toISOString() })));
+    unreadCount.set(0);
+
+    this.markAllRead().subscribe({
+      error: () => {
+        notifications.set(previousNotifications);
+        unreadCount.set(previousUnreadCount);
+        onError?.();
+      },
     });
   }
 }

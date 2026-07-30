@@ -45,6 +45,10 @@ export const routes: Routes = [
         loadChildren: () => import('./features/vehicles/vehicles.routes').then((m) => m.VEHICLES_ROUTES),
       },
       {
+        path: 'titulaires',
+        loadChildren: () => import('./features/titulaires/titulaires.routes').then((m) => m.TITULAIRES_ROUTES),
+      },
+      {
         path: 'dossiers',
         loadChildren: () => import('./features/dossiers/dossiers.routes').then((m) => m.DOSSIERS_ROUTES),
       },

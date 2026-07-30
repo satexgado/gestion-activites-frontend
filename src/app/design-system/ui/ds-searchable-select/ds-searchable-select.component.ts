@@ -3,6 +3,7 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { Observable, Subject, of } from 'rxjs';
 import { debounceTime, distinctUntilChanged, switchMap } from 'rxjs/operators';
 import { normalizeForSearch } from '../../../core/utils/normalize-for-search.util';
+import { closestMatch } from '../../../core/utils/levenshtein.util';
 
 export interface SearchableSelectOption {
   id: number | string;
@@ -12,6 +13,12 @@ export interface SearchableSelectOption {
 export interface SearchableSelectSuggestions {
   recents: SearchableSelectOption[];
   frequents: SearchableSelectOption[];
+  /** Team-wide fallback (recently created by anyone) — only populated by the backend when
+   * the current user has no personal récents/fréquents yet (fresh account). Rendered under
+   * a distinct "Récents dans l'équipe" label so it's never confused with the user's own
+   * suggestions (smart-defaults scoping audit). Optional for backward compatibility with
+   * any caller not yet returning it. */
+  teamRecents?: SearchableSelectOption[];
 }
 
 const MIN_QUERY_LENGTH = 2;
@@ -165,6 +172,26 @@ export class DsSearchableSelectComponent implements ControlValueAccessor {
     this.search() ? (this.serverResults() ?? []) : this.filteredLocalOptions()
   );
 
+  /**
+   * "Did you mean…?" nudge — options() mode only (client-side, already-loaded corpus).
+   * search() mode's zero-result case already self-corrects in real time as the user keeps
+   * typing (debounced server search), so a client-side guess there would add complexity
+   * for little gain (plan Bloc D decision).
+   */
+  protected readonly didYouMeanSuggestion = computed<string | null>(() => {
+    if (this.search() || this.query().trim().length === 0 || this.filteredLocalOptions().length > 0) {
+      return null;
+    }
+    return closestMatch(this.query(), this.options().map((o) => o.label));
+  });
+
+  protected applyDidYouMean(): void {
+    const suggestion = this.didYouMeanSuggestion();
+    if (suggestion) {
+      this.query.set(suggestion);
+    }
+  }
+
   protected readonly showSuggestions = computed(
     () => this.query().trim().length === 0 && !!this.getSuggestions()
   );
@@ -187,13 +214,23 @@ export class DsSearchableSelectComponent implements ControlValueAccessor {
   protected readonly activeItems = computed<SearchableSelectOption[]>(() => {
     if (this.showSuggestions() || this.showAllSection()) {
       const s = this.suggestions();
-      return [...(s?.recents ?? []), ...(s?.frequents ?? []), ...(this.showAllSection() ? this.allItems() : [])];
+      return [
+        ...(s?.recents ?? []),
+        ...(s?.frequents ?? []),
+        ...(this.showTeamRecents() ? (s?.teamRecents ?? []) : []),
+        ...(this.showAllSection() ? this.allItems() : []),
+      ];
     }
     return this.visibleOptions();
   });
 
   protected readonly recentsCount = computed(() => this.suggestions()?.recents.length ?? 0);
   protected readonly frequentsCount = computed(() => this.suggestions()?.frequents.length ?? 0);
+  protected readonly teamRecentsCount = computed(() => (this.showTeamRecents() ? (this.suggestions()?.teamRecents?.length ?? 0) : 0));
+  /** Only shown when the user has zero personal récents/fréquents — never alongside them. */
+  protected readonly showTeamRecents = computed(
+    () => this.recentsCount() === 0 && this.frequentsCount() === 0 && (this.suggestions()?.teamRecents?.length ?? 0) > 0
+  );
 
   protected readonly highlightedOptionId = computed(() => {
     const idx = this.highlightedIndex();
@@ -444,7 +481,7 @@ export class DsSearchableSelectComponent implements ControlValueAccessor {
       return fromOptions;
     }
     const s = this.suggestions();
-    const fromSuggestions = s ? [...s.recents, ...s.frequents].find((o) => o.id === optionId) : undefined;
+    const fromSuggestions = s ? [...s.recents, ...s.frequents, ...(s.teamRecents ?? [])].find((o) => o.id === optionId) : undefined;
     if (fromSuggestions) {
       return fromSuggestions;
     }

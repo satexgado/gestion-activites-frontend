@@ -5,16 +5,21 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { VehicleService } from '../data/vehicle.service';
 import { ClientService } from '../../clients/data/client.service';
 import { DossierService } from '../../dossiers/data/dossier.service';
+import { ActivityLogService } from '../../admin/activity-log/data/activity-log.service';
 import { Vehicle, VehicleEcheance } from '../../../core/models/vehicle/vehicle.model';
 import { Client } from '../../../core/models/client/client.model';
-import { Dossier } from '../../../core/models/dossier/dossier.model';
+import { Dossier, FinancialStatus } from '../../../core/models/dossier/dossier.model';
+import { ActivityLog } from '../../../core/models/admin/activity-log.model';
+import { actionLabel, actionVariant } from '../../../core/utils/activity-log.util';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
+import { UndoToastService } from '../../../shared/ui/undo-toast/undo-toast.service';
 import { Permission } from '../../../core/models/auth/permission.enum';
 import { vehicleTypeIcon, vehicleTypeLabel } from '../../../core/utils/vehicle-type.util';
 import { DOSSIER_STATUS_LABELS } from '../../../core/config/route-data.types';
 import { dossierStatusVariant } from '../../../core/utils/status-variant.util';
+import { FINANCIAL_STATUS_LABELS, financialStatusVariant } from '../../../core/utils/financial-status.util';
 import { expiryStatus } from '../../../core/utils/expiry-status.util';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
@@ -37,8 +42,10 @@ export class VehicleDetailComponent implements OnInit {
   private readonly vehicleService = inject(VehicleService);
   private readonly clientService = inject(ClientService);
   private readonly dossierService = inject(DossierService);
+  private readonly activityLogService = inject(ActivityLogService);
   private readonly notifications = inject(NotificationService);
   private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly undoToast = inject(UndoToastService);
   protected readonly authService = inject(AuthService);
   protected readonly Permission = Permission;
 
@@ -47,11 +54,15 @@ export class VehicleDetailComponent implements OnInit {
   protected readonly dossiers = signal<Dossier[]>([]);
   protected readonly loading = signal(true);
   protected readonly dossiersLoading = signal(true);
+  protected readonly activity = signal<ActivityLog[]>([]);
 
   protected readonly typeIcon = vehicleTypeIcon;
   protected readonly typeLabel = vehicleTypeLabel;
   protected readonly statusVariant = dossierStatusVariant;
+  protected readonly financialVariant = financialStatusVariant;
   protected readonly expiryStatus = expiryStatus;
+  protected readonly actionLabel = actionLabel;
+  protected readonly actionVariant = actionVariant;
 
   /** Which échéance's inline form is currently open, at most one at a time. */
   protected readonly openSlot = signal<string | null>(null);
@@ -64,11 +75,18 @@ export class VehicleDetailComponent implements OnInit {
       const id = Number(params.get('id'));
       this.load(id);
       this.loadDossiers(id);
+      if (this.authService.isFullAccess) {
+        this.loadActivity(id);
+      }
     });
   }
 
   protected statusLabel(status: string): string {
     return DOSSIER_STATUS_LABELS[status as keyof typeof DOSSIER_STATUS_LABELS]?.label ?? status;
+  }
+
+  protected financialLabel(status: FinancialStatus): string {
+    return FINANCIAL_STATUS_LABELS[status] ?? status;
   }
 
   protected fileControlFor(vehicle: Vehicle, echeance: VehicleEcheance): FormControl<FileUploadValue | null> {
@@ -140,26 +158,41 @@ export class VehicleDetailComponent implements OnInit {
       .subscribe((confirmed) => {
         if (!confirmed) return;
         this.vehicleService.delete(vehicle.id).subscribe(() => {
-          this.notifications.success('Véhicule supprimé.');
           this.router.navigate(['/vehicles']);
+          this.undoToast.showUndo(`${vehicle.marque} ${vehicle.modele} supprimé`, () => {
+            this.vehicleService.restore(vehicle.id).subscribe();
+          });
         });
       });
   }
 
   private load(id: number): void {
     this.loading.set(true);
-    this.vehicleService.get(id).subscribe((vehicle) => {
-      this.vehicle.set(vehicle);
-      this.loading.set(false);
-      this.clientService.get(vehicle.clientId).subscribe((client) => this.client.set(client));
+    this.vehicleService.get(id).subscribe({
+      next: (vehicle) => {
+        this.vehicle.set(vehicle);
+        this.loading.set(false);
+        this.clientService.get(vehicle.clientId).subscribe((client) => this.client.set(client));
+      },
+      error: () => this.loading.set(false),
     });
   }
 
   private loadDossiers(id: number): void {
     this.dossiersLoading.set(true);
-    this.dossierService.list({ vehicle_id: id, per_page: 20 }).subscribe((response) => {
-      this.dossiers.set(response.data);
-      this.dossiersLoading.set(false);
+    this.dossierService.list({ vehicle_id: id, per_page: 20 }).subscribe({
+      next: (response) => {
+        this.dossiers.set(response.data);
+        this.dossiersLoading.set(false);
+      },
+      error: () => this.dossiersLoading.set(false),
+    });
+  }
+
+  private loadActivity(id: number): void {
+    this.activityLogService.list({ subject_type: 'Vehicle', subject_id: id, per_page: 5 }).subscribe({
+      next: (response) => this.activity.set(response.data),
+      error: () => this.activity.set([]),
     });
   }
 }

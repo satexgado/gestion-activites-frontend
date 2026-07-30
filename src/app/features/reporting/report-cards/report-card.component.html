@@ -7,10 +7,17 @@
     @if (description()) {
       <app-help-tooltip [text]="description()" label="Pourquoi ce rapport ?" chapterId="statistiques" />
     }
-  </div>
-
-  @if (customizable() || deletable()) {
     <div class="report-card__actions">
+      <button
+        type="button"
+        class="icon-btn"
+        [class.icon-btn--active]="pinnedToDashboard()"
+        [title]="pinnedToDashboard() ? 'Retirer du tableau de bord' : 'Ajouter au tableau de bord'"
+        [attr.aria-label]="pinnedToDashboard() ? 'Retirer du tableau de bord' : 'Ajouter au tableau de bord'"
+        (click)="togglePin.emit()"
+      >
+        <i class="fas fa-chart-line"></i>
+      </button>
       @if (customizable()) {
         <button type="button" class="icon-btn" title="Personnaliser ce rapport" aria-label="Personnaliser ce rapport" (click)="customize.emit()">
           <i class="fas fa-pen"></i>
@@ -22,5 +29,5 @@
         </button>
       }
     </div>
-  }
+  </div>
 </ds-card>

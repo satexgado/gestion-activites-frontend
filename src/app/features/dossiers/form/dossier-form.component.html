@@ -5,6 +5,12 @@
   <div class="page-header">
     <h1 class="text-3xl">{{ 'Nouveau dossier' }}</h1>
   </div>
+  <app-draft-recovery-banner
+    [visible]="draft.draftAvailable()"
+    [savedAt]="draft.draftSavedAt()"
+    (restore)="draft.restore()"
+    (discard)="draft.discard()"
+  />
   <form [formGroup]="form" (ngSubmit)="submit()" class="dossier-form-layout">
     <ds-card class="info-card">
       <div class="section-header">
@@ -50,6 +56,9 @@
         @if (vehicles().length === 1) {
           <span class="hint">Seul véhicule enregistré pour ce client — modifiable</span>
         }
+        @if (selectedVehicleTitulaire(); as t) {
+          <span class="hint">Titulaire : {{ t.displayName }} (différent du client)</span>
+        }
       </div>
 
       <div class="numbered-field">
@@ -78,7 +87,12 @@
             Prix de base : <strong>{{ formatFcfa(montantBase()) }}</strong>
           </p>
 
-          <label for="prix">Prix proposé <span class="required">*</span></label>
+          <label for="prix">
+            Prix proposé <span class="required">*</span>
+            @if (form.controls.prix.valid && form.controls.prix.touched) {
+              <i class="fas fa-check field-success-icon" aria-hidden="true"></i>
+            }
+          </label>
           <div class="input-suffix">
             <input
               id="prix"

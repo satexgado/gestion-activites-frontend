@@ -17,6 +17,9 @@ export interface ActivityLogFilter extends BaseFilter {
   group?: string;
   verb?: string;
   actor_id?: number;
+  /** Powers the "Activité" card on Client/Vehicle/Titulaire detail screens — see ActivityLog::record()'s subject param. */
+  subject_type?: string;
+  subject_id?: number;
   date_from?: string;
   date_to?: string;
 }

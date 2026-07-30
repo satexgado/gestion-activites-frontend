@@ -1,16 +1,8 @@
 // .section-card, .rule-list/.rule-row(*), .field(*), .input, .icon-btn(*),
 // .btn(*) all live in styles/_primitives.scss.
 
-.paiements-card__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
+.paiements-card__add {
   margin-bottom: var(--space-5);
-
-  .section-card__title {
-    margin: 0;
-  }
 }
 
 .paiements-card__empty {

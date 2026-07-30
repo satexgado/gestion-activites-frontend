@@ -34,6 +34,8 @@ export class ChartRendererComponent {
   downloadFilename = input('graphique');
   title = input<string | null>(null);
   subtitle = input<string | null>(null);
+  /** Dashboard-embedded mode (see DashboardReportWidgetComponent) — hides the "Afficher en"/télécharger/imprimer toolbar and shrinks the canvas, since the widget has no room for it and no export/print use case there. */
+  compact = input(false);
 
   /**
    * Quick visual override so the user can flip bar/line/scatter from the

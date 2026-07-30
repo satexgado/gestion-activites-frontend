@@ -63,6 +63,8 @@
       icon="fas fa-folder-open"
       title="Aucun dossier"
       message="Vous n'avez pas encore de dossier en cours."
+      actionLabel="Nouvelle demande"
+      (action)="router.navigate(['/portal/demande'])"
     />
   }
 } @else {

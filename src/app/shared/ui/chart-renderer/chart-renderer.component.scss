@@ -121,6 +121,10 @@
 .chart-renderer__canvas-wrap {
   position: relative;
   height: 360px;
+
+  &--compact {
+    height: 160px;
+  }
 }
 
 .chart-renderer__loading {

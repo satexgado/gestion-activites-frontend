@@ -42,6 +42,47 @@
     }
   </div>
 
+  <div class="filters" #filtersRef>
+    <button type="button" class="btn btn--secondary" [class.btn--active]="filtersOpen()" (click)="toggleFiltersPanel()" title="Filtres" [attr.aria-expanded]="filtersOpen()">
+      <i class="fas fa-sliders-h"></i> Filtres
+      @if (activeFilterCount() > 0) {
+        <span class="filters__count">{{ activeFilterCount() }}</span>
+      }
+    </button>
+
+    @if (filtersOpen()) {
+      <div class="filters__panel">
+        <div class="filters__field">
+          <label for="filter-status">Statut</label>
+          <select id="filter-status" [value]="statusFilter()" (change)="onStatusFilterChange($any($event.target).value)">
+            <option value="">Tous</option>
+            @for (entry of DOSSIER_STATUS_OPTIONS; track entry[0]) {
+              <option [value]="entry[0]">{{ entry[1].label }}</option>
+            }
+          </select>
+        </div>
+
+        @if (authService.isFullAccess) {
+          <div class="filters__field">
+            <label for="filter-assignee">Agent assigné</label>
+            <select id="filter-assignee" [value]="assigneeFilter()" (change)="onAssigneeFilterChange($any($event.target).value)">
+              <option value="">Tous</option>
+              @for (user of assignableUsers(); track user.id) {
+                <option [value]="user.id">{{ user.name }}</option>
+              }
+            </select>
+          </div>
+        }
+
+        @if (activeFilterCount() > 0) {
+          <button type="button" class="filters__clear" (click)="clearFilters()">
+            <i class="fas fa-times"></i> Réinitialiser les filtres
+          </button>
+        }
+      </div>
+    }
+  </div>
+
   <button
     type="button"
     class="btn btn--secondary"
@@ -64,12 +105,22 @@
 
 <ds-card class="list-card">
   @if (!loading() && rows().length === 0) {
-    <app-empty-state
-      icon="fas fa-folder-open"
-      title="Aucun dossier"
-      message="Créez votre premier dossier pour suivre une démarche administrative."
-      helpChapter="dossiers"
-    />
+    @if (activeFilterCount() > 0 || search()) {
+      <app-empty-state
+        icon="fas fa-folder-open"
+        title="Aucun résultat"
+        message="Aucun dossier ne correspond à ces filtres. Essayez de les modifier ou de les réinitialiser."
+      />
+    } @else {
+      <app-empty-state
+        icon="fas fa-folder-open"
+        title="Aucun dossier"
+        message="Créez votre premier dossier pour suivre une démarche administrative."
+        helpChapter="dossiers"
+        actionLabel="+ Créer un dossier"
+        (action)="router.navigate(['/dossiers/new'])"
+      />
+    }
   } @else {
     <!-- Desktop table -->
     <div class="dossiers-table">
@@ -105,12 +156,24 @@
               <tr>
                 <td class="mono text-sm">{{ dossier.reference }}</td>
                 <td class="text-sm">{{ dossier.clientName }}</td>
-                <td class="text-sm">{{ dossier.vehicleLabel }}</td>
+                <td class="text-sm">
+                  <div class="dossier-vehicle-cell">
+                    <span>{{ dossier.vehicleLabel }}</span>
+                    @if (dossier.vehicle?.titulaire; as titulaire) {
+                      <a [routerLink]="['/titulaires', titulaire.id]" class="text-xs dossier-vehicle-cell__titulaire">
+                        Titulaire : {{ titulaire.displayName }}
+                      </a>
+                    }
+                  </div>
+                </td>
                 <td><ds-badge [variant]="statusVariant(dossier.statut)">{{ statusLabel(dossier.statut) }}</ds-badge></td>
                 <td class="text-sm">{{ dossier.processTemplateLabel }}</td>
                 <td class="text-sm">{{ dossier.etapeCourante }}</td>
                 <td class="text-sm">{{ dossier.dateCreation | date: 'd MMM y' }}</td>
                 <td class="actions-col">
+                  <button type="button" class="icon-btn" title="Aperçu rapide" aria-label="Aperçu rapide" (click)="openDossierPreview(dossier)">
+                    <i class="fas fa-search-plus"></i>
+                  </button>
                   <a [routerLink]="['/dossiers', dossier.id]" class="icon-btn" title="Voir le détail" aria-label="Voir le détail">
                     <i class="fas fa-eye"></i>
                   </a>
@@ -157,9 +220,15 @@
               <ds-badge [variant]="statusVariant(dossier.statut)">{{ statusLabel(dossier.statut) }}</ds-badge>
             </div>
             <p class="text-sm dossier-card__meta">{{ dossier.processTemplateLabel }} · {{ dossier.clientName }} · {{ dossier.vehicleLabel }}</p>
+            @if (dossier.vehicle?.titulaire; as titulaire) {
+              <a [routerLink]="['/titulaires', titulaire.id]" class="text-xs dossier-card__titulaire">
+                Titulaire : {{ titulaire.displayName }}
+              </a>
+            }
             <div class="dossier-card__footer">
               <span class="text-xs dossier-card__date">{{ dossier.dateCreation | date: 'd MMM y' }}</span>
               <div class="dossier-card__actions">
+                <button type="button" class="icon-btn" title="Aperçu rapide" aria-label="Aperçu rapide" (click)="openDossierPreview(dossier)"><i class="fas fa-search-plus"></i></button>
                 <a [routerLink]="['/dossiers', dossier.id]" class="icon-btn" title="Voir le détail" aria-label="Voir le détail"><i class="fas fa-eye"></i></a>
                 @if (authService.hasPermission(Permission.DossiersWrite)) {
                   <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" aria-label="Supprimer" (click)="deleteDossier(dossier)">
@@ -178,3 +247,47 @@
     }
   }
 </ds-card>
+
+<app-preview-drawer [open]="previewOpen()" title="Aperçu du dossier" (closed)="closePreview()">
+  @if (previewDossier(); as d) {
+    <dl class="info-list">
+      <div class="info-list__row">
+        <dt class="text-xs">Référence</dt>
+        <dd class="text-sm mono">{{ d.reference }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Client</dt>
+        <dd class="text-sm">{{ d.clientName }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Véhicule</dt>
+        <dd class="text-sm">{{ d.vehicleLabel }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Procédure</dt>
+        <dd class="text-sm">{{ d.processTemplateLabel }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Statut</dt>
+        <dd class="text-sm"><ds-badge [variant]="statusVariant(d.statut)">{{ statusLabel(d.statut) }}</ds-badge></dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Étape courante</dt>
+        <dd class="text-sm">{{ d.etapeCourante || '—' }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Créé le</dt>
+        <dd class="text-sm">{{ d.dateCreation | date: 'd MMMM y' }}</dd>
+      </div>
+      @if (d.dateCloture) {
+        <div class="info-list__row">
+          <dt class="text-xs">Clôturé le</dt>
+          <dd class="text-sm">{{ d.dateCloture | date: 'd MMMM y' }}</dd>
+        </div>
+      }
+    </dl>
+    <a [routerLink]="['/dossiers', d.id]" class="preview-full-link" (click)="closePreview()">
+      Voir le dossier complet <i class="fas fa-arrow-right"></i>
+    </a>
+  }
+</app-preview-drawer>

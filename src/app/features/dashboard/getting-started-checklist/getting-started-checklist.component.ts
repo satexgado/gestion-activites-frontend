@@ -35,9 +35,9 @@ export class GettingStartedChecklistComponent implements OnDestroy {
       // account genuinely exists) — not a fabricated "organization configured" credit,
       // which wouldn't reliably be true for every account.
       { label: 'Compte créé', done: true, icon: 'fas fa-user-check' },
-      { label: 'Créer ou importer votre premier client', done: s.totalClients > 0, icon: 'fas fa-users', route: '/clients/new' },
-      { label: 'Créer ou importer votre premier véhicule', done: s.totalVehicles > 0, icon: 'fas fa-car', route: '/vehicles/new' },
-      { label: 'Créer votre premier dossier', done: s.totalDossiers > 0, icon: 'fas fa-folder-open', route: '/dossiers/new' },
+      { label: 'Créer ou importer votre premier client', done: s.hasCreatedClient, icon: 'fas fa-users', route: '/clients/new' },
+      { label: 'Créer ou importer votre premier véhicule', done: s.hasCreatedVehicle, icon: 'fas fa-car', route: '/vehicles/new' },
+      { label: 'Créer votre premier dossier', done: s.hasCreatedDossier, icon: 'fas fa-folder-open', route: '/dossiers/new' },
       { label: 'Télécharger un modèle Excel d\'import', done: s.hasDownloadedTemplate, icon: 'fas fa-file-excel', route: '/admin/import-export' },
       { label: 'Configurer un type de document', done: s.hasDocumentType, icon: 'fas fa-file-alt', route: '/admin/document-types' },
       { label: 'Définir un tarif de base', done: s.hasTarifBase, icon: 'fas fa-tags', route: '/admin/tarifs' },

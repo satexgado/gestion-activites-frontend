@@ -32,6 +32,7 @@
           type="button"
           class="notif-item"
           [class.notif-item--unread]="!notification.readAt"
+          [class.notif-item--flash-error]="flashErrorIds().has(notification.id)"
           (click)="openNotification(notification)"
         >
           <span class="notif-item__icon"><i [class]="typeIcon(notification.type)"></i></span>

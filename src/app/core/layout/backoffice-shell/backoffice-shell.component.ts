@@ -14,9 +14,7 @@ import { AppRouteData } from '../../config/route-data.types';
 import { GlobalSearchComponent } from '../global-search/global-search.component';
 import { NotificationsBellComponent } from '../notifications-bell/notifications-bell.component';
 import { OnboardingTourComponent } from '../../../shared/ui/onboarding-tour/onboarding-tour.component';
-import { WelcomeSetupComponent } from '../../../shared/ui/welcome-setup/welcome-setup.component';
 import { BACKOFFICE_ONBOARDING_STEPS } from '../../config/onboarding-steps';
-import { WorkspaceProfileService } from '../../services/workspace-profile.service';
 
 /**
  * AutoSuivi back-office shell (redesign) — dark persistent sidebar
@@ -35,7 +33,6 @@ import { WorkspaceProfileService } from '../../services/workspace-profile.servic
     GlobalSearchComponent,
     NotificationsBellComponent,
     OnboardingTourComponent,
-    WelcomeSetupComponent,
     DsOfflineBadgeComponent,
     DsSyncQueueBadgeComponent,
   ],
@@ -48,7 +45,6 @@ export class BackofficeShellComponent {
   protected readonly onboardingService = inject(OnboardingService);
   protected readonly networkStatus = inject(NetworkStatusService);
   protected readonly onboardingSteps = BACKOFFICE_ONBOARDING_STEPS;
-  protected readonly workspaceProfile = inject(WorkspaceProfileService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 

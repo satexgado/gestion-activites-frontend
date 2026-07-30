@@ -158,7 +158,7 @@ ds-card.preview-card {
     width: 36px;
     height: 36px;
     border-radius: var(--radius-md);
-    background: rgba(255, 255, 255, .1);
+    background: var(--color-on-navy-overlay-subtle);
     color: var(--color-on-navy);
     flex-shrink: 0;
   }
@@ -182,7 +182,7 @@ ds-card.preview-card {
   flex-shrink: 0;
   padding: 4px var(--space-3);
   border-radius: var(--radius-full);
-  background: rgba(255, 255, 255, .12);
+  background: var(--color-on-navy-overlay);
   color: var(--color-on-navy);
   font-size: var(--text-sm);
   font-weight: var(--font-weight-semibold);

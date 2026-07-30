@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
@@ -16,10 +16,12 @@ import {
   SearchableSelectOption,
   SearchableSelectSuggestions,
 } from '../../../../design-system/ui/ds-searchable-select/ds-searchable-select.component';
+import { DraftRecoveryBannerComponent } from '../../../../shared';
+import { FormDraftHandle, FormDraftService } from '../../../../core/services/form-draft.service';
 
 @Component({
   selector: 'app-admin-user-form',
-  imports: [ReactiveFormsModule, RouterLink, DsCardComponent, DsSearchableSelectComponent],
+  imports: [ReactiveFormsModule, RouterLink, DsCardComponent, DsSearchableSelectComponent, DraftRecoveryBannerComponent],
   templateUrl: './admin-user-form.component.html',
   styleUrl: './admin-user-form.component.scss',
 })
@@ -31,6 +33,9 @@ export class AdminUserFormComponent implements OnInit {
   private readonly notifications = inject(NotificationService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly formDraftService = inject(FormDraftService);
+  private readonly destroyRef = inject(DestroyRef);
+  protected draft!: FormDraftHandle;
 
   protected readonly saving = signal(false);
   protected readonly editingId = signal<number | null>(null);
@@ -90,6 +95,7 @@ export class AdminUserFormComponent implements OnInit {
         this.form.controls.password.addValidators([Validators.required, Validators.minLength(8)]);
         this.form.controls.password.updateValueAndValidity();
         this.clientInitialOption.set(null);
+        this.draft = this.formDraftService.attach('admin-user-form', this.form, this.destroyRef, { excludeKeys: ['password'] });
         if (presetClientId) {
           this.loadClientInitialOption(Number(presetClientId));
         }
@@ -98,6 +104,9 @@ export class AdminUserFormComponent implements OnInit {
 
       const id = Number(idParam);
       this.editingId.set(id);
+      this.draft = this.formDraftService.attach(`admin-user-form:edit:${id}`, this.form, this.destroyRef, {
+        excludeKeys: ['password'],
+      });
       // Password isn't required (or returned) when editing — leaving it blank keeps the current one.
       this.form.controls.password.clearValidators();
       this.form.controls.password.addValidators(Validators.minLength(8));
@@ -152,6 +161,7 @@ export class AdminUserFormComponent implements OnInit {
     request.subscribe({
       next: () => {
         this.notifications.success(id ? 'Utilisateur modifié.' : 'Utilisateur créé.');
+        this.draft.clear();
         this.router.navigate(['/admin/users']);
       },
       error: () => this.saving.set(false),

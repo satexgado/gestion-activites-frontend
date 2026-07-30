@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TarifBaseService } from '../data/tarif-base.service';
@@ -13,6 +13,7 @@ import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.compo
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { DsSearchableSelectComponent, SearchableSelectOption } from '../../../design-system/ui/ds-searchable-select/ds-searchable-select.component';
 import { EmptyStateComponent, HelpTooltipComponent, PreviewDrawerComponent } from '../../../shared';
+import { ScrollMemoryService } from '../../../core/services/scroll-memory.service';
 
 interface TarifBaseGroup {
   processTemplate: ProcessTemplate;
@@ -42,10 +43,15 @@ interface SpecifiquePreviewKey {
   templateUrl: './tarifs-list.component.html',
   styleUrl: './tarifs-list.component.scss',
 })
-export class TarifsListComponent implements OnInit {
+export class TarifsListComponent implements OnInit, OnDestroy {
   private readonly tarifBaseService = inject(TarifBaseService);
   private readonly tarifSpecifiqueService = inject(TarifSpecifiqueService);
   private readonly processTemplateService = inject(ProcessTemplateService);
+  private readonly scrollMemory = inject(ScrollMemoryService);
+  private static readonly SCROLL_KEY = 'tarifs-list';
+  /** True only for the very first loadTarifsSpecifiques() call (from ngOnInit) — later calls
+   * (search/filter changes) must not re-trigger a scroll restore. */
+  private isInitialLoad = true;
 
   protected readonly processTemplates = signal<ProcessTemplate[]>([]);
 
@@ -127,6 +133,11 @@ export class TarifsListComponent implements OnInit {
     });
   }
 
+  /** Bloc I — remembers scroll position for up to 10 minutes so returning from a detail screen doesn't reset to the top. */
+  ngOnDestroy(): void {
+    this.scrollMemory.save(TarifsListComponent.SCROLL_KEY, window.scrollY);
+  }
+
   protected onSearch(value: string): void {
     this.search.set(value);
     this.loadTarifsSpecifiques();
@@ -201,6 +212,13 @@ export class TarifsListComponent implements OnInit {
         next: (response) => {
           this.tarifsSpecifiques.set(response.data);
           this.tarifsSpecifiquesLoading.set(false);
+          if (this.isInitialLoad) {
+            this.isInitialLoad = false;
+            const savedScrollTop = this.scrollMemory.restore(TarifsListComponent.SCROLL_KEY);
+            if (savedScrollTop !== null) {
+              setTimeout(() => window.scrollTo({ top: savedScrollTop }));
+            }
+          }
         },
         error: () => this.tarifsSpecifiquesLoading.set(false),
       });

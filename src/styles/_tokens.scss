@@ -42,6 +42,10 @@
   // the active item's white text unreadable in light mode, where that token
   // resolves to a near-white tint (#E1F2F5).
   --color-navy-active-bg: rgba(23, 180, 201, .22);
+  // Translucent white overlays for icon badges/pills sitting directly on the navy surface
+  // (see dossier-request/dossier-form preview-card headers) — same rationale as --focus-ring-on-navy.
+  --color-on-navy-overlay-subtle: rgba(255, 255, 255, .1);
+  --color-on-navy-overlay: rgba(255, 255, 255, .12);
 
   // ---- Accent (teal brand) ----
   --color-accent: #0C7E91;
@@ -83,7 +87,7 @@
   --shadow-lg: 0 24px 48px -18px rgba(15, 27, 42, .24);
 
   // ---- Overlay scrim — modal/drawer backdrop, same value everywhere it's used
-  // (preview-drawer, welcome-setup, mobile sidebar overlays) regardless of theme. ----
+  // (preview-drawer, mobile sidebar overlays) regardless of theme. ----
   --color-backdrop: rgba(10, 18, 26, .5);
 
   // ---- Typography ----

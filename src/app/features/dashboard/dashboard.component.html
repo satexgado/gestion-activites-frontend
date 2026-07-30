@@ -1,10 +1,5 @@
 <div class="page-header">
-  <h1 class="text-3xl">
-    Tableau de bord
-    @if (workspaceProfile.agencyName()) {
-      <span class="page-header__greeting text-lg">— Bonjour, {{ workspaceProfile.agencyName() }}</span>
-    }
-  </h1>
+  <h1 class="text-3xl">Tableau de bord</h1>
   @if (!loading() && summary()) {
     <button type="button" class="btn btn--secondary" (click)="customizeOpen.set(true)">
       <i class="fas fa-sliders-h"></i> Personnaliser
@@ -81,7 +76,7 @@
           @for (key of group.keys; track key) {
             @switch (key) {
               @case ('kpi-dossiers') {
-                <ds-card class="kpi-card" [class.kpi-card--priority]="isPriorityModule('dossiers')">
+                <ds-card class="kpi-card">
                   <div class="kpi-card__top">
                     <span class="kpi-card__label text-sm">{{ s.isPersonalView ? 'Mes dossiers actifs' : 'Dossiers actifs' }}</span>
                     <i class="fas fa-folder-open kpi-card__icon"></i>
@@ -113,7 +108,7 @@
                 </ds-card>
               }
               @case ('kpi-vehicules') {
-                <ds-card class="kpi-card" [class.kpi-card--priority]="isPriorityModule('vehicules')">
+                <ds-card class="kpi-card">
                   <div class="kpi-card__top">
                     <span class="kpi-card__label text-sm">Véhicules</span>
                     <i class="fas fa-car kpi-card__icon"></i>
@@ -125,6 +120,12 @@
             }
           }
         </div>
+      } @else if (reportIdForGroup(group); as reportId) {
+        <app-dashboard-report-widget
+          [reportId]="reportId"
+          (resolved)="onReportWidgetResolved(reportId, $event)"
+          (orphaned)="pruneOrphanedWidget(group.key)"
+        />
       } @else {
         @switch (group.key) {
           @case ('statusChart') {
@@ -176,9 +177,17 @@
                       </div>
                       <div class="priority-item__meta">
                         <ds-badge [variant]="statusVariant(dossier.statut)">{{ statusLabel(dossier.statut) }}</ds-badge>
+                        @if (dossier.statutFinancier !== 'paye') {
+                          <ds-badge [variant]="financialVariant(dossier.statutFinancier)">{{ financialLabel(dossier.statutFinancier) }}</ds-badge>
+                        }
                         <span class="text-xs priority-item__age">il y a {{ daysSince(dossier.dateCreation) }}j</span>
                       </div>
                     </a>
+                    @if (dossier.vehicle?.titulaire; as titulaire) {
+                      <a [routerLink]="['/titulaires', titulaire.id]" class="text-xs priority-item__titulaire">
+                        Titulaire : {{ titulaire.displayName }}
+                      </a>
+                    }
                   </li>
                 }
               </ul>
@@ -284,7 +293,7 @@
   <p>Impossible de charger le tableau de bord.</p>
 }
 
-<app-preview-drawer [open]="customizeOpen()" title="Personnaliser le tableau de bord" (closed)="customizeOpen.set(false)">
+<app-preview-drawer [open]="customizeOpen()" [title]="'Personnaliser le tableau de bord'" (closed)="customizeOpen.set(false)">
   <div class="customize-panel">
     <section>
       <h3 class="text-sm">Widgets affichés</h3>
@@ -301,19 +310,26 @@
       </ul>
     </section>
 
-    @if (availableWidgets().length) {
+    @if (groupedAvailableWidgets().length) {
       <section>
         <h3 class="text-sm">Widgets disponibles</h3>
-        <ul class="customize-list">
-          @for (widget of availableWidgets(); track widget.key) {
-            <li class="customize-list__item customize-list__item--available">
-              <span class="customize-list__label">{{ widget.label }}</span>
-              <button type="button" class="btn btn--secondary" (click)="addWidget(widget.key)">
-                <i class="fas fa-plus"></i> Ajouter
-              </button>
-            </li>
-          }
-        </ul>
+        @for (group of groupedAvailableWidgets(); track group.label) {
+          <ds-accordion [label]="group.label" [count]="group.entries.length" variant="card" class="customize-list-group">
+            <ul class="compact-list">
+              @for (widget of group.entries; track widget.key) {
+                <li class="compact-list__item">
+                  <span class="compact-list__title">{{ widget.label }}</span>
+                  @if (widget.description) {
+                    <app-help-tooltip [text]="widget.description" label="À quoi sert ce widget ?" />
+                  }
+                  <button type="button" class="btn btn--secondary" (click)="addWidget(widget.key)">
+                    <i class="fas fa-plus"></i> Ajouter
+                  </button>
+                </li>
+              }
+            </ul>
+          </ds-accordion>
+        }
       </section>
     }
 

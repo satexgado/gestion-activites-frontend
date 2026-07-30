@@ -34,4 +34,8 @@ export class ClientService extends BaseApiService {
   delete(id: number): Observable<void> {
     return this.remove(id);
   }
+
+  restore(id: number): Observable<Client> {
+    return this.restoreOne<Client>(id);
+  }
 }

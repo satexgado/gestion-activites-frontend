@@ -3,6 +3,7 @@ import { Observable, of } from 'rxjs';
 import { delay } from 'rxjs/operators';
 import { DsBadgeComponent, DsBadgeVariant } from '../ui/ds-badge/ds-badge.component';
 import { DsCardComponent } from '../ui/ds-card/ds-card.component';
+import { DsAccordionComponent, DsAccordionVariant } from '../ui/ds-accordion/ds-accordion.component';
 import {
   DsSearchableSelectComponent,
   SearchableSelectOption,
@@ -20,6 +21,17 @@ interface StatusSample {
   label: string;
 }
 
+interface AccordionDemoGroup {
+  label: string;
+  items: string[];
+}
+
+interface AccordionDemoVariant {
+  variant: DsAccordionVariant;
+  title: string;
+  description: string;
+}
+
 /**
  * Isolated style-guide page for the AutoSuivi redesign — validates tokens
  * and base components before any real screen is migrated. Not part of the
@@ -30,7 +42,7 @@ interface StatusSample {
 @Component({
   selector: 'app-design-system-page',
   standalone: true,
-  imports: [DsBadgeComponent, DsCardComponent, DsSearchableSelectComponent],
+  imports: [DsBadgeComponent, DsCardComponent, DsAccordionComponent, DsSearchableSelectComponent],
   templateUrl: './design-system-page.component.html',
   styleUrl: './design-system-page.component.scss',
 })
@@ -137,4 +149,29 @@ export class DesignSystemPageComponent {
   /** Simulated "Tous" pagination — mirrors loadPage(offset, limit); real screens page through ClientService.list({ page, per_page }). 250ms artificial latency per page. */
   protected demoClientLoadAll = (offset: number, limit: number): Observable<SearchableSelectOption[]> =>
     of(this.demoClientsAll.slice(offset, offset + limit)).pipe(delay(250));
+
+  // ---- ds-accordion demo — same shape/content as the real "Rapports par défaut" grouping
+  // (see default-reports-section.component.ts) so the 4 variants below are judged against
+  // context close to their actual future use, not generic Lorem Ipsum. ----
+  protected readonly accordionDemoGroups: AccordionDemoGroup[] = [
+    {
+      label: 'Volume & statut',
+      items: ['Dossiers par statut', 'Évolution des dossiers créés par mois', 'Dossiers actifs vs finalisés par modèle'],
+    },
+    {
+      label: 'Facturation / Finances',
+      items: ["Chiffre d'affaires par mois", "Chiffre d'affaires par client (top 10)", 'Montant restant dû par modèle de démarche'],
+    },
+    {
+      label: 'Véhicules',
+      items: ['Véhicules par marque', 'Véhicules par type'],
+    },
+  ];
+
+  protected readonly accordionDemoVariants: AccordionDemoVariant[] = [
+    { variant: 'card', title: 'Carte', description: 'Bloc bordé avec ombre légère — reprend le langage visuel de ds-card.' },
+    { variant: 'minimal', title: 'Minimal', description: 'Aucun fond ni bordure, juste un séparateur — le plus léger visuellement.' },
+    { variant: 'filled', title: 'Rempli', description: "En-tête à fond teinté — sépare fortement les groupes entre eux." },
+    { variant: 'accent', title: 'Accent', description: 'Comme Minimal, avec une barre de couleur discrète sur le bord gauche.' },
+  ];
 }

@@ -1,4 +1,42 @@
 // .section-card(*), .info-list(*) live in styles/_primitives.scss.
+// .form-section__header follows the same local-copy convention as the other
+// form pages (client-form, vehicle-form, titulaire-form, admin-user-form,
+// role-form, and the staff profile page it's modeled after) — not centralized.
+
+// Spacing between the stacked cards — same value/technique as the staff profile page's
+// ds-card.form-section (features/profile/profile.component.scss), which this page is modeled
+// after. .section-card itself is spacing-neutral globally (other pages that stack it wrap it in
+// .detail-main's flex gap instead), so this stays a local override.
+ds-card.section-card {
+  margin-bottom: var(--space-5);
+}
+
+.form-section__header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+
+  i {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-md);
+    background: var(--color-accent-tint);
+    color: var(--color-accent);
+    font-size: var(--text-sm);
+    flex-shrink: 0;
+  }
+
+  h2 {
+    margin: 0;
+    font-size: var(--text-lg);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-primary);
+  }
+}
 
 .page-header {
   display: flex;

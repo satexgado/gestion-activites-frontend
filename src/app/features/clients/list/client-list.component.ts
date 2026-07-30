@@ -1,6 +1,6 @@
-import { Component, ElementRef, HostListener, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { EmptyStateComponent } from '../../../shared';
+import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { EmptyStateComponent, PreviewDrawerComponent } from '../../../shared';
 import { ClientService } from '../data/client.service';
 import { Client, ClientType } from '../../../core/models/client/client.model';
 import { ClientFilter } from '../../../core/models/client/client-filter.model';
@@ -9,6 +9,7 @@ import { PaginationMeta } from '../../../core/models/common/pagination.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
+import { UndoToastService } from '../../../shared/ui/undo-toast/undo-toast.service';
 import { Permission } from '../../../core/models/auth/permission.enum';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
@@ -19,6 +20,7 @@ import { ImportExportService } from '../../admin/import-export/data/import-expor
 import { downloadBlob } from '../../../core/utils/download-blob.util';
 import { OfflineReadCacheService } from '../../../core/services/offline-read-cache.service';
 import { isNetworkFailure } from '../../../core/utils/http-network-failure.util';
+import { ScrollMemoryService } from '../../../core/services/scroll-memory.service';
 
 interface ClientListSnapshot {
   rows: Client[];
@@ -32,6 +34,7 @@ const OFFLINE_CACHE_KEY = 'clients-list';
   imports: [
     RouterLink,
     EmptyStateComponent,
+    PreviewDrawerComponent,
     DsCardComponent,
     DsBadgeComponent,
     DsAvatarComponent,
@@ -41,11 +44,15 @@ const OFFLINE_CACHE_KEY = 'clients-list';
   templateUrl: './client-list.component.html',
   styleUrl: './client-list.component.scss',
 })
-export class ClientListComponent implements OnInit {
+export class ClientListComponent implements OnInit, OnDestroy {
   private readonly clientService = inject(ClientService);
+  private readonly scrollMemory = inject(ScrollMemoryService);
+  private static readonly SCROLL_KEY = 'client-list';
+  protected readonly router = inject(Router);
   private readonly importExportService = inject(ImportExportService);
   private readonly notifications = inject(NotificationService);
   private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly undoToast = inject(UndoToastService);
   private readonly offlineCache = inject(OfflineReadCacheService);
   protected readonly authService = inject(AuthService);
   protected readonly Permission = Permission;
@@ -71,10 +78,19 @@ export class ClientListComponent implements OnInit {
   /** Fixed-length placeholder array for skeleton rows/cards while loading(). */
   protected readonly skeletonRows = Array.from({ length: 5 }, (_, i) => i);
 
+  /** No fetch needed — the row already carries every field the preview shows (list response). */
+  protected readonly previewOpen = signal(false);
+  protected readonly previewClient = signal<Client | null>(null);
+
   private filter: ClientFilter = { page: 1, per_page: 10 };
 
   ngOnInit(): void {
-    this.load();
+    this.load(true);
+  }
+
+  /** Bloc I — remembers scroll position for up to 10 minutes so returning from a detail screen doesn't reset to the top. */
+  ngOnDestroy(): void {
+    this.scrollMemory.save(ClientListComponent.SCROLL_KEY, window.scrollY);
   }
 
   protected onSearch(value: string): void {
@@ -146,6 +162,15 @@ export class ClientListComponent implements OnInit {
 
   protected readonly displayName = clientDisplayName;
 
+  protected openClientPreview(client: Client): void {
+    this.previewClient.set(client);
+    this.previewOpen.set(true);
+  }
+
+  protected closePreview(): void {
+    this.previewOpen.set(false);
+  }
+
   /** Respects the current search/type/actif filter (Bloc 3 — "exporte ce qui est affiché/filtré"). */
   protected onExportExcel(): void {
     if (this.blockIfOffline()) {
@@ -185,14 +210,17 @@ export class ClientListComponent implements OnInit {
       })
       .subscribe((confirmed) => {
         if (!confirmed) return;
+        const name = this.displayName(client);
         this.clientService.delete(client.id).subscribe(() => {
-          this.notifications.success('Client supprimé.');
           this.load();
+          this.undoToast.showUndo(`${name} supprimé`, () => {
+            this.clientService.restore(client.id).subscribe(() => this.load());
+          });
         });
       });
   }
 
-  private load(): void {
+  private load(restoreScroll = false): void {
     this.loading.set(true);
     this.clientService.list(this.filter).subscribe({
       next: (response) => {
@@ -201,6 +229,12 @@ export class ClientListComponent implements OnInit {
         this.loading.set(false);
         this.offlineMode.set(false);
         this.offlineCache.save<ClientListSnapshot>(OFFLINE_CACHE_KEY, { rows: response.data, meta: response.meta });
+        if (restoreScroll) {
+          const savedScrollTop = this.scrollMemory.restore(ClientListComponent.SCROLL_KEY);
+          if (savedScrollTop !== null) {
+            setTimeout(() => window.scrollTo({ top: savedScrollTop }));
+          }
+        }
       },
       error: (err) => {
         this.loading.set(false);

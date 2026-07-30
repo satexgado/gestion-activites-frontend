@@ -6,14 +6,14 @@ import { PaiementService } from '../../data/paiement.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { ConfirmDialogService } from '../../../../shared/ui/confirm-dialog/confirm-dialog.service';
+import { UndoToastService } from '../../../../shared/ui/undo-toast/undo-toast.service';
 import { Permission } from '../../../../core/models/auth/permission.enum';
 import { Dossier } from '../../../../core/models/dossier/dossier.model';
 import { formatFcfa } from '../../../../core/utils/currency.util';
-import { DsCardComponent } from '../../../../design-system/ui/ds-card/ds-card.component';
 
 @Component({
   selector: 'app-paiements-card',
-  imports: [ReactiveFormsModule, DatePipe, DsCardComponent],
+  imports: [ReactiveFormsModule, DatePipe],
   templateUrl: './paiements-card.component.html',
   styleUrl: './paiements-card.component.scss',
 })
@@ -23,6 +23,7 @@ export class PaiementsCardComponent {
   protected readonly authService = inject(AuthService);
   private readonly notifications = inject(NotificationService);
   private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly undoToast = inject(UndoToastService);
 
   protected readonly Permission = Permission;
   protected readonly formatFcfa = formatFcfa;
@@ -104,11 +105,14 @@ export class PaiementsCardComponent {
       .subscribe((confirmed) => {
         if (!confirmed) return;
         this.deletingId.set(paiementId);
-        this.paiementService.remove(this.dossier().id, paiementId).subscribe({
+        const dossierId = this.dossier().id;
+        this.paiementService.remove(dossierId, paiementId).subscribe({
           next: (updated) => {
             this.dossierUpdated.emit(updated);
-            this.notifications.success('Paiement supprimé.');
             this.deletingId.set(null);
+            this.undoToast.showUndo('Paiement supprimé', () => {
+              this.paiementService.restore(dossierId, paiementId).subscribe((restored) => this.dossierUpdated.emit(restored));
+            });
           },
           error: () => {
             this.deletingId.set(null);

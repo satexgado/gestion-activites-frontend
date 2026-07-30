@@ -1,16 +1,19 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { ActivatedRoute, RouterLink } from '@angular/router';
-import { EmptyStateComponent } from '../../../shared';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { EmptyStateComponent, PreviewDrawerComponent } from '../../../shared';
 import { DossierService } from '../data/dossier.service';
-import { Dossier, DossierFilter } from '../../../core/models/dossier/dossier.model';
+import { Dossier, DossierFilter, DossierStatus } from '../../../core/models/dossier/dossier.model';
 import { DOSSIER_STATUS_LABELS, AppRouteData } from '../../../core/config/route-data.types';
 import { dossierStatusVariant } from '../../../core/utils/status-variant.util';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
+import { UndoToastService } from '../../../shared/ui/undo-toast/undo-toast.service';
 import { Permission } from '../../../core/models/auth/permission.enum';
+import { AdminUserService } from '../../admin/users/data/admin-user.service';
+import { AdminUser } from '../../../core/models/admin/admin-user.model';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/ds-pagination.component';
@@ -20,6 +23,7 @@ import { downloadBlob } from '../../../core/utils/download-blob.util';
 import { OfflineReadCacheService } from '../../../core/services/offline-read-cache.service';
 import { isNetworkFailure } from '../../../core/utils/http-network-failure.util';
 import { OfflineDossier, redactDossierFinancials } from '../../../core/utils/dossier-offline-redact.util';
+import { ScrollMemoryService } from '../../../core/services/scroll-memory.service';
 
 /** Dossier row with client/vehicle names resolved up front — never looked up imperatively at render time (see load(), and the NG0100 bug this avoids in vehicle-list). */
 interface DossierRow extends Dossier {
@@ -36,19 +40,27 @@ interface DossierListSnapshot {
 
 @Component({
   selector: 'app-dossier-list',
-  imports: [RouterLink, DatePipe, EmptyStateComponent, DsCardComponent, DsBadgeComponent, DsPaginationComponent, DsOfflineBannerComponent],
+  imports: [RouterLink, DatePipe, EmptyStateComponent, PreviewDrawerComponent, DsCardComponent, DsBadgeComponent, DsPaginationComponent, DsOfflineBannerComponent],
   templateUrl: './dossier-list.component.html',
   styleUrl: './dossier-list.component.scss',
 })
-export class DossierListComponent implements OnInit {
+export class DossierListComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
+  protected readonly router = inject(Router);
   private readonly dossierService = inject(DossierService);
+  private readonly userService = inject(AdminUserService);
+  private readonly scrollMemory = inject(ScrollMemoryService);
+  /** Same per-status/vehicle scoping as offlineCacheKey — "Dossiers actifs" and "Finalisés" must never share a scroll position. */
+  private scrollKey = 'dossier-list';
   private readonly importExportService = inject(ImportExportService);
   private readonly notifications = inject(NotificationService);
   private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly undoToast = inject(UndoToastService);
   private readonly offlineCache = inject(OfflineReadCacheService);
   protected readonly authService = inject(AuthService);
   protected readonly Permission = Permission;
+
+  @ViewChild('filtersRef') private readonly filtersRef?: ElementRef<HTMLElement>;
 
   /** Bloc 3 PWA — true once a load falls back to the last known snapshot after a network failure. */
   protected readonly offlineMode = signal(false);
@@ -70,6 +82,20 @@ export class DossierListComponent implements OnInit {
   /** Fixed-length placeholder array for skeleton rows/cards while loading(). */
   protected readonly skeletonRows = Array.from({ length: 5 }, (_, i) => i);
 
+  protected readonly filtersOpen = signal(false);
+  protected readonly statusFilter = signal<DossierStatus | ''>('');
+  protected readonly assigneeFilter = signal<number | ''>('');
+  protected readonly assignableUsers = signal<AdminUser[]>([]);
+  protected readonly activeFilterCount = computed(() => (this.statusFilter() ? 1 : 0) + (this.assigneeFilter() ? 1 : 0));
+  protected readonly DOSSIER_STATUS_OPTIONS = Object.entries(DOSSIER_STATUS_LABELS) as [DossierStatus, { label: string }][];
+
+  /** The status scope from the route tab (Actifs/Finalisés) — restored when the Statut filter is cleared. */
+  private routeStatus: DossierStatus | 'active' | 'completed' | undefined;
+
+  /** No fetch needed — the row already carries every field the preview shows (list response). */
+  protected readonly previewOpen = signal(false);
+  protected readonly previewDossier = signal<OfflineDossier<DossierRow> | null>(null);
+
   private filter: DossierFilter = { page: 1, per_page: 10 };
 
   ngOnInit(): void {
@@ -77,10 +103,25 @@ export class DossierListComponent implements OnInit {
     this.title.set(data.title ?? 'Dossiers');
     // Optional incoming filter (Bloc 8 — Détail véhicule "Voir tous les dossiers de ce véhicule").
     const vehicleId = Number(this.route.snapshot.queryParamMap.get('vehicle_id')) || undefined;
+    this.routeStatus = data.dossierStatus;
     this.filter = { ...this.filter, status: data.dossierStatus, vehicle_id: vehicleId };
     this.offlineCacheKey = `dossiers-list:${data.dossierStatus ?? 'all'}:${vehicleId ?? 'none'}`;
+    this.scrollKey = this.offlineCacheKey;
 
-    this.load();
+    // admin/users is admin-only server-side (Admin\UserController::index -> hasFullAccess()) —
+    // only fetch it, and only show the Agent assigné filter field, for full-access users.
+    if (this.authService.isFullAccess) {
+      this.userService.list({ per_page: 100 }).subscribe((users) => {
+        this.assignableUsers.set(users.data.filter((u) => u.role !== 'client'));
+      });
+    }
+
+    this.load(true);
+  }
+
+  /** Bloc I — remembers scroll position for up to 10 minutes so returning from a detail screen doesn't reset to the top. */
+  ngOnDestroy(): void {
+    this.scrollMemory.save(this.scrollKey, window.scrollY);
   }
 
   protected statusLabel(status: string): string {
@@ -110,6 +151,58 @@ export class DossierListComponent implements OnInit {
     this.sortDirection.set(next);
     this.filter = { ...this.filter, direction: next };
     this.load();
+  }
+
+  protected toggleFiltersPanel(): void {
+    this.filtersOpen.update((v) => !v);
+  }
+
+  protected onStatusFilterChange(value: string): void {
+    this.statusFilter.set(value as DossierStatus | '');
+    this.applyFilters();
+  }
+
+  protected onAssigneeFilterChange(value: string): void {
+    this.assigneeFilter.set(value === '' ? '' : Number(value));
+    this.applyFilters();
+  }
+
+  protected clearFilters(): void {
+    this.statusFilter.set('');
+    this.assigneeFilter.set('');
+    this.applyFilters();
+  }
+
+  private applyFilters(): void {
+    const assignee = this.assigneeFilter();
+    this.filter = {
+      ...this.filter,
+      status: this.statusFilter() || this.routeStatus,
+      assignee_id: assignee === '' ? undefined : assignee,
+      page: 1,
+    };
+    this.load();
+  }
+
+  @HostListener('document:click', ['$event.target'])
+  protected onDocumentClick(target: EventTarget | null): void {
+    if (this.filtersOpen() && target instanceof Node && !this.filtersRef?.nativeElement.contains(target)) {
+      this.filtersOpen.set(false);
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  protected onEscape(): void {
+    this.filtersOpen.set(false);
+  }
+
+  protected openDossierPreview(dossier: OfflineDossier<DossierRow>): void {
+    this.previewDossier.set(dossier);
+    this.previewOpen.set(true);
+  }
+
+  protected closePreview(): void {
+    this.previewOpen.set(false);
   }
 
   protected onExportExcel(): void {
@@ -151,13 +244,15 @@ export class DossierListComponent implements OnInit {
       .subscribe((confirmed) => {
         if (!confirmed) return;
         this.dossierService.delete(dossier.id).subscribe(() => {
-          this.notifications.success('Dossier supprimé.');
           this.load();
+          this.undoToast.showUndo(`Dossier ${dossier.reference} supprimé`, () => {
+            this.dossierService.restore(dossier.id).subscribe(() => this.load());
+          });
         });
       });
   }
 
-  private load(): void {
+  private load(restoreScroll = false): void {
     this.loading.set(true);
     // Client/vehicle/processTemplate come straight from the eager-loaded resource
     // fields (see DossierController@index) — no separate bulk fetches needed.
@@ -176,6 +271,12 @@ export class DossierListComponent implements OnInit {
         this.loading.set(false);
         this.offlineMode.set(false);
         this.offlineCache.save<DossierListSnapshot>(this.offlineCacheKey, { rows, meta: dossiers.meta });
+        if (restoreScroll) {
+          const savedScrollTop = this.scrollMemory.restore(this.scrollKey);
+          if (savedScrollTop !== null) {
+            setTimeout(() => window.scrollTo({ top: savedScrollTop }));
+          }
+        }
       },
       error: (err) => {
         this.loading.set(false);
