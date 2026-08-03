@@ -23,7 +23,7 @@ import { FINANCIAL_STATUS_LABELS, financialStatusVariant } from '../../../core/u
 import { expiryStatus } from '../../../core/utils/expiry-status.util';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
-import { EmptyStateComponent, FileUploadComponent, FileUploadValue } from '../../../shared';
+import { EmptyStateComponent, FileUploadComponent, FileUploadValue, UserLinkComponent } from '../../../shared';
 
 /** Composite key identifying one échéance form slot on the page. */
 function slotKey(vehicleId: number, documentTypeId: number): string {
@@ -32,7 +32,16 @@ function slotKey(vehicleId: number, documentTypeId: number): string {
 
 @Component({
   selector: 'app-vehicle-detail',
-  imports: [RouterLink, DatePipe, ReactiveFormsModule, DsCardComponent, DsBadgeComponent, EmptyStateComponent, FileUploadComponent],
+  imports: [
+    RouterLink,
+    DatePipe,
+    ReactiveFormsModule,
+    DsCardComponent,
+    DsBadgeComponent,
+    EmptyStateComponent,
+    FileUploadComponent,
+    UserLinkComponent,
+  ],
   templateUrl: './vehicle-detail.component.html',
   styleUrl: './vehicle-detail.component.scss',
 })

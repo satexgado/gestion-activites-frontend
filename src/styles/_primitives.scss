@@ -283,9 +283,6 @@
   font-size: var(--text-sm);
   font-weight: var(--font-weight-medium);
   color: var(--color-text-primary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .compact-list__actions {
@@ -955,7 +952,11 @@ ds-card.section-card {
   .sidebar,
   .topbar,
   .analytics-panel,
-  .chart-renderer__actions {
+  .chart-renderer__actions,
+  .page-header,
+  .reports-section-header,
+  .chart-type-dropdown,
+  .chart-renderer__toolbar-divider {
     display: none !important;
   }
 
@@ -1016,4 +1017,87 @@ ds-card.section-card {
   outline: 3px solid var(--color-accent);
   outline-offset: 2px;
   border-radius: var(--radius-md);
+}
+
+// ---- Toggle row — labeled on/off switch (title + optional subtitle on the left,
+// pill switch on the right). Originally scoped to document-type-form, promoted here
+// so the client-portal profile's "Préférences email" toggle can reuse the exact same
+// markup/CSS instead of duplicating it. ----
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+  margin-bottom: var(--space-3);
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+}
+
+.toggle-row__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.toggle-row__title {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.toggle-row__subtitle {
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
+}
+
+.toggle-switch {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  cursor: pointer;
+
+  input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+
+    &:focus-visible ~ .toggle-switch__track {
+      outline: none;
+      box-shadow: 0 0 0 3px var(--focus-ring);
+    }
+
+    &:checked ~ .toggle-switch__track {
+      background: var(--color-accent);
+
+      .toggle-switch__thumb {
+        transform: translateX(18px);
+      }
+    }
+  }
+}
+
+.toggle-switch__track {
+  display: block;
+  width: 40px;
+  height: 22px;
+  border-radius: var(--radius-full);
+  background: var(--color-border-strong);
+  transition: background .15s ease;
+}
+
+.toggle-switch__thumb {
+  display: block;
+  width: 18px;
+  height: 18px;
+  margin: 2px;
+  border-radius: 50%;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  transition: transform .15s ease;
 }

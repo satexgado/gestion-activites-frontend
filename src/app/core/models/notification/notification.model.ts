@@ -8,6 +8,7 @@ export interface AppNotification {
   type: string;
   libelle: string;
   auteur: string;
+  auteurId: number | null;
   readAt: string | null;
   createdAt: string;
 }

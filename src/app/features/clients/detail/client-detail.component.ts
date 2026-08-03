@@ -1,7 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
-import { EmptyStateComponent, PreviewDrawerComponent } from '../../../shared';
+import { EmptyStateComponent, PreviewDrawerComponent, UserLinkComponent } from '../../../shared';
 import { ClientService } from '../data/client.service';
 import { VehicleService } from '../../vehicles/data/vehicle.service';
 import { DossierService } from '../../dossiers/data/dossier.service';
@@ -27,7 +27,16 @@ import { DsAvatarComponent } from '../../../design-system/ui/ds-avatar/ds-avatar
 
 @Component({
   selector: 'app-client-detail',
-  imports: [RouterLink, DatePipe, EmptyStateComponent, PreviewDrawerComponent, DsCardComponent, DsBadgeComponent, DsAvatarComponent],
+  imports: [
+    RouterLink,
+    DatePipe,
+    EmptyStateComponent,
+    PreviewDrawerComponent,
+    DsCardComponent,
+    DsBadgeComponent,
+    DsAvatarComponent,
+    UserLinkComponent,
+  ],
   templateUrl: './client-detail.component.html',
   styleUrl: './client-detail.component.scss',
 })

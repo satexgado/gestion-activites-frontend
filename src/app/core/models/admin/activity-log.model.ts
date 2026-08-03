@@ -32,6 +32,7 @@ export interface ActivityLogDailyCount {
 
 /** Most active actor over the sparkline's date range — see ActivityLogController::dailyCounts(). */
 export interface ActivityLogTopActor {
+  id: number;
   name: string;
   count: number;
 }

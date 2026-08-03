@@ -18,3 +18,5 @@ export type { SparklinePoint } from './ui/sparkline/sparkline.component';
 export { UndoToastComponent } from './ui/undo-toast/undo-toast.component';
 export { UndoToastService } from './ui/undo-toast/undo-toast.service';
 export { DraftRecoveryBannerComponent } from './ui/draft-recovery-banner/draft-recovery-banner.component';
+export { UserLinkComponent } from './ui/user-link/user-link.component';
+export { UserLinkIconComponent } from './ui/user-link-icon/user-link-icon.component';

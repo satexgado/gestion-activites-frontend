@@ -3,7 +3,7 @@ import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
-import { EmptyStateComponent, PreviewDrawerComponent } from '../../../../shared';
+import { EmptyStateComponent, PreviewDrawerComponent, UserLinkIconComponent } from '../../../../shared';
 import { DossierAssignmentService } from '../data/dossier-assignment.service';
 import { AdminUserService } from '../../users/data/admin-user.service';
 import { DossierAssignment, DossierAssignmentFilter } from '../../../../core/models/admin/dossier-assignment.model';
@@ -39,6 +39,7 @@ type PreviewKind = 'dossier' | 'client' | 'vehicle' | null;
     DsCardComponent,
     DsBadgeComponent,
     DsPaginationComponent,
+    UserLinkIconComponent,
   ],
   templateUrl: './dossier-assignment-list.component.html',
   styleUrl: './dossier-assignment-list.component.scss',

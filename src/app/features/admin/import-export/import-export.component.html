@@ -184,7 +184,8 @@
           <span class="rule-row__body">
             <span class="text-sm">{{ log.originalFilename }}</span>
             <span class="text-xs">
-              {{ entityLabelFor(log.entityType) }} · {{ log.createdAt | date: 'd MMM y, HH:mm' }} · {{ log.actorName }}
+              {{ entityLabelFor(log.entityType) }} · {{ log.createdAt | date: 'd MMM y, HH:mm' }} ·
+              <app-user-link [userId]="log.actorId" [name]="log.actorName" />
             </span>
           </span>
           <ds-badge [variant]="badgeVariant(log.status)">{{ statusLabel(log.status) }}</ds-badge>

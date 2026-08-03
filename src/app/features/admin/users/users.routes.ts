@@ -20,4 +20,11 @@ export const ADMIN_USERS_ROUTES: Routes = [
     canActivate: [permissionGuard],
     data: { title: "Modifier l'utilisateur", requiresFullAccess: true },
   },
+  {
+    // Must stay after ':id/edit' above — otherwise ':id' would capture the literal segment 'edit'.
+    path: ':id',
+    loadComponent: () => import('./detail/user-detail.component').then((m) => m.UserDetailComponent),
+    canActivate: [permissionGuard],
+    data: { title: "Détail de l'utilisateur", requiresFullAccess: true },
+  },
 ];

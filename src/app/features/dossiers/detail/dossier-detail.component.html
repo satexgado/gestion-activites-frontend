@@ -159,6 +159,22 @@
         @if (processTemplate()) {
           <ds-process-stepper [steps]="processSteps()" layout="vertical" />
         }
+
+        @if (authService.isFullAccess && processTemplate(); as template) {
+          <div class="etape-override">
+            <label for="etape-override-select" class="text-xs etape-override__label">Aller directement à une étape (admin)</label>
+            <div class="etape-override__controls">
+              <select id="etape-override-select" class="input" [value]="defaultEtapeCode()" (change)="onEtapeSelectionChange($any($event.target).value)">
+                @for (step of template.etapes; track step.code) {
+                  <option [value]="step.code">{{ step.ordre }}. {{ step.label }}</option>
+                }
+              </select>
+              <button type="button" class="btn btn--secondary" [disabled]="working() || writeBlocked()" [title]="writeBlocked() ? 'Indisponible hors-ligne' : null" (click)="goToEtape()">
+                <i class="fas fa-random"></i> Aller à cette étape
+              </button>
+            </div>
+          </div>
+        }
       </ds-card>
 
       <ds-card class="section-card">
@@ -317,7 +333,7 @@
           <div class="info-list__row">
             <dt class="text-xs">Responsable</dt>
             <dd class="text-sm">
-              {{ d.assigneeId ? ('Agent #' + d.assigneeId) : 'Non assigné' }}
+              <app-user-link [userId]="d.assignee?.id ?? null" [name]="d.assignee?.name ?? 'Non assigné'" />
               @if (hasPendingAssign()) {
                 <span class="text-xs">(auto-assignation en attente de synchro)</span>
               }
@@ -333,7 +349,7 @@
             <li class="history-item">
               <span class="text-xs history-item__date">{{ event.createdAt | date: 'd MMM, HH:mm' }}</span>
               <span class="text-sm history-item__label">{{ event.libelle }}</span>
-              <span class="text-xs history-item__author">{{ event.auteur }}</span>
+              <span class="text-xs history-item__author"><app-user-link [userId]="event.auteurId ?? null" [name]="event.auteur" /></span>
             </li>
           }
         </ul>

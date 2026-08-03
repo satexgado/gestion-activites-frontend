@@ -35,6 +35,7 @@ const DOSSIER_TYPE_LABELS: Record<DossierType, string> = {
   [DossierType.CarteGrise]: 'Carte grise',
   [DossierType.Immatriculation]: 'Immatriculation',
   [DossierType.ChangementTitulaire]: 'Changement de titulaire',
+  [DossierType.VehiculeImporte]: 'Véhicule importé',
 };
 
 @Component({

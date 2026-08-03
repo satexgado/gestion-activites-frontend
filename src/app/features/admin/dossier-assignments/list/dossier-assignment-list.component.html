@@ -92,17 +92,20 @@
                 </td>
                 <td><ds-badge [variant]="statusVariant(dossier.statut)">{{ statusLabel(dossier.statut) }}</ds-badge></td>
                 <td>
-                  <select
-                    class="assignee-select"
-                    aria-label="Responsable du dossier"
-                    [ngModel]="dossier.assignee?.id ?? null"
-                    (ngModelChange)="onReassign(dossier, $event)"
-                  >
-                    <option [ngValue]="null">Non assigné</option>
-                    @for (user of assignableUsers(); track user.id) {
-                      <option [ngValue]="user.id">{{ user.name }}</option>
-                    }
-                  </select>
+                  <div class="cell-link">
+                    <select
+                      class="assignee-select"
+                      aria-label="Responsable du dossier"
+                      [ngModel]="dossier.assignee?.id ?? null"
+                      (ngModelChange)="onReassign(dossier, $event)"
+                    >
+                      <option [ngValue]="null">Non assigné</option>
+                      @for (user of assignableUsers(); track user.id) {
+                        <option [ngValue]="user.id">{{ user.name }}</option>
+                      }
+                    </select>
+                    <app-user-link-icon [userId]="dossier.assignee?.id ?? null" />
+                  </div>
                 </td>
               </tr>
             }
@@ -167,18 +170,21 @@
 
             <div class="assignment-card__footer">
               <label class="assignment-card__label" [attr.for]="'assignee-' + dossier.id">Responsable</label>
-              <select
-                [id]="'assignee-' + dossier.id"
-                class="assignee-select"
-                aria-label="Responsable du dossier"
-                [ngModel]="dossier.assignee?.id ?? null"
-                (ngModelChange)="onReassign(dossier, $event)"
-              >
-                <option [ngValue]="null">Non assigné</option>
-                @for (user of assignableUsers(); track user.id) {
-                  <option [ngValue]="user.id">{{ user.name }}</option>
-                }
-              </select>
+              <div class="cell-link">
+                <select
+                  [id]="'assignee-' + dossier.id"
+                  class="assignee-select"
+                  aria-label="Responsable du dossier"
+                  [ngModel]="dossier.assignee?.id ?? null"
+                  (ngModelChange)="onReassign(dossier, $event)"
+                >
+                  <option [ngValue]="null">Non assigné</option>
+                  @for (user of assignableUsers(); track user.id) {
+                    <option [ngValue]="user.id">{{ user.name }}</option>
+                  }
+                </select>
+                <app-user-link-icon [userId]="dossier.assignee?.id ?? null" />
+              </div>
             </div>
           </li>
         }

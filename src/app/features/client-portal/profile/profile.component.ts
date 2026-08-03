@@ -4,6 +4,7 @@ import { PortalProfileService } from '../data/portal-profile.service';
 import { Client } from '../../../core/models/client/client.model';
 import { NotificationService } from '../../../core/services/notification.service';
 import { clientDisplayName } from '../../../core/utils/client-display-name.util';
+import { vibrateTap } from '../../../core/utils/haptics.util';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsAvatarComponent } from '../../../design-system/ui/ds-avatar/ds-avatar.component';
 import { EmptyStateComponent } from '../../../shared';
@@ -55,6 +56,21 @@ export class ProfileComponent implements OnInit {
       error: () => {
         this.saving.set(false);
         this.notifications.error('Impossible de mettre à jour votre profil.');
+      },
+    });
+  }
+
+  protected toggleEmailNotifications(): void {
+    const current = this.client();
+    if (!current) return;
+    vibrateTap();
+    const next = !current.emailNotificationsEnabled;
+    this.client.set({ ...current, emailNotificationsEnabled: next });
+    this.portalProfileService.update({ emailNotificationsEnabled: next }).subscribe({
+      next: (client) => this.client.set(client),
+      error: () => {
+        this.client.set(current);
+        this.notifications.error('Impossible de mettre à jour vos préférences email.');
       },
     });
   }

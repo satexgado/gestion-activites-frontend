@@ -50,6 +50,7 @@ export interface ImportLog {
   errors: ImportLogError[];
   /** Only set once an export (direction='export') reaches status 'success'. */
   outputFilename?: string | null;
+  actorId: number | null;
   actorName: string;
   createdAt: string;
 }

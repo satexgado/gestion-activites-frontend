@@ -101,6 +101,9 @@
                   <button type="button" class="icon-btn" title="Aperçu du rôle" aria-label="Aperçu du rôle" (click)="openUserPreview(user)">
                     <i class="fas fa-search-plus"></i>
                   </button>
+                  <a [routerLink]="[user.id]" class="icon-btn" title="Voir" aria-label="Voir">
+                    <i class="fas fa-eye"></i>
+                  </a>
                   <a [routerLink]="[user.id, 'edit']" class="icon-btn" title="Modifier" aria-label="Modifier">
                     <i class="fas fa-pen"></i>
                   </a>
@@ -158,6 +161,9 @@
                 <button type="button" class="icon-btn" title="Aperçu du rôle" aria-label="Aperçu du rôle" (click)="openUserPreview(user)">
                   <i class="fas fa-search-plus"></i>
                 </button>
+                <a [routerLink]="[user.id]" class="icon-btn" title="Voir" aria-label="Voir">
+                  <i class="fas fa-eye"></i>
+                </a>
                 <a [routerLink]="[user.id, 'edit']" class="icon-btn" title="Modifier" aria-label="Modifier">
                   <i class="fas fa-pen"></i>
                 </a>

@@ -91,7 +91,9 @@
         @if (topActor(); as actor) {
           <div class="activity-sparkline__stat">
             <span class="text-xs activity-sparkline__stat-label">Plus actif</span>
-            <span class="text-sm activity-sparkline__stat-value">{{ actor.name }} ({{ actor.count }})</span>
+            <span class="text-sm activity-sparkline__stat-value">
+              <app-user-link [userId]="actor.id" [name]="actor.name" /> ({{ actor.count }})
+            </span>
           </div>
         }
       </div>
@@ -131,6 +133,7 @@
                   <ds-avatar [name]="log.actorName" [variant]="actionVariant(log.action) === 'danger' ? 'danger' : 'accent'" size="md" />
                   <span class="text-sm activity-row__actor-name">{{ log.actorName }}</span>
                 </button>
+                <app-user-link-icon [userId]="log.actorId" />
                 <span class="text-sm activity-row__description">{{ log.description }}</span>
                 <span class="activity-row__meta">
                   <ds-badge [variant]="actionVariant(log.action)">{{ actionLabel(log.action) }}</ds-badge>

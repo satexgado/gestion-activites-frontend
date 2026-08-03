@@ -2,6 +2,7 @@ import { Component, ElementRef, HostListener, OnInit, inject, input, signal } fr
 import { Router } from '@angular/router';
 import { NotificationsFeedService } from '../../services/notifications-feed.service';
 import { AppNotification } from '../../models/notification/notification.model';
+import { UserLinkIconComponent } from '../../../shared';
 
 const TYPE_ICONS: Record<string, string> = {
   creation: 'fas fa-plus-circle',
@@ -23,7 +24,7 @@ const TYPE_ICONS: Record<string, string> = {
  */
 @Component({
   selector: 'app-notifications-bell',
-  imports: [],
+  imports: [UserLinkIconComponent],
   templateUrl: './notifications-bell.component.html',
   styleUrl: './notifications-bell.component.scss',
 })

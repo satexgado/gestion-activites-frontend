@@ -14,7 +14,7 @@ export class PortalProfileService {
     return this.http.get<Client>(`${this.apiUrl}/portal/profile`);
   }
 
-  update(payload: { telephone: string; adresse: string }): Observable<Client> {
+  update(payload: Partial<{ telephone: string; adresse: string; emailNotificationsEnabled: boolean }>): Observable<Client> {
     return this.http.patch<Client>(`${this.apiUrl}/portal/profile`, payload);
   }
 }

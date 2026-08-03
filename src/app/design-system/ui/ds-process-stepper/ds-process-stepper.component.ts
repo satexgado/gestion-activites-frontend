@@ -1,4 +1,5 @@
 import { Component, input } from '@angular/core';
+import { UserLinkComponent } from '../../../shared/ui/user-link/user-link.component';
 
 export type ProcessStepState = 'done' | 'current' | 'upcoming' | 'cancelled';
 
@@ -6,7 +7,10 @@ export type ProcessStepState = 'done' | 'current' | 'upcoming' | 'cancelled';
 export interface ProcessStepView {
   label: string;
   state: ProcessStepState;
+  /** Date/status text only — the author, if any, is rendered separately via auteurId/auteurName so it can be a link. */
   meta?: string;
+  auteurId?: number | null;
+  auteurName?: string;
 }
 
 /**
@@ -18,6 +22,7 @@ export interface ProcessStepView {
 @Component({
   selector: 'ds-process-stepper',
   standalone: true,
+  imports: [UserLinkComponent],
   templateUrl: './ds-process-stepper.component.html',
   styleUrl: './ds-process-stepper.component.scss',
 })

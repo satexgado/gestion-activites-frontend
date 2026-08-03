@@ -1,7 +1,7 @@
 import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { forkJoin } from 'rxjs';
-import { EmptyStateComponent, SparklineComponent, SparklinePoint } from '../../../../shared';
+import { EmptyStateComponent, SparklineComponent, SparklinePoint, UserLinkComponent, UserLinkIconComponent } from '../../../../shared';
 import { ActivityLogService } from '../data/activity-log.service';
 import { AdminUserService } from '../../users/data/admin-user.service';
 import { ActivityLog, ActivityLogFilter, ActivityLogTopActor } from '../../../../core/models/admin/activity-log.model';
@@ -44,7 +44,17 @@ const GROUP_LABELS: Record<string, string> = {
 
 @Component({
   selector: 'app-activity-log-list',
-  imports: [DatePipe, EmptyStateComponent, DsCardComponent, DsBadgeComponent, DsPaginationComponent, SparklineComponent, DsAvatarComponent],
+  imports: [
+    DatePipe,
+    EmptyStateComponent,
+    DsCardComponent,
+    DsBadgeComponent,
+    DsPaginationComponent,
+    SparklineComponent,
+    DsAvatarComponent,
+    UserLinkComponent,
+    UserLinkIconComponent,
+  ],
   templateUrl: './activity-log-list.component.html',
   styleUrl: './activity-log-list.component.scss',
 })

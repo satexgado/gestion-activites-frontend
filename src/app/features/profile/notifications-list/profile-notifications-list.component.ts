@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 import { NotificationsFeedService } from '../../../core/services/notifications-feed.service';
 import { AppNotification } from '../../../core/models/notification/notification.model';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
-import { EmptyStateComponent } from '../../../shared';
+import { EmptyStateComponent, UserLinkIconComponent } from '../../../shared';
 import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/ds-pagination.component';
 import { ScrollMemoryService } from '../../../core/services/scroll-memory.service';
 
@@ -22,7 +22,7 @@ const TYPE_ICONS: Record<string, string> = {
 
 @Component({
   selector: 'app-profile-notifications-list',
-  imports: [EmptyStateComponent, DsPaginationComponent],
+  imports: [EmptyStateComponent, DsPaginationComponent, UserLinkIconComponent],
   templateUrl: './profile-notifications-list.component.html',
   styleUrl: './profile-notifications-list.component.scss',
 })

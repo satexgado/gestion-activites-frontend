@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
-import { EmptyStateComponent } from '../../../shared';
+import { EmptyStateComponent, UserLinkComponent } from '../../../shared';
 import { TitulaireService } from '../../vehicles/data/titulaire.service';
 import { VehicleService } from '../../vehicles/data/vehicle.service';
 import { DossierService } from '../../dossiers/data/dossier.service';
@@ -23,7 +23,7 @@ import { DsAvatarComponent } from '../../../design-system/ui/ds-avatar/ds-avatar
 
 @Component({
   selector: 'app-titulaire-detail',
-  imports: [RouterLink, DatePipe, EmptyStateComponent, DsCardComponent, DsBadgeComponent, DsAvatarComponent],
+  imports: [RouterLink, DatePipe, EmptyStateComponent, DsCardComponent, DsBadgeComponent, DsAvatarComponent, UserLinkComponent],
   templateUrl: './titulaire-detail.component.html',
   styleUrl: './titulaire-detail.component.scss',
 })

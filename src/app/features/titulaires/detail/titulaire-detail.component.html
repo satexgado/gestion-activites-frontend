@@ -193,7 +193,7 @@
                     <ds-badge [variant]="actionVariant(log.action)">{{ actionLabel(log.action) }}</ds-badge>
                     {{ log.description }}
                   </span>
-                  <span class="text-xs history-item__author">{{ log.actorName }}</span>
+                  <span class="text-xs history-item__author"><app-user-link [userId]="log.actorId" [name]="log.actorName" /></span>
                 </li>
               }
             </ul>

@@ -74,6 +74,23 @@
       </div>
     </form>
   </ds-card>
+
+  <ds-card class="section-card">
+    <div class="form-section__header">
+      <i class="far fa-envelope"></i>
+      <h2>Préférences email</h2>
+    </div>
+    <div class="toggle-row">
+      <div class="toggle-row__body">
+        <span class="toggle-row__title">Recevoir les emails de notification</span>
+        <span class="toggle-row__subtitle">Mises à jour de dossier, documents, paiements et rappels d'échéance</span>
+      </div>
+      <div class="toggle-switch" (click)="toggleEmailNotifications()">
+        <input type="checkbox" [checked]="c.emailNotificationsEnabled" aria-label="Recevoir les emails de notification" readonly />
+        <span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span>
+      </div>
+    </div>
+  </ds-card>
 } @else {
   <app-empty-state
     icon="fas fa-exclamation-triangle"

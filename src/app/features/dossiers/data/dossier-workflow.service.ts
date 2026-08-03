@@ -35,6 +35,11 @@ export class DossierWorkflowService {
     return this.http.post<Dossier>(`${this.apiUrl}/dossiers/${dossierId}/confirm-prix`, { prix });
   }
 
+  /** Admin-only (server-side: hasFullAccess()) — jump directly to any étape, including backward or reopening a closed dossier. */
+  setEtape(dossierId: number, etapeCode: string): Observable<Dossier> {
+    return this.http.post<Dossier>(`${this.apiUrl}/dossiers/${dossierId}/set-etape`, { etapeCode });
+  }
+
   downloadInvoice(dossierId: number): Observable<Blob> {
     return this.http.get(`${this.apiUrl}/dossiers/${dossierId}/facture`, { responseType: 'blob' });
   }

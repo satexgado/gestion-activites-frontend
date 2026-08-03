@@ -47,6 +47,8 @@ export interface DossierEvent {
   type: string;
   libelle: string;
   auteur: string;
+  /** Null for client-portal-triggered events, or events created before this field existed. */
+  auteurId?: number | null;
   createdAt: string;
 }
 
@@ -76,6 +78,11 @@ export interface DossierTarifSpecifiqueSummary {
   dateEffet: string;
 }
 
+export interface DossierAssigneeSummary {
+  id: number;
+  name: string;
+}
+
 export interface Dossier {
   id: number;
   reference: string;
@@ -93,6 +100,8 @@ export interface Dossier {
   client?: DossierClientSummary;
   vehicle?: DossierVehicleSummary;
   processTemplate?: DossierProcessTemplateSummary;
+  /** Present only when eager-loaded server-side (dossier detail) — resolves assigneeId to a display name. */
+  assignee?: DossierAssigneeSummary;
   /** Frozen at creation — never recomputed even if the source tariff changes afterward. Visible to the client portal too. */
   prix: number | null;
   totalPaye: number;

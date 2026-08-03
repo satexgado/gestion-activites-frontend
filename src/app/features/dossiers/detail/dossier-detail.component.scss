@@ -45,6 +45,29 @@
   flex-wrap: wrap;
 }
 
+.etape-override {
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px dashed var(--color-border);
+
+  &__label {
+    display: block;
+    color: var(--color-text-tertiary);
+    margin-bottom: var(--space-2);
+  }
+
+  &__controls {
+    display: flex;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+
+    select {
+      flex: 1 1 220px;
+      min-width: 0;
+    }
+  }
+}
+
 // ---- Loading skeleton — .skeleton/.skeleton--text base in _primitives.scss ----
 .skeleton--ref { width: 130px; height: 22px; }
 .skeleton--badge { width: 76px; }

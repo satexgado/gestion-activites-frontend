@@ -13,6 +13,8 @@ export interface Client {
   telephone?: string;
   adresse?: string;
   identifiantLegal?: string;
+  /** Client's opt-in/out for dossier notification emails — see PortalProfileController/DossierNotificationService. */
+  emailNotificationsEnabled: boolean;
   createdAt: string;
   updatedAt: string;
   /** Present only on list responses (see ClientController@index). */

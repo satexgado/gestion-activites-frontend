@@ -4,7 +4,13 @@ import { DatePipe } from '@angular/common';
 import { DsProcessStepperComponent, ProcessStepView } from '../../../design-system/ui/ds-process-stepper/ds-process-stepper.component';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { FileUploadComponent, FileUploadValue, HelpTooltipComponent, FilePickerDrawerComponent } from '../../../shared';
+import {
+  FileUploadComponent,
+  FileUploadValue,
+  HelpTooltipComponent,
+  FilePickerDrawerComponent,
+  UserLinkComponent,
+} from '../../../shared';
 import { DossierService } from '../data/dossier.service';
 import { DossierWorkflowService } from '../data/dossier-workflow.service';
 import { ClientService } from '../../clients/data/client.service';
@@ -58,6 +64,7 @@ interface DossierDetailSnapshot {
     FacturationCardComponent,
     FilePickerDrawerComponent,
     DsProcessStepperComponent,
+    UserLinkComponent,
   ],
   providers: [DatePipe],
   templateUrl: './dossier-detail.component.html',
@@ -126,6 +133,9 @@ export class DossierDetailComponent implements OnInit, OnDestroy {
   protected readonly pickerSearch = signal('');
   private pickerTarget: DossierDocument | null = null;
 
+  /** Admin-only "Aller à cette étape" selector — null means "not yet touched", falls back to defaultEtapeCode(). */
+  protected readonly selectedEtapeCode = signal<string | null>(null);
+
   ngOnInit(): void {
     this.documentTypeService.list({ per_page: 100 }).subscribe((response) => {
       this.documentTypes.set(new Map(response.data.map((dt) => [dt.id, dt])));
@@ -192,8 +202,12 @@ export class DossierDetailComponent implements OnInit, OnDestroy {
       const state = this.stepState(step, i);
       const event = this.stepEvent(step, i);
       let meta: string | undefined;
+      let auteurId: number | null | undefined;
+      let auteurName: string | undefined;
       if (state === 'done' && event) {
-        meta = `${this.datePipe.transform(event.createdAt, 'd MMM')}${event.auteur ? ' · ' + event.auteur : ''}`;
+        meta = this.datePipe.transform(event.createdAt, 'd MMM') ?? undefined;
+        auteurId = event.auteurId;
+        auteurName = event.auteur || undefined;
       } else if (state === 'current' && event) {
         meta = `En cours depuis le ${this.datePipe.transform(event.createdAt, 'd MMM')}`;
       } else if (state === 'cancelled') {
@@ -201,9 +215,12 @@ export class DossierDetailComponent implements OnInit, OnDestroy {
       } else {
         meta = 'À venir';
       }
-      return { label: step.label, state, meta };
+      return { label: step.label, state, meta, auteurId, auteurName };
     });
   });
+
+  /** Admin étape-picker's effective value: whatever was last chosen, or the dossier's current étape until then. */
+  protected readonly defaultEtapeCode = computed(() => this.selectedEtapeCode() ?? this.dossier()?.etapeCourante ?? '');
 
   /** Step state for the process tracker — derived from etapeCourante's position in the template, not stored separately. */
   protected stepState(step: ProcessStep, index: number): ProcessStepView['state'] {
@@ -230,7 +247,7 @@ export class DossierDetailComponent implements OnInit, OnDestroy {
   }
 
 /** Reached-on event for a step: the creation event for the first step, otherwise the matching "etape" event, if the dossier has already reached it. */
-  protected stepEvent(step: ProcessStep, index: number): { createdAt: string; auteur: string } | null {
+  protected stepEvent(step: ProcessStep, index: number): { createdAt: string; auteur: string; auteurId?: number | null } | null {
     const dossier = this.dossier();
     if (!dossier) {
       return null;
@@ -345,6 +362,51 @@ export class DossierDetailComponent implements OnInit, OnDestroy {
         this.notifications.error(isNetworkFailure(err) ? 'Hors-ligne — cette action ne peut pas être mise en file d\'attente.' : 'Impossible de rejeter ce dossier.');
       },
     });
+  }
+
+  protected onEtapeSelectionChange(code: string): void {
+    this.selectedEtapeCode.set(code);
+  }
+
+  /**
+   * Admin-only — jumps directly to any étape (forward, backward, or the current one on a
+   * closed dossier, which reopens it). Server-side gated by hasFullAccess(); the button
+   * driving this is only rendered for authService.isFullAccess in the template, this is
+   * defense in depth, not the actual authorization boundary.
+   */
+  protected goToEtape(): void {
+    if (this.blockIfOffline()) {
+      return;
+    }
+    const dossier = this.dossier();
+    const etapeCode = this.defaultEtapeCode();
+    if (!dossier || !etapeCode) {
+      return;
+    }
+    const step = this.processTemplate()?.etapes.find((s) => s.code === etapeCode);
+    this.confirmDialog
+      .confirm({
+        title: "Changer l'étape",
+        message: `Aller directement à l'étape « ${step?.label ?? etapeCode} » ?`,
+        danger: false,
+      })
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
+        this.working.set(true);
+        this.workflowService.setEtape(dossier.id, etapeCode).subscribe({
+          next: (updated) => {
+            this.selectedEtapeCode.set(null);
+            this.applyUpdatedDossier(updated);
+            this.notifications.success('Étape mise à jour.');
+          },
+          error: (err) => {
+            this.working.set(false);
+            this.notifications.error(
+              isNetworkFailure(err) ? "Hors-ligne — cette action ne peut pas être mise en file d'attente." : "Impossible de changer l'étape de ce dossier."
+            );
+          },
+        });
+      });
   }
 
   protected deleteDossier(): void {

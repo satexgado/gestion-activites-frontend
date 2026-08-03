@@ -39,7 +39,7 @@
           <span class="notif-item__body">
             <span class="text-sm notif-item__label">{{ notification.libelle }}</span>
             <span class="text-xs notif-item__meta">
-              {{ notification.dossierReference }} · {{ timeAgo(notification.createdAt) }}
+              {{ notification.dossierReference }} · {{ notification.auteur }} · {{ timeAgo(notification.createdAt) }}
             </span>
           </span>
           @if (!notification.readAt) {
@@ -47,6 +47,7 @@
             <span class="sr-only">Non lu</span>
           }
         </button>
+        <app-user-link-icon [userId]="notification.auteurId" />
       </li>
     }
   </ul>

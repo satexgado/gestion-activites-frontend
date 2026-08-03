@@ -23,8 +23,13 @@
       </span>
       <div class="ds-process-stepper__body">
         <span class="text-base ds-process-stepper__label">{{ step.label }}</span>
-        @if (step.meta) {
-          <span class="text-xs ds-process-stepper__meta">{{ step.meta }}</span>
+        @if (step.meta || step.auteurName) {
+          <span class="text-xs ds-process-stepper__meta">
+            {{ step.meta }}
+            @if (step.auteurName) {
+              · <app-user-link [userId]="step.auteurId ?? null" [name]="step.auteurName" />
+            }
+          </span>
         }
       </div>
     </li>

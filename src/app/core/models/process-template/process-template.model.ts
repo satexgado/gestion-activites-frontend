@@ -2,6 +2,7 @@ export enum DossierType {
   CarteGrise = 'carte_grise',
   Immatriculation = 'immatriculation',
   ChangementTitulaire = 'changement_titulaire',
+  VehiculeImporte = 'vehicule_importe',
 }
 
 export interface ProcessStep {
