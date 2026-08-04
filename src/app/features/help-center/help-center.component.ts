@@ -31,7 +31,16 @@ export class HelpCenterComponent implements OnInit {
   protected readonly checklistVisibility = inject(ChecklistVisibilityService);
   private readonly notifications = inject(NotificationService);
 
-  protected readonly chapters = computed(() => HELP_CHAPTERS.filter((chapter) => canSeeGatedItem(chapter, this.authService)));
+  /** true si ce centre d'aide est monté à /portal/aide, false pour /aide (back-office) — HelpCenterComponent est recréé par Angular à chaque changement entre les deux routes, donc ce n'est jamais la même instance. */
+  private readonly isPortalContext = this.router.url.startsWith('/portal');
+
+  protected readonly chapters = computed(() =>
+    HELP_CHAPTERS.filter(
+      (chapter) =>
+        canSeeGatedItem(chapter, this.authService) &&
+        (!chapter.route || chapter.route.startsWith('/portal') === this.isPortalContext)
+    )
+  );
 
   protected readonly activeChapterId = signal<string | null>(null);
   protected readonly activeContent = signal<HelpChapterContent | null>(null);
