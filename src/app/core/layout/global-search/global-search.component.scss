@@ -1,3 +1,6 @@
+// .input primitive (used by the mobile drawer's own input) lives in
+// styles/_primitives.scss.
+//
 // Mirrors the .topbar__search container styling that used to wrap the old
 // inert <input> directly in backoffice-shell — kept local here since this
 // component now owns the whole search concern.
@@ -6,6 +9,39 @@
   flex: 1;
   max-width: 360px;
   display: block;
+}
+
+.global-search__mobile-trigger {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  border: none;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  flex-shrink: 0;
+  font-size: var(--text-base);
+
+  &:hover {
+    background: var(--color-sunken);
+    color: var(--color-text-primary);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--focus-ring);
+  }
+
+  @media (max-width: 768px) {
+    display: flex;
+  }
+}
+
+.global-search__mobile-input-wrapper {
+  margin-bottom: var(--space-4);
 }
 
 .global-search {
@@ -37,6 +73,23 @@
     &::placeholder {
       color: var(--color-text-tertiary);
     }
+  }
+}
+
+// Below 768px the desktop pill gives way to the small trigger button above,
+// which opens the full-screen drawer further down — same breakpoint the
+// shell used to hide this component entirely at (backoffice-shell no
+// longer does that; this component now handles its own mobile layout).
+// Placed after the .global-search base rule above so it wins the cascade —
+// a media-scoped rule doesn't outrank a later rule of equal specificity.
+@media (max-width: 768px) {
+  :host {
+    flex: 0 0 auto;
+    max-width: none;
+  }
+
+  .global-search {
+    display: none;
   }
 }
 

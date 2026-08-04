@@ -1,4 +1,5 @@
 import { Component, ElementRef, HostListener, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
 import { Subject } from 'rxjs';
@@ -18,6 +19,7 @@ import { dossierStatusVariant } from '../../utils/status-variant.util';
 import { FINANCIAL_STATUS_LABELS, financialStatusVariant } from '../../utils/financial-status.util';
 import { clientDisplayName } from '../../utils/client-display-name.util';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
+import { PreviewDrawerComponent } from '../../../shared/ui/preview-drawer/preview-drawer.component';
 import { AuthService } from '../../services/auth.service';
 import { environment } from '../../../../environments/environment';
 import { CommandDefinition, buildCommandDefinitions } from './command-definitions';
@@ -56,7 +58,7 @@ const RESULTS_PER_GROUP = 5;
  */
 @Component({
   selector: 'app-global-search',
-  imports: [RouterLink, DsBadgeComponent],
+  imports: [RouterLink, DsBadgeComponent, NgTemplateOutlet, PreviewDrawerComponent],
   templateUrl: './global-search.component.html',
   styleUrl: './global-search.component.scss',
 })
@@ -77,10 +79,17 @@ export class GlobalSearchComponent implements OnInit {
 
   protected readonly query = signal('');
   protected readonly open = signal(false);
+  /** Mobile-only: whether the full-screen search drawer is open (see PreviewDrawerComponent usage in the template) — independent from `open`, which only drives the desktop dropdown. */
+  protected readonly mobileOpen = signal(false);
   protected readonly loading = signal(false);
   protected readonly results = signal<SearchResults>(EMPTY_RESULTS);
   protected readonly statusVariant = dossierStatusVariant;
   protected readonly financialVariant = financialStatusVariant;
+
+  /** Shared by the desktop dropdown and the mobile drawer — whether there's anything worth showing below the input. */
+  protected readonly showPanel = computed(
+    () => this.query().trim().length >= MIN_QUERY_LENGTH || !!this.suggestions() || this.recentSearches.recent().length > 0
+  );
 
   private readonly allCommands = buildCommandDefinitions().filter((c) => this.isCommandVisible(c));
 
@@ -214,11 +223,21 @@ export class GlobalSearchComponent implements OnInit {
 
   protected navigateTo(path: (string | number)[]): void {
     this.close();
+    this.closeMobileSearch();
     this.router.navigate(path);
   }
 
   protected close(): void {
     this.open.set(false);
+  }
+
+  protected openMobileSearch(): void {
+    this.mobileOpen.set(true);
+    this.fetchSuggestionsOnce();
+  }
+
+  protected closeMobileSearch(): void {
+    this.mobileOpen.set(false);
   }
 
   private fetchSuggestionsOnce(): void {
