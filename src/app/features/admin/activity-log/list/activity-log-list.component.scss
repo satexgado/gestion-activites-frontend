@@ -207,6 +207,29 @@ ds-card.list-card {
   }
 }
 
+@media (max-width: 768px) {
+  .filters {
+    // .list-toolbar becomes the anchor instead — the button itself can wrap
+    // to anywhere in the flex row on narrow viewports, so anchoring the
+    // panel to it directly pushed it off-screen (right: 0 relative to a
+    // button near the left edge).
+    position: static;
+  }
+
+  .list-toolbar {
+    // Component-scoped override — Angular view encapsulation means this only
+    // affects .list-toolbar within this component's own template.
+    position: relative;
+  }
+
+  .filters__panel {
+    top: calc(100% + var(--space-2));
+    left: var(--space-4);
+    right: var(--space-4);
+    width: auto;
+  }
+}
+
 // ---- Sparkline (match component to data shape — daily volume above the timeline) ----
 .activity-sparkline {
   margin-bottom: var(--space-5);
