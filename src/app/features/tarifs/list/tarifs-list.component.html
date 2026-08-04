@@ -19,38 +19,38 @@
       <span class="skeleton skeleton--text"></span>
     </ds-card>
   } @else {
-    @for (group of baseGroups(); track group.processTemplate.id) {
-      <ds-card class="list-card tarif-base-group">
-        <div class="tarif-base-group__header">
-          <span class="text-base tarif-base-group__label">
-            {{ group.processTemplate.label }}
-            @if (isMostUsedTemplate(group.processTemplate)) {
-              <ds-badge variant="info">★ le plus utilisé</ds-badge>
-            }
-          </span>
-          <a [routerLink]="['base', 'new']" [queryParams]="{ processTemplateId: group.processTemplate.id }" class="btn btn--secondary">
-            <i class="fas fa-plus"></i> Nouveau tarif
-          </a>
-        </div>
+    <div class="tarif-base-grid">
+      @for (group of baseGroups(); track group.processTemplate.id) {
+        <ds-card class="tarif-base-card">
+          <div class="tarif-base-card__header">
+            <span class="text-base tarif-base-card__label">
+              {{ group.processTemplate.label }}
+              @if (isMostUsedTemplate(group.processTemplate)) {
+                <ds-badge variant="info">★ le plus utilisé</ds-badge>
+              }
+            </span>
+            <a [routerLink]="['base', 'new']" [queryParams]="{ processTemplateId: group.processTemplate.id }" class="btn btn--secondary">
+              <i class="fas fa-plus"></i> Nouveau tarif
+            </a>
+          </div>
 
-        @if (group.tarif; as tarif) {
-          <ul class="rule-list">
-            <li class="rule-row">
-              <span class="rule-row__icon"><i class="fas fa-tag"></i></span>
-              <div class="rule-row__body">
-                <span class="text-base rule-row__label">{{ formatFcfa(tarif.montant) }}</span>
-                <span class="text-xs rule-row__meta">À partir du {{ tarif.dateEffet | date: 'dd/MM/yyyy' }}</span>
+          @if (group.tarif; as tarif) {
+            <div class="tarif-row">
+              <span class="tarif-row__icon"><i class="fas fa-tag"></i></span>
+              <div class="tarif-row__body">
+                <span class="text-base mono tarif-row__label">{{ formatFcfa(tarif.montant) }}</span>
+                <span class="text-xs tarif-row__meta">À partir du {{ tarif.dateEffet | date: 'dd/MM/yyyy' }}</span>
               </div>
-              <button type="button" class="icon-btn" title="Voir l'historique" aria-label="Voir l'historique" (click)="openBaseHistory(group.processTemplate)">
+              <button type="button" class="icon-btn icon-btn--framed" title="Voir l'historique" aria-label="Voir l'historique" (click)="openBaseHistory(group.processTemplate)">
                 <i class="fas fa-history"></i>
               </button>
-            </li>
-          </ul>
-        } @else {
-          <p class="text-sm tarifs-section__empty">Aucun tarif de base défini pour ce type de démarche.</p>
-        }
-      </ds-card>
-    }
+            </div>
+          } @else {
+            <p class="text-sm tarifs-section__empty">Aucun tarif de base défini pour ce type de démarche.</p>
+          }
+        </ds-card>
+      }
+    </div>
   }
 </section>
 
@@ -87,40 +87,49 @@
   @if (!tarifsSpecifiquesLoading() && tarifsSpecifiques().length === 0) {
     <app-empty-state icon="fas fa-tags" title="Aucun tarif spécifique" message="Aucun tarif spécifique trouvé." />
   } @else {
-    <ds-card class="list-card">
-      <ul class="rule-list">
-        @if (tarifsSpecifiquesLoading()) {
-          @for (i of [1, 2, 3]; track i) {
-            <li class="rule-row">
-              <span class="skeleton skeleton--icon"></span>
-              <div class="rule-row__body">
-                <span class="skeleton skeleton--text skeleton--label"></span>
-                <span class="skeleton skeleton--text skeleton--meta"></span>
-              </div>
-            </li>
-          }
-        } @else {
-          @for (tarif of tarifsSpecifiques(); track tarif.id) {
-            <li class="rule-row">
-              <span class="rule-row__icon"><i class="fas fa-tags"></i></span>
-              <div class="rule-row__body">
-                <span class="text-base rule-row__label">{{ tarif.clientDisplayName }} · {{ tarif.processTemplateLabel }}</span>
-                <span class="text-xs rule-row__meta">{{ formatFcfa(tarif.montant) }} — à partir du {{ tarif.dateEffet | date: 'dd/MM/yyyy' }}</span>
-                @if (staleSpecifiques().get(tarif.id); as newerBase) {
-                  <span class="text-xs tarifs-section__stale-hint">
-                    <i class="fas fa-exclamation-triangle"></i>
-                    Tarif de base changé depuis le {{ newerBase.dateEffet | date: 'dd/MM/yyyy' }} — à revoir
-                  </span>
-                }
-              </div>
-              <button type="button" class="icon-btn" title="Voir l'historique" aria-label="Voir l'historique" (click)="openSpecifiqueHistory(tarif)">
+    <ul class="tarif-specifique-list">
+      @if (tarifsSpecifiquesLoading()) {
+        @for (i of [1, 2, 3]; track i) {
+          <li class="tarif-row tarif-row--card">
+            <span class="skeleton skeleton--icon"></span>
+            <div class="tarif-row__body">
+              <span class="skeleton skeleton--text skeleton--label"></span>
+              <span class="skeleton skeleton--text skeleton--meta"></span>
+            </div>
+          </li>
+        }
+      } @else {
+        @for (tarif of tarifsSpecifiques(); track tarif.id) {
+          <li class="tarif-row tarif-row--card" [class.tarif-row--stale]="staleSpecifiques().has(tarif.id)">
+            <span class="tarif-row__icon"><i class="fas fa-tags"></i></span>
+            <div class="tarif-row__body">
+              <span class="text-base tarif-row__label">{{ tarif.clientDisplayName }} · {{ tarif.processTemplateLabel }}</span>
+              <span class="text-xs mono tarif-row__meta">{{ formatFcfa(tarif.montant) }} — à partir du {{ tarif.dateEffet | date: 'dd/MM/yyyy' }}</span>
+              @if (staleSpecifiques().get(tarif.id); as newerBase) {
+                <span class="text-xs tarif-row__stale-hint">
+                  <i class="fas fa-exclamation-triangle"></i>
+                  Tarif de base changé depuis le {{ newerBase.dateEffet | date: 'dd/MM/yyyy' }} — à revoir
+                </span>
+              }
+            </div>
+            <div class="tarif-row__actions">
+              <a
+                [routerLink]="['specifiques', 'new']"
+                [queryParams]="{ clientId: tarif.clientId, clientLabel: tarif.clientDisplayName, processTemplateId: tarif.processTemplateId }"
+                class="icon-btn icon-btn--framed"
+                title="Nouveau tarif pour ce client et cette démarche"
+                aria-label="Nouveau tarif pour ce client et cette démarche"
+              >
+                <i class="fas fa-plus"></i>
+              </a>
+              <button type="button" class="icon-btn icon-btn--framed" title="Voir l'historique" aria-label="Voir l'historique" (click)="openSpecifiqueHistory(tarif)">
                 <i class="fas fa-history"></i>
               </button>
-            </li>
-          }
+            </div>
+          </li>
         }
-      </ul>
-    </ds-card>
+      }
+    </ul>
   }
 </section>
 

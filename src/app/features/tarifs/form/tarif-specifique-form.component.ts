@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { ReactiveFormsModule, Validators, NonNullableFormBuilder } from '@angular/forms';
-import { RouterLink, Router } from '@angular/router';
+import { ActivatedRoute, RouterLink, Router } from '@angular/router';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { TarifSpecifiqueService } from '../data/tarif-specifique.service';
@@ -36,6 +36,7 @@ export class TarifSpecifiqueFormComponent implements OnInit {
   private readonly processTemplateService = inject(ProcessTemplateService);
   private readonly clientService = inject(ClientService);
   private readonly notifications = inject(NotificationService);
+  private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly formDraftService = inject(FormDraftService);
   private readonly destroyRef = inject(DestroyRef);
@@ -57,6 +58,15 @@ export class TarifSpecifiqueFormComponent implements OnInit {
       .pipe(map((response) => response.data.map((c) => ({ id: c.id, label: clientDisplayName(c) }))));
 
   protected readonly clientSuggestions = (): Observable<SearchableSelectSuggestions> => this.clientService.suggestions();
+
+  /** Display fallback for the Client field when arriving pre-filled from a "Nouveau tarif
+   * pour ce client" row button (tarifs-list) — the client may not be among the first
+   * search results/suggestions, so ds-searchable-select needs { id, label } directly. */
+  protected readonly initialClientOption = computed<SearchableSelectOption | null>(() => {
+    const id = this.route.snapshot.queryParamMap.get('clientId');
+    const label = this.route.snapshot.queryParamMap.get('clientLabel');
+    return id && label ? { id: Number(id), label } : null;
+  });
 
   /** Lazy "Tous" page for the Client combobox — same alphabetical default order as the rest of the app's client list. */
   protected readonly clientLoadAll = (offset: number, limit: number): Observable<SearchableSelectOption[]> =>
@@ -82,6 +92,15 @@ export class TarifSpecifiqueFormComponent implements OnInit {
 
     this.form.controls.clientId.valueChanges.subscribe(() => this.resolveTarif());
     this.form.controls.processTemplateId.valueChanges.subscribe(() => this.resolveTarif());
+
+    const preselectedClientId = this.route.snapshot.queryParamMap.get('clientId');
+    const preselectedTemplateId = this.route.snapshot.queryParamMap.get('processTemplateId');
+    if (preselectedClientId) {
+      this.form.controls.clientId.setValue(Number(preselectedClientId));
+    }
+    if (preselectedTemplateId) {
+      this.form.controls.processTemplateId.setValue(Number(preselectedTemplateId));
+    }
   }
 
   private resolveTarif(): void {

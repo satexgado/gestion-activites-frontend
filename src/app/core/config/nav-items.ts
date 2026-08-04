@@ -143,6 +143,12 @@ export const PORTAL_NAV_ITEMS: NavItem[] = [
     permissions: [Permission.PortalRead],
   },
   {
+    label: 'Mes titulaires',
+    route: '/portal/titulaires',
+    icon: 'fas fa-id-card',
+    permissions: [Permission.PortalRead],
+  },
+  {
     label: 'Documents',
     route: '/portal/documents',
     icon: 'fas fa-folder',

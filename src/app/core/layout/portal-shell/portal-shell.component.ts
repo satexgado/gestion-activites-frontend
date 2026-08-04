@@ -62,6 +62,10 @@ export class PortalShellComponent {
     });
   }
 
+  protected restartTour(): void {
+    this.onboardingService.restart().subscribe();
+  }
+
   private computeNavItems(): NavItem[] {
     return PORTAL_NAV_ITEMS.filter((item) => this.canSeeNavItem(item));
   }

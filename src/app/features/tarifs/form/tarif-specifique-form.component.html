@@ -23,6 +23,7 @@
           [search]="clientSearch"
           [getSuggestions]="clientSuggestions"
           [loadPage]="clientLoadAll"
+          [initialOption]="initialClientOption()"
           [errorMessage]="form.controls.clientId.invalid && form.controls.clientId.touched ? 'Client requis.' : null"
         />
 

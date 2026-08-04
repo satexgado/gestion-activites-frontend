@@ -4,8 +4,10 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { PortalDossierService } from '../data/portal-dossier.service';
 import { PortalVehicleService } from '../data/portal-vehicle.service';
 import { PortalProcessTemplateService } from '../data/portal-process-template.service';
+import { PortalTitulaireService } from '../data/portal-titulaire.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { Vehicle, VehicleType } from '../../../core/models/vehicle/vehicle.model';
+import { Titulaire, TitulaireType } from '../../../core/models/titulaire/titulaire.model';
 import { DossierType, ProcessTemplate } from '../../../core/models/process-template/process-template.model';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
@@ -15,6 +17,7 @@ import {
 } from '../../../design-system/ui/ds-searchable-select/ds-searchable-select.component';
 import { DraftRecoveryBannerComponent } from '../../../shared';
 import { FormDraftHandle, FormDraftService } from '../../../core/services/form-draft.service';
+import { vibrateTap } from '../../../core/utils/haptics.util';
 
 const DOSSIER_TYPE_LABELS: Record<DossierType, string> = {
   [DossierType.CarteGrise]: 'Carte grise',
@@ -34,6 +37,7 @@ export class DossierRequestComponent implements OnInit {
   private readonly portalDossierService = inject(PortalDossierService);
   private readonly portalVehicleService = inject(PortalVehicleService);
   private readonly portalProcessTemplateService = inject(PortalProcessTemplateService);
+  private readonly portalTitulaireService = inject(PortalTitulaireService);
   private readonly notifications = inject(NotificationService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -50,10 +54,19 @@ export class DossierRequestComponent implements OnInit {
   /** Toggles between "pick an existing vehicle" and "add a new one inline" — defaults to add-mode when the client has none on file yet. */
   protected readonly addingVehicle = signal(false);
   protected readonly vehicleTypes = Object.values(VehicleType);
+  protected readonly titulaireTypes = Object.values(TitulaireType);
+  protected readonly titulaires = signal<Titulaire[]>([]);
+  /** True once the user has unchecked "le client est le titulaire" but neither picked an existing titulaire nor filled the new-tiers fields. */
+  protected readonly titulaireIncomplete = signal(false);
 
   /** ds-searchable-select options for Véhicule — already scoped to "my own vehicles" (small, bounded set), simple client-side filtering, no suggestions (portal users have no récents/fréquents signal). */
   protected readonly vehicleOptions = computed<SearchableSelectOption[]>(() =>
     this.vehicles().map((v) => ({ id: v.id, label: `${v.marque} ${v.modele} · ${v.immatriculation || 'sans plaque'}` }))
+  );
+
+  /** Same reasoning as vehicleOptions — a portal client only ever picks among titulaires already linked to one of their own vehicles (see PortalTitulaireService.list()), never an open search. */
+  protected readonly titulaireOptions = computed<SearchableSelectOption[]>(() =>
+    this.titulaires().map((t) => ({ id: t.id, label: t.displayName }))
   );
 
   protected readonly form = this.fb.group({
@@ -68,6 +81,16 @@ export class DossierRequestComponent implements OnInit {
     immatriculation: [''],
     vin: [''],
     dateMiseEnCirculation: [''],
+    // Le client est-il aussi le titulaire (propriétaire légal) du véhicule ? Cas par défaut/le plus fréquent.
+    estTitulaire: this.fb.control<boolean>(true),
+    titulaireId: this.fb.control<number | null>(null),
+    titulaireType: this.fb.control<TitulaireType | ''>(''),
+    titulaireNom: [''],
+    titulairePrenom: [''],
+    titulaireNomLegal: [''],
+    titulaireEmail: ['', Validators.email],
+    titulaireTelephone: [''],
+    titulaireAdresse: [''],
   });
 
   ngOnInit(): void {
@@ -98,6 +121,8 @@ export class DossierRequestComponent implements OnInit {
       error: () => this.vehiclesLoading.set(false),
     });
 
+    this.portalTitulaireService.list().subscribe((titulaires) => this.titulaires.set(titulaires));
+
     this.portalProcessTemplateService.list().subscribe((templates) => {
       this.processTemplates.set(templates);
       if (prefillTemplateId && templates.some((t) => t.id === prefillTemplateId)) {
@@ -127,6 +152,26 @@ export class DossierRequestComponent implements OnInit {
     this.form.controls.vehicleId.setValue(null);
   }
 
+  protected toggleEstTitulaire(): void {
+    vibrateTap();
+    const estTitulaire = !this.newVehicleForm.controls.estTitulaire.value;
+    this.newVehicleForm.controls.estTitulaire.setValue(estTitulaire);
+    if (estTitulaire) {
+      // Retour au cas par défaut : on efface toute sélection/saisie de titulaire tiers.
+      this.newVehicleForm.patchValue({
+        titulaireId: null,
+        titulaireType: '',
+        titulaireNom: '',
+        titulairePrenom: '',
+        titulaireNomLegal: '',
+        titulaireEmail: '',
+        titulaireTelephone: '',
+        titulaireAdresse: '',
+      });
+      this.titulaireIncomplete.set(false);
+    }
+  }
+
   protected submit(): void {
     const addingVehicle = this.addingVehicle();
 
@@ -136,24 +181,47 @@ export class DossierRequestComponent implements OnInit {
       return;
     }
 
-    this.saving.set(true);
-
     if (addingVehicle) {
       const raw = this.newVehicleForm.getRawValue();
-      this.portalVehicleService
-        .createOne({
-          marque: raw.marque,
-          modele: raw.modele,
-          type: raw.type as VehicleType,
-          immatriculation: raw.immatriculation || undefined,
-          vin: raw.vin || undefined,
-          dateMiseEnCirculation: raw.dateMiseEnCirculation || undefined,
-        })
-        .subscribe({
-          next: (vehicle) => this.createDossier(vehicle.id),
-          error: () => this.saving.set(false),
-        });
+
+      if (!raw.estTitulaire && !raw.titulaireId && !raw.titulaireNom && !raw.titulaireNomLegal) {
+        this.titulaireIncomplete.set(true);
+        return;
+      }
+      this.titulaireIncomplete.set(false);
+
+      this.saving.set(true);
+
+      const payload: Partial<Vehicle> & Record<string, unknown> = {
+        marque: raw.marque,
+        modele: raw.modele,
+        type: raw.type as VehicleType,
+        immatriculation: raw.immatriculation || undefined,
+        vin: raw.vin || undefined,
+        dateMiseEnCirculation: raw.dateMiseEnCirculation || undefined,
+        estTitulaire: raw.estTitulaire,
+      };
+
+      if (!raw.estTitulaire) {
+        if (raw.titulaireId) {
+          payload['titulaireId'] = raw.titulaireId;
+        } else {
+          payload['titulaireType'] = raw.titulaireType || undefined;
+          payload['titulaireNom'] = raw.titulaireNom || undefined;
+          payload['titulairePrenom'] = raw.titulairePrenom || undefined;
+          payload['titulaireNomLegal'] = raw.titulaireNomLegal || undefined;
+          payload['titulaireEmail'] = raw.titulaireEmail || undefined;
+          payload['titulaireTelephone'] = raw.titulaireTelephone || undefined;
+          payload['titulaireAdresse'] = raw.titulaireAdresse || undefined;
+        }
+      }
+
+      this.portalVehicleService.createOne(payload).subscribe({
+        next: (vehicle) => this.createDossier(vehicle.id),
+        error: () => this.saving.set(false),
+      });
     } else {
+      this.saving.set(true);
       this.createDossier(this.form.controls.vehicleId.value!);
     }
   }

@@ -5,9 +5,8 @@ import { environment } from '../../../../environments/environment';
 import { Titulaire } from '../../../core/models/titulaire/titulaire.model';
 
 /**
- * Client-portal titulaire access — a single scoped lookup (not a collection), gated
- * server-side to a titulaire that has at least one vehicle managed by the authenticated
- * client (see PortalTitulaireController::show()).
+ * Client-portal titulaire access — gated server-side to titulaires that have at least
+ * one vehicle managed by the authenticated client (see PortalTitulaireController).
  */
 @Injectable({ providedIn: 'root' })
 export class PortalTitulaireService {
@@ -16,5 +15,10 @@ export class PortalTitulaireService {
 
   get(id: number): Observable<Titulaire> {
     return this.http.get<Titulaire>(`${this.apiUrl}/portal/titulaires/${id}`);
+  }
+
+  /** Third-party titulaires linked to one of the client's own vehicles — excludes the client's own self-titulaire row (see index()). */
+  list(): Observable<Titulaire[]> {
+    return this.http.get<Titulaire[]>(`${this.apiUrl}/portal/titulaires`);
   }
 }

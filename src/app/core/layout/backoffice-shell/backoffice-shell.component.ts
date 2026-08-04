@@ -15,6 +15,7 @@ import { GlobalSearchComponent } from '../global-search/global-search.component'
 import { NotificationsBellComponent } from '../notifications-bell/notifications-bell.component';
 import { OnboardingTourComponent } from '../../../shared/ui/onboarding-tour/onboarding-tour.component';
 import { BACKOFFICE_ONBOARDING_STEPS } from '../../config/onboarding-steps';
+import { environment } from '../../../../environments/environment';
 
 /**
  * AutoSuivi back-office shell (redesign) — dark persistent sidebar
@@ -45,6 +46,8 @@ export class BackofficeShellComponent {
   protected readonly onboardingService = inject(OnboardingService);
   protected readonly networkStatus = inject(NetworkStatusService);
   protected readonly onboardingSteps = BACKOFFICE_ONBOARDING_STEPS;
+  // The /design-system route itself is excluded from production builds (see app.routes.ts) — this just hides the nav link in dev-full-access.
+  protected readonly showDesignSystemLink = !environment.production;
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 

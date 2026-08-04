@@ -129,6 +129,25 @@
   }
 }
 
+.field--full {
+  grid-column: 1 / -1;
+}
+
+// .toggle-row/.toggle-switch(*) come from _primitives.scss — only this
+// titulaire-specific block is local (copied from vehicle-form.component.scss).
+.titulaire-block {
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px dashed var(--color-border);
+}
+
+.titulaire-block__divider {
+  margin: var(--space-4) 0 var(--space-3);
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
+  text-align: center;
+}
+
 // ---- Right card — process preview ----
 ds-card.preview-card {
   overflow: hidden;

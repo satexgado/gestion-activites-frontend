@@ -4,16 +4,22 @@ import { PortalGuard } from './core/guards/portal.guard';
 import { AuthResolver } from './core/services/auth.resolver';
 import { BackofficeShellComponent } from './core/layout/backoffice-shell/backoffice-shell.component';
 import { PortalShellComponent } from './core/layout/portal-shell/portal-shell.component';
+import { environment } from '../environments/environment';
 
 export const routes: Routes = [
-  {
-    // Redesign style guide / component reference — no shell, no auth guard.
-    path: 'design-system',
-    loadComponent: () =>
-      import('./design-system/design-system-page/design-system-page.component').then(
-        (m) => m.DesignSystemPageComponent
-      ),
-  },
+  // Redesign style guide / component reference — no shell, no auth guard.
+  // Excluded from production builds entirely (not just hidden from nav).
+  ...(environment.production
+    ? []
+    : [
+        {
+          path: 'design-system',
+          loadComponent: () =>
+            import('./design-system/design-system-page/design-system-page.component').then(
+              (m) => m.DesignSystemPageComponent
+            ),
+        },
+      ]),
   {
     path: 'login',
     resolve: { auth: AuthResolver },

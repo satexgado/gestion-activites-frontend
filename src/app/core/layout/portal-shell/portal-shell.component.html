@@ -47,6 +47,10 @@
         <i class="fas" [class.fa-moon]="themeService.theme() === 'light'" [class.fa-sun]="themeService.theme() === 'dark'"></i>
         {{ themeService.theme() === 'light' ? 'Mode sombre' : 'Mode clair' }}
       </button>
+      <button type="button" class="sidebar__theme-toggle" (click)="restartTour()">
+        <i class="fas fa-map-signs"></i>
+        Revoir la visite guidée
+      </button>
       <button type="button" class="sidebar__logout" (click)="logout()">
         <i class="fas fa-sign-out-alt"></i>
         <span>Se déconnecter</span>
