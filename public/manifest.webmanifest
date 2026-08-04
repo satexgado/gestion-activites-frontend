@@ -1,6 +1,6 @@
 {
-  "name": "AutoSuivi",
-  "short_name": "AutoSuivi",
+  "name": "MAK-IMMAT",
+  "short_name": "MAK-IMMAT",
   "description": "Gestion & suivi de dossiers — immatriculation, carte grise et changement de titulaire.",
   "start_url": "/",
   "scope": "/",
