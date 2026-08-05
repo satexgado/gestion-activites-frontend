@@ -15,29 +15,52 @@ export class DossierWorkflowService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = environment.apiUrl;
 
-  advance(dossierId: number): Observable<Dossier> {
-    return this.http.post<Dossier>(`${this.apiUrl}/dossiers/${dossierId}/advance`, {});
+  /** Optimistic-lock header — sent only when the caller passes the dossier's currently-loaded
+   * updatedAt, so the server can reject with a 409 if someone else modified it meanwhile
+   * (guardOptimisticLock() on the backend). Omitted entirely when not provided. */
+  private lockHeaders(expectedUpdatedAt?: string): { [header: string]: string } | undefined {
+    return expectedUpdatedAt ? { 'If-Unmodified-Since': expectedUpdatedAt } : undefined;
   }
 
-  assign(dossierId: number, assigneeId: number): Observable<Dossier> {
-    return this.http.post<Dossier>(`${this.apiUrl}/dossiers/${dossierId}/assign`, { assigneeId });
+  advance(dossierId: number, expectedUpdatedAt?: string): Observable<Dossier> {
+    return this.http.post<Dossier>(`${this.apiUrl}/dossiers/${dossierId}/advance`, {}, { headers: this.lockHeaders(expectedUpdatedAt) });
   }
 
-  cancel(dossierId: number): Observable<Dossier> {
-    return this.http.post<Dossier>(`${this.apiUrl}/dossiers/${dossierId}/cancel`, {});
+  assign(dossierId: number, assigneeId: number, expectedUpdatedAt?: string): Observable<Dossier> {
+    return this.http.post<Dossier>(
+      `${this.apiUrl}/dossiers/${dossierId}/assign`,
+      { assigneeId },
+      { headers: this.lockHeaders(expectedUpdatedAt) }
+    );
   }
 
-  reject(dossierId: number, motif: string): Observable<Dossier> {
-    return this.http.post<Dossier>(`${this.apiUrl}/dossiers/${dossierId}/reject`, { motif });
+  cancel(dossierId: number, expectedUpdatedAt?: string): Observable<Dossier> {
+    return this.http.post<Dossier>(`${this.apiUrl}/dossiers/${dossierId}/cancel`, {}, { headers: this.lockHeaders(expectedUpdatedAt) });
   }
 
-  confirmPrix(dossierId: number, prix: number): Observable<Dossier> {
-    return this.http.post<Dossier>(`${this.apiUrl}/dossiers/${dossierId}/confirm-prix`, { prix });
+  reject(dossierId: number, motif: string, expectedUpdatedAt?: string): Observable<Dossier> {
+    return this.http.post<Dossier>(
+      `${this.apiUrl}/dossiers/${dossierId}/reject`,
+      { motif },
+      { headers: this.lockHeaders(expectedUpdatedAt) }
+    );
+  }
+
+  confirmPrix(dossierId: number, prix: number, expectedUpdatedAt?: string): Observable<Dossier> {
+    return this.http.post<Dossier>(
+      `${this.apiUrl}/dossiers/${dossierId}/confirm-prix`,
+      { prix },
+      { headers: this.lockHeaders(expectedUpdatedAt) }
+    );
   }
 
   /** Admin-only (server-side: hasFullAccess()) — jump directly to any étape, including backward or reopening a closed dossier. */
-  setEtape(dossierId: number, etapeCode: string): Observable<Dossier> {
-    return this.http.post<Dossier>(`${this.apiUrl}/dossiers/${dossierId}/set-etape`, { etapeCode });
+  setEtape(dossierId: number, etapeCode: string, expectedUpdatedAt?: string): Observable<Dossier> {
+    return this.http.post<Dossier>(
+      `${this.apiUrl}/dossiers/${dossierId}/set-etape`,
+      { etapeCode },
+      { headers: this.lockHeaders(expectedUpdatedAt) }
+    );
   }
 
   downloadInvoice(dossierId: number): Observable<Blob> {

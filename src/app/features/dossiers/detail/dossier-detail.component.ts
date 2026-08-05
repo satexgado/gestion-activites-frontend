@@ -1,5 +1,7 @@
 import { Component, DestroyRef, ElementRef, OnDestroy, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription, interval } from 'rxjs';
+import { filter, switchMap } from 'rxjs/operators';
 import { DatePipe } from '@angular/common';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { DsProcessStepperComponent, ProcessStepView } from '../../../design-system/ui/ds-process-stepper/ds-process-stepper.component';
@@ -120,6 +122,11 @@ export class DossierDetailComponent implements OnInit, OnDestroy {
   protected readonly offlineMode = signal(false);
   protected readonly offlineSyncedAt = signal<Date | null>(null);
   private currentDossierId: number | null = null;
+
+  /** Concurrent-edit detection — see startPolling()/reloadAfterRemoteUpdate() below. */
+  private static readonly POLL_INTERVAL_MS = 25_000;
+  protected readonly remoteUpdateAvailable = signal(false);
+  private pollingSub: Subscription | null = null;
 
   /** Bloc 4 PWA — true while a queued self-assignment for this dossier hasn't synced yet. */
   protected readonly hasPendingAssign = computed(() => {
@@ -316,7 +323,7 @@ export class DossierDetailComponent implements OnInit, OnDestroy {
       return;
     }
     this.working.set(true);
-    this.workflowService.advance(dossier.id).subscribe({
+    this.workflowService.advance(dossier.id, dossier.updatedAt).subscribe({
       next: (updated) => {
         this.applyUpdatedDossier(updated);
         this.notifications.success('Dossier avancé.');
@@ -347,7 +354,7 @@ export class DossierDetailComponent implements OnInit, OnDestroy {
       return;
     }
     this.working.set(true);
-    this.workflowService.assign(dossier.id, me.id).subscribe({
+    this.workflowService.assign(dossier.id, me.id, dossier.updatedAt).subscribe({
       next: (updated) => {
         this.applyUpdatedDossier(updated);
         this.notifications.success('Dossier assigné.');
@@ -376,7 +383,7 @@ export class DossierDetailComponent implements OnInit, OnDestroy {
       .subscribe((confirmed) => {
         if (!confirmed) return;
         this.working.set(true);
-        this.workflowService.cancel(dossier.id).subscribe({
+        this.workflowService.cancel(dossier.id, dossier.updatedAt).subscribe({
           next: (updated) => {
             this.applyUpdatedDossier(updated);
             this.notifications.success('Dossier annulé.');
@@ -402,7 +409,7 @@ export class DossierDetailComponent implements OnInit, OnDestroy {
       return;
     }
     this.working.set(true);
-    this.workflowService.reject(dossier.id, motif).subscribe({
+    this.workflowService.reject(dossier.id, motif, dossier.updatedAt).subscribe({
       next: (updated) => {
         this.applyUpdatedDossier(updated);
         this.notifications.success('Dossier rejeté.');
@@ -443,7 +450,7 @@ export class DossierDetailComponent implements OnInit, OnDestroy {
       .subscribe((confirmed) => {
         if (!confirmed) return;
         this.working.set(true);
-        this.workflowService.setEtape(dossier.id, etapeCode).subscribe({
+        this.workflowService.setEtape(dossier.id, etapeCode, dossier.updatedAt).subscribe({
           next: (updated) => {
             this.selectedEtapeCode.set(null);
             this.applyUpdatedDossier(updated);
@@ -745,6 +752,8 @@ export class DossierDetailComponent implements OnInit, OnDestroy {
         this.offlineMode.set(false);
         this.setupFileControls(dossier.documents);
         this.restoreHistoryScroll(id);
+        this.remoteUpdateAvailable.set(false);
+        this.startPolling(id, dossier.updatedAt);
         this.clientService.get(dossier.clientId, { skipErrorHandling: true }).subscribe({
           next: (c) => {
             this.client.set(c);
@@ -786,6 +795,41 @@ export class DossierDetailComponent implements OnInit, OnDestroy {
         this.restoreHistoryScroll(id);
       },
     });
+  }
+
+  /**
+   * Concurrent-edit detection — pings the lightweight updated-at endpoint every ~25s (paused
+   * while the tab is in the background) and surfaces a persistent toast (never a forced
+   * reload) as soon as it differs from what's loaded — see DossierService.getUpdatedAt() and
+   * DossierController::updatedAt(). Re-armed on every load() so navigating between dossiers
+   * (or clicking "Actualiser") doesn't stack overlapping intervals.
+   */
+  private startPolling(dossierId: number, loadedUpdatedAt: string): void {
+    this.pollingSub?.unsubscribe();
+    this.pollingSub = interval(DossierDetailComponent.POLL_INTERVAL_MS)
+      .pipe(
+        filter(() => !document.hidden),
+        switchMap(() => this.dossierService.getUpdatedAt(dossierId)),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe({
+        next: ({ updatedAt }) => {
+          if (updatedAt !== loadedUpdatedAt) {
+            this.remoteUpdateAvailable.set(true);
+          }
+        },
+        // Skipped on purpose — a transient failed ping shouldn't disrupt the screen, and
+        // getUpdatedAt() already sets SKIP_ERROR_HANDLING so no toast fires for it either.
+        error: () => {},
+      });
+  }
+
+  /** "Actualiser" button on the refresh-toast — reloads the dossier and dismisses the toast. Never automatic. */
+  protected reloadAfterRemoteUpdate(): void {
+    this.remoteUpdateAvailable.set(false);
+    if (this.currentDossierId !== null) {
+      this.load(this.currentDossierId);
+    }
   }
 
   private restoreHistoryScroll(id: number): void {

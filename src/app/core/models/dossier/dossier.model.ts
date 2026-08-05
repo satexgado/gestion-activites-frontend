@@ -93,6 +93,8 @@ export interface Dossier {
   etapeCourante: string;
   assigneeId?: number;
   dateCreation: string;
+  /** Concurrent-edit detection (dossier-detail polling + optimistic-lock writes) — see DossierResource. */
+  updatedAt: string;
   dateCloture?: string;
   documents: DossierDocument[];
   historique: DossierEvent[];

@@ -73,7 +73,7 @@ export class FacturationCardComponent {
 
     const prix = this.confirmForm.getRawValue().prix!;
     this.confirming.set(true);
-    this.workflowService.confirmPrix(this.dossier().id, prix).subscribe({
+    this.workflowService.confirmPrix(this.dossier().id, prix, this.dossier().updatedAt).subscribe({
       next: (updated) => {
         this.dossierUpdated.emit(updated);
         this.notifications.success('Prix confirmé.');
