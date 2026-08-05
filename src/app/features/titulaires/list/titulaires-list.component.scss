@@ -303,6 +303,20 @@ ds-card.list-card {
   }
 }
 
+.titulaire-card__actions-link--danger {
+  color: var(--color-danger);
+
+  &:hover {
+    color: var(--color-danger);
+    background: var(--color-danger-tint, var(--color-surface-2));
+  }
+
+  &:disabled {
+    color: var(--color-text-tertiary);
+    cursor: not-allowed;
+  }
+}
+
 @media (max-width: 768px) {
   .titulaires-table {
     display: none;

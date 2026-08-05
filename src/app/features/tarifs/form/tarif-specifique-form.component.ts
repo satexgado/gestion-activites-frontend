@@ -95,11 +95,15 @@ export class TarifSpecifiqueFormComponent implements OnInit {
 
     const preselectedClientId = this.route.snapshot.queryParamMap.get('clientId');
     const preselectedTemplateId = this.route.snapshot.queryParamMap.get('processTemplateId');
+    const presetMontant = this.route.snapshot.queryParamMap.get('montant');
     if (preselectedClientId) {
       this.form.controls.clientId.setValue(Number(preselectedClientId));
     }
     if (preselectedTemplateId) {
       this.form.controls.processTemplateId.setValue(Number(preselectedTemplateId));
+    }
+    if (presetMontant) {
+      this.form.controls.montant.setValue(Number(presetMontant));
     }
   }
 

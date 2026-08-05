@@ -11,6 +11,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { UndoToastService } from '../../../shared/ui/undo-toast/undo-toast.service';
+import { DeferredDeleteService } from '../../../core/services/deferred-delete.service';
 import { Permission } from '../../../core/models/auth/permission.enum';
 import { AdminUserService } from '../../admin/users/data/admin-user.service';
 import { AdminUser } from '../../../core/models/admin/admin-user.model';
@@ -56,6 +57,7 @@ export class DossierListComponent implements OnInit, OnDestroy {
   private readonly notifications = inject(NotificationService);
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly undoToast = inject(UndoToastService);
+  private readonly deferredDelete = inject(DeferredDeleteService);
   private readonly offlineCache = inject(OfflineReadCacheService);
   protected readonly authService = inject(AuthService);
   protected readonly Permission = Permission;
@@ -243,11 +245,14 @@ export class DossierListComponent implements OnInit, OnDestroy {
       })
       .subscribe((confirmed) => {
         if (!confirmed) return;
-        this.dossierService.delete(dossier.id).subscribe(() => {
-          this.load();
-          this.undoToast.showUndo(`Dossier ${dossier.reference} supprimé`, () => {
-            this.dossierService.restore(dossier.id).subscribe(() => this.load());
-          });
+        const svc = this.dossierService;
+        this.deferredDelete.scheduleListDeletion({
+          rows: this.rows,
+          match: (r) => r.id === dossier.id,
+          key: `dossiers:${dossier.id}`,
+          message: `Dossier ${dossier.reference} supprimé.`,
+          delete$: () => svc.delete(dossier.id),
+          onDeleted: () => this.load(),
         });
       });
   }
@@ -258,14 +263,16 @@ export class DossierListComponent implements OnInit, OnDestroy {
     // fields (see DossierController@index) — no separate bulk fetches needed.
     this.dossierService.list(this.filter).subscribe({
       next: (dossiers) => {
-        const rows = dossiers.data.map((d) =>
-          redactDossierFinancials({
-            ...d,
-            clientName: d.client?.displayName ?? `Client #${d.clientId}`,
-            vehicleLabel: d.vehicle ? `${d.vehicle.marque} ${d.vehicle.modele}` : `Véhicule #${d.vehicleId}`,
-            processTemplateLabel: d.processTemplate?.label ?? `Modèle #${d.processTemplateId}`,
-          })
-        );
+        const rows = dossiers.data
+          .map((d) =>
+            redactDossierFinancials({
+              ...d,
+              clientName: d.client?.displayName ?? `Client #${d.clientId}`,
+              vehicleLabel: d.vehicle ? `${d.vehicle.marque} ${d.vehicle.modele}` : `Véhicule #${d.vehicleId}`,
+              processTemplateLabel: d.processTemplate?.label ?? `Modèle #${d.processTemplateId}`,
+            })
+          )
+          .filter((r) => !this.undoToast.isPending(`dossiers:${r.id}`));
         this.rows.set(rows);
         this.meta.set(dossiers.meta);
         this.loading.set(false);

@@ -3,10 +3,11 @@
 // create/edit screen (toggle-row/toggle-switch also reused by the
 // client-portal profile's "Préférences email" toggle).
 //
-// Everything below (.document-type-form, .form-grid, .chip-list(*),
-// .input-suffix(*), .form-footer) is scoped to this component only — it does
-// not affect any other form, including process-template-form which shares
-// the .field--checkbox primitive left untouched here.
+// Everything below (.document-type-form, .form-grid, .input-suffix(*),
+// .form-footer) is scoped to this component only — it does not affect any
+// other form, including process-template-form which shares the
+// .field--checkbox primitive left untouched here. Extensions autorisées uses
+// ds-checkbox-group, styled via .checkbox-group* in styles/_primitives.scss.
 
 .page-container {
   max-width: 640px;
@@ -70,102 +71,6 @@ ds-card.form-card {
   i {
     color: var(--color-text-tertiary);
     margin-top: 2px;
-  }
-}
-
-// ---- Extensions — chip list ----
-.chip-list {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-}
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: 4px var(--space-2);
-  border-radius: var(--radius-sm);
-  background: var(--color-accent-tint);
-  color: var(--color-accent);
-  font-size: var(--text-sm);
-}
-
-.chip__remove {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 16px;
-  border: none;
-  border-radius: 50%;
-  background: transparent;
-  color: inherit;
-  font-size: 10px;
-  cursor: pointer;
-  padding: 0;
-
-  &:hover {
-    background: var(--color-sunken);
-  }
-
-  &:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 2px var(--focus-ring);
-  }
-}
-
-.chip-add {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.chip-add__input {
-  width: 84px;
-  border: none;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  font-size: var(--text-sm);
-  color: var(--color-text-primary);
-  font-family: var(--font-mono);
-
-  &:focus {
-    outline: none;
-    box-shadow: 0 0 0 3px var(--focus-ring);
-  }
-
-  &::placeholder {
-    color: var(--color-text-tertiary);
-    font-family: var(--font-sans);
-  }
-}
-
-.chip-add__btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  border: none;
-  background: transparent;
-  color: var(--color-accent);
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  padding: 2px 4px;
-  border-radius: var(--radius-sm);
-
-  &:hover {
-    background: var(--color-accent-tint);
-  }
-
-  &:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 2px var(--focus-ring);
   }
 }
 

@@ -51,6 +51,10 @@ export class TarifBaseFormComponent implements OnInit {
 
   ngOnInit(): void {
     const preselected = this.route.snapshot.queryParamMap.get('processTemplateId');
+    const presetMontant = this.route.snapshot.queryParamMap.get('montant');
+    if (presetMontant) {
+      this.form.controls.montant.setValue(Number(presetMontant));
+    }
 
     this.form.controls.processTemplateId.valueChanges.subscribe((id) => {
       this.currentTarif.set(id ? (this.currentTarifByTemplate.get(id) ?? null) : null);

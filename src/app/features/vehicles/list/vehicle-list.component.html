@@ -155,6 +155,18 @@
               }
               @if (authService.hasPermission(Permission.VehiclesWrite)) {
                 <a
+                  [routerLink]="offlineMode() ? null : ['/vehicles', 'new']"
+                  [queryParams]="{ dup: vehicle.id }"
+                  class="icon-btn"
+                  [class.is-disabled]="offlineMode()"
+                  [attr.aria-disabled]="offlineMode() || null"
+                  [attr.tabindex]="offlineMode() ? -1 : null"
+                  [title]="offlineMode() ? 'Indisponible hors-ligne' : 'Dupliquer'"
+                  aria-label="Dupliquer"
+                >
+                  <i class="fas fa-copy"></i>
+                </a>
+                <a
                   [routerLink]="offlineMode() ? null : [vehicle.id, 'edit']"
                   class="icon-btn"
                   [class.is-disabled]="offlineMode()"

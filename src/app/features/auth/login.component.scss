@@ -167,13 +167,49 @@
   margin-bottom: 2rem;
 }
 
-.forgot-link a {
+.forgot-link .link-btn {
   font-size: 0.8rem;
   color: var(--color-accent);
   text-decoration: none;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font-family: inherit;
 }
 
-.forgot-link a:hover {
+.forgot-link .link-btn:hover {
+  text-decoration: underline;
+}
+
+.forgot-password-panel {
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: 1rem;
+  padding: 1rem 1.25rem;
+  margin: -1rem 0 2rem;
+  font-size: 0.85rem;
+  color: var(--color-text-secondary);
+}
+
+.forgot-password-panel__contacts {
+  list-style: none;
+  margin-top: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.forgot-password-panel__contacts a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-accent);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.forgot-password-panel__contacts a:hover {
   text-decoration: underline;
 }
 

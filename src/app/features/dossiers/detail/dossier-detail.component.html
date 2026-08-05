@@ -105,7 +105,13 @@
     @if (authService.hasPermission(Permission.DossiersWrite)) {
       <div class="header-actions">
         @if (d.statut !== 'finalise' && d.statut !== 'annule' && d.statut !== 'rejete') {
-          <button type="button" class="btn btn--primary" [disabled]="working() || writeBlocked()" [title]="writeBlocked() ? 'Indisponible hors-ligne' : null" (click)="advance()">
+          <button
+            type="button"
+            class="btn btn--primary"
+            [disabled]="working() || writeBlocked() || missingRequiredDocuments().length > 0"
+            [title]="writeBlocked() ? 'Indisponible hors-ligne' : (missingRequiredDocuments().length > 0 ? 'Pièces obligatoires manquantes : ' + missingRequiredDocuments().join(', ') : null)"
+            (click)="advance()"
+          >
             <i class="fas fa-arrow-right"></i> Étape suivante
           </button>
           <button
@@ -158,6 +164,13 @@
 
         @if (processTemplate()) {
           <ds-process-stepper [steps]="processSteps()" layout="vertical" />
+        }
+
+        @if (missingRequiredDocuments().length > 0) {
+          <div class="missing-documents-warning" role="alert">
+            <i class="fas fa-exclamation-triangle"></i>
+            Pièces obligatoires manquantes ou non validées pour continuer : {{ missingRequiredDocuments().join(', ') }}
+          </div>
         }
 
         @if (authService.isFullAccess && processTemplate(); as template) {

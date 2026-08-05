@@ -121,6 +121,11 @@ export class VehicleFormComponent implements OnInit {
           this.form.patchValue({ clientId });
           this.loadClientInitialOption(clientId);
         }
+
+        const dupId = this.route.snapshot.queryParamMap.get('dup');
+        if (dupId) {
+          this.vehicleService.get(Number(dupId)).subscribe((vehicle) => this.patchFormForDuplicate(vehicle));
+        }
         return;
       }
 
@@ -256,6 +261,44 @@ export class VehicleFormComponent implements OnInit {
 
     if (!estTitulaire && vehicle.titulaire) {
       this.titulaireInitialOption.set({ id: vehicle.titulaire.id, label: vehicle.titulaire.displayName });
+    }
+  }
+
+  /**
+   * "Dupliquer" — prefills everything except the physical vehicle's unique
+   * identifiers (immatriculation, vin, dateMiseEnCirculation stay empty).
+   * Vehicle.titulaire only carries {id, clientId, displayName} (display-only
+   * shape) — the new-tiers detail fields need a full Titulaire fetch.
+   */
+  private patchFormForDuplicate(vehicle: Vehicle): void {
+    const estTitulaire = !vehicle.titulaire || vehicle.titulaire.clientId === vehicle.clientId;
+
+    this.form.patchValue({
+      clientId: vehicle.clientId,
+      marque: vehicle.marque,
+      modele: vehicle.modele,
+      type: vehicle.type,
+      estTitulaire,
+      titulaireId: !estTitulaire ? (vehicle.titulaireId ?? null) : null,
+    });
+    this.loadClientInitialOption(vehicle.clientId);
+
+    if (!estTitulaire && vehicle.titulaire) {
+      this.titulaireInitialOption.set({ id: vehicle.titulaire.id, label: vehicle.titulaire.displayName });
+
+      if (!vehicle.titulaire.clientId) {
+        this.titulaireService.get(vehicle.titulaire.id).subscribe((titulaire) => {
+          this.form.patchValue({
+            titulaireType: titulaire.type ?? '',
+            titulaireNom: titulaire.nom ?? '',
+            titulairePrenom: titulaire.prenom ?? '',
+            titulaireNomLegal: titulaire.nomLegal ?? '',
+            titulaireEmail: titulaire.email ?? '',
+            titulaireTelephone: titulaire.telephone ?? '',
+            titulaireAdresse: titulaire.adresse ?? '',
+          });
+        });
+      }
     }
   }
 }

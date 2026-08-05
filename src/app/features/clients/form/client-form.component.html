@@ -118,8 +118,8 @@
         <div class="form-grid">
           <div class="field">
             <label for="email">
-              Email <span class="required">*</span>
-              @if (form.controls.email.valid && form.controls.email.touched) {
+              Email
+              @if (form.controls.email.valid && form.controls.email.touched && form.controls.email.value) {
                 <i class="fas fa-check field-success-icon" aria-hidden="true"></i>
               }
             </label>
@@ -137,9 +137,24 @@
           </div>
 
           <div class="field">
-            <label for="telephone">Téléphone</label>
-            <input id="telephone" type="text" class="input" formControlName="telephone" />
+            <label for="telephone">
+              Téléphone <span class="required">*</span>
+              @if (form.controls.telephone.valid && form.controls.telephone.touched) {
+                <i class="fas fa-check field-success-icon" aria-hidden="true"></i>
+              }
+            </label>
+            <input
+              id="telephone"
+              type="text"
+              class="input"
+              formControlName="telephone"
+              [attr.aria-invalid]="form.controls.telephone.invalid && form.controls.telephone.touched ? true : null"
+              [attr.aria-describedby]="form.controls.telephone.invalid && form.controls.telephone.touched ? 'telephone-error' : null"
+            />
             <span class="hint">Format libre, mobile ou fixe.</span>
+            @if (form.controls.telephone.invalid && form.controls.telephone.touched) {
+              <span id="telephone-error" class="field-error" role="alert">Le téléphone est obligatoire.</span>
+            }
           </div>
         </div>
 

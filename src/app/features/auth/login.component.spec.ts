@@ -38,7 +38,7 @@ describe('Login', () => {
   });
 
   it('shows a single error message on failed login, without triggering the global error toast', () => {
-    component.loginForm.setValue({ email: 'admin@autosuivi.test', password: 'wrong' });
+    component.loginForm.setValue({ login: 'admin@autosuivi.test', password: 'wrong' });
     component.onSubmit();
 
     // csrf-cookie fetch, then the actual login POST.
@@ -52,7 +52,7 @@ describe('Login', () => {
 
     loginReq.flush({ message: 'Les identifiants sont incorrects.' }, { status: 401, statusText: 'Unauthorized' });
 
-    expect(component.errorMessage()).toBe('Email ou mot de passe incorrect');
+    expect(component.errorMessage()).toBe('Identifiants incorrects');
     expect(component.loading()).toBe(false);
   });
 });

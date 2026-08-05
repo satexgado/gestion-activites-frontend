@@ -38,9 +38,35 @@
         </div>
 
         <div class="field">
+          <label for="username">
+            Nom d'utilisateur <span class="required">*</span>
+            @if (form.controls.username.valid && form.controls.username.touched) {
+              <i class="fas fa-check field-success-icon" aria-hidden="true"></i>
+            }
+          </label>
+          <input
+            id="username"
+            type="text"
+            class="input"
+            formControlName="username"
+            autocomplete="username"
+            [attr.aria-invalid]="form.controls.username.invalid && form.controls.username.touched ? true : null"
+            [attr.aria-describedby]="form.controls.username.invalid && form.controls.username.touched ? 'username-error' : null"
+          />
+          @if (form.controls.username.invalid && form.controls.username.touched) {
+            <span id="username-error" class="field-error" role="alert">
+              Requis, lettres/chiffres/points/tirets uniquement.
+            </span>
+          }
+          <span class="hint">Utilisé pour se connecter, avec l'email ou le téléphone.</span>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
           <label for="email">
-            Email <span class="required">*</span>
-            @if (form.controls.email.valid && form.controls.email.touched) {
+            Email
+            @if (form.controls.email.valid && form.controls.email.touched && form.controls.email.value) {
               <i class="fas fa-check field-success-icon" aria-hidden="true"></i>
             }
           </label>
@@ -54,6 +80,26 @@
           />
           @if (form.controls.email.invalid && form.controls.email.touched) {
             <span id="email-error" class="field-error" role="alert">Adresse email invalide.</span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="telephone">
+            Téléphone
+            @if (form.controls.telephone.valid && form.controls.telephone.touched && form.controls.telephone.value) {
+              <i class="fas fa-check field-success-icon" aria-hidden="true"></i>
+            }
+          </label>
+          <input
+            id="telephone"
+            type="text"
+            class="input"
+            formControlName="telephone"
+            [attr.aria-invalid]="form.controls.telephone.invalid && form.controls.telephone.touched ? true : null"
+            [attr.aria-describedby]="form.controls.telephone.invalid && form.controls.telephone.touched ? 'telephone-error' : null"
+          />
+          @if (form.controls.telephone.invalid && form.controls.telephone.touched) {
+            <span id="telephone-error" class="field-error" role="alert">Numéro trop long.</span>
           }
         </div>
       </div>

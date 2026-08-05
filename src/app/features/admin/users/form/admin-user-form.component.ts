@@ -10,6 +10,7 @@ import { NotificationService } from '../../../../core/services/notification.serv
 import { AdminUserPayload } from '../../../../core/models/admin/admin-user.model';
 import { Role } from '../../../../core/models/admin/role.model';
 import { clientDisplayName } from '../../../../core/utils/client-display-name.util';
+import { suggestUsername } from '../../../../core/utils/suggest-username.util';
 import { DsCardComponent } from '../../../../design-system/ui/ds-card/ds-card.component';
 import {
   DsSearchableSelectComponent,
@@ -61,7 +62,9 @@ export class AdminUserFormComponent implements OnInit {
 
   protected readonly form = this.fb.group({
     name: ['', [Validators.required, Validators.maxLength(255)]],
-    email: ['', [Validators.required, Validators.email, Validators.maxLength(191)]],
+    username: ['', [Validators.required, Validators.pattern(/^[a-z0-9._-]+$/i), Validators.maxLength(50)]],
+    email: ['', [Validators.email, Validators.maxLength(191)]],
+    telephone: ['', [Validators.maxLength(30)]],
     password: [''],
     role: ['', Validators.required],
     clientId: this.fb.control<number | null>(null),
@@ -87,7 +90,9 @@ export class AdminUserFormComponent implements OnInit {
         const presetClientId = query.get('clientId');
         this.form.reset({
           name: '',
+          username: '',
           email: '',
+          telephone: '',
           password: '',
           role: presetRole,
           clientId: presetClientId ? Number(presetClientId) : null,
@@ -96,7 +101,9 @@ export class AdminUserFormComponent implements OnInit {
         this.form.controls.password.updateValueAndValidity();
         this.clientInitialOption.set(null);
         this.draft = this.formDraftService.attach('admin-user-form', this.form, this.destroyRef, { excludeKeys: ['password'] });
-        if (presetClientId) {
+        if (presetClientId && presetRole === 'client') {
+          this.prefillFromClient(Number(presetClientId));
+        } else if (presetClientId) {
           this.loadClientInitialOption(Number(presetClientId));
         }
         return;
@@ -114,7 +121,9 @@ export class AdminUserFormComponent implements OnInit {
       this.userService.get(id).subscribe((user) => {
         this.form.patchValue({
           name: user.name,
-          email: user.email,
+          username: user.username,
+          email: user.email ?? '',
+          telephone: user.telephone ?? '',
           role: user.role,
           clientId: user.clientId ?? null,
         });
@@ -133,6 +142,24 @@ export class AdminUserFormComponent implements OnInit {
     });
   }
 
+  /**
+   * Reached from client-detail's "Créer un compte portail" link
+   * (/admin/users/new?role=client&clientId=X) — pre-fills the account's
+   * contact fields from the client so the two never drift apart, and
+   * suggests an editable username (final uniqueness checked server-side).
+   */
+  private prefillFromClient(clientId: number): void {
+    this.clientService.get(clientId).subscribe((client) => {
+      this.form.patchValue({
+        name: clientDisplayName(client),
+        email: client.email ?? '',
+        telephone: client.telephone ?? '',
+        username: suggestUsername(client),
+      });
+      this.clientInitialOption.set({ id: client.id, label: clientDisplayName(client) });
+    });
+  }
+
   protected invalidFieldsCount(): number {
     return Object.values(this.form.controls).filter((control) => control.invalid).length;
   }
@@ -146,7 +173,9 @@ export class AdminUserFormComponent implements OnInit {
     const raw = this.form.getRawValue();
     const payload: AdminUserPayload = {
       name: raw.name,
-      email: raw.email,
+      username: raw.username,
+      email: raw.email || undefined,
+      telephone: raw.telephone || undefined,
       role: raw.role,
       clientId: this.isClientRole() ? raw.clientId : null,
     };

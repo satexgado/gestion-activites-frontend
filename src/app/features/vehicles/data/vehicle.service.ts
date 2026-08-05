@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { BaseApiService } from '../../../core/services/http/base-api.service';
+import { BaseApiService, RequestOptions } from '../../../core/services/http/base-api.service';
 import { Vehicle } from '../../../core/models/vehicle/vehicle.model';
 import { VehicleFilter } from '../../../core/models/vehicle/vehicle-filter.model';
 import { PaginatedResponse } from '../../../core/models/common/pagination.model';
@@ -20,8 +20,8 @@ export class VehicleService extends BaseApiService {
     return this.http.get<SearchableSelectSuggestions>(`${this.resourceUrl()}/suggestions`, { params });
   }
 
-  get(id: number): Observable<Vehicle> {
-    return this.getOne<Vehicle>(id);
+  get(id: number, options?: RequestOptions): Observable<Vehicle> {
+    return this.getOne<Vehicle>(id, options);
   }
 
   createOne(payload: Partial<Vehicle>): Observable<Vehicle> {
@@ -34,10 +34,6 @@ export class VehicleService extends BaseApiService {
 
   delete(id: number): Observable<void> {
     return this.remove(id);
-  }
-
-  restore(id: number): Observable<Vehicle> {
-    return this.restoreOne<Vehicle>(id);
   }
 
   /**

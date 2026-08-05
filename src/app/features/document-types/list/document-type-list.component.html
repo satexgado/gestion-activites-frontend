@@ -74,6 +74,9 @@
             }
             @if (authService.hasPermission(Permission.DocumentTypesManage)) {
               <div class="rule-row__actions">
+                <a [routerLink]="['new']" [queryParams]="{ dup: documentType.id }" class="icon-btn" title="Dupliquer" aria-label="Dupliquer">
+                  <i class="fas fa-copy"></i>
+                </a>
                 <a [routerLink]="[documentType.id, 'edit']" class="icon-btn" title="Modifier" aria-label="Modifier">
                   <i class="fas fa-pen"></i>
                 </a>

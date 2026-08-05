@@ -10,6 +10,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { UndoToastService } from '../../../shared/ui/undo-toast/undo-toast.service';
+import { DeferredDeleteService } from '../../../core/services/deferred-delete.service';
 import { Permission } from '../../../core/models/auth/permission.enum';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
@@ -53,6 +54,7 @@ export class ClientListComponent implements OnInit, OnDestroy {
   private readonly notifications = inject(NotificationService);
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly undoToast = inject(UndoToastService);
+  private readonly deferredDelete = inject(DeferredDeleteService);
   private readonly offlineCache = inject(OfflineReadCacheService);
   protected readonly authService = inject(AuthService);
   protected readonly Permission = Permission;
@@ -211,11 +213,14 @@ export class ClientListComponent implements OnInit, OnDestroy {
       .subscribe((confirmed) => {
         if (!confirmed) return;
         const name = this.displayName(client);
-        this.clientService.delete(client.id).subscribe(() => {
-          this.load();
-          this.undoToast.showUndo(`${name} supprimé`, () => {
-            this.clientService.restore(client.id).subscribe(() => this.load());
-          });
+        const svc = this.clientService;
+        this.deferredDelete.scheduleListDeletion({
+          rows: this.rows,
+          match: (r) => r.id === client.id,
+          key: `clients:${client.id}`,
+          message: `${name} supprimé.`,
+          delete$: () => svc.delete(client.id),
+          onDeleted: () => this.load(),
         });
       });
   }
@@ -224,7 +229,8 @@ export class ClientListComponent implements OnInit, OnDestroy {
     this.loading.set(true);
     this.clientService.list(this.filter).subscribe({
       next: (response) => {
-        this.rows.set(response.data);
+        const visible = response.data.filter((r) => !this.undoToast.isPending(`clients:${r.id}`));
+        this.rows.set(visible);
         this.meta.set(response.meta);
         this.loading.set(false);
         this.offlineMode.set(false);

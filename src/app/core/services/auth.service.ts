@@ -9,6 +9,7 @@ import { UserRole } from '../models/auth/user-role.enum';
 import { Permission } from '../models/auth/permission.enum';
 import { environment } from '../../../environments/environment';
 import { SKIP_ERROR_HANDLING } from './http/api-error.util';
+import { UndoToastService } from '../../shared/ui/undo-toast/undo-toast.service';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -24,6 +25,7 @@ export class AuthService {
 
   constructor(
     private http: HttpClient,
+    private undoToast: UndoToastService,
     @Inject(PLATFORM_ID) platformId: Object
   ) {
     this.isBrowser = isPlatformBrowser(platformId);
@@ -33,14 +35,15 @@ export class AuthService {
     return this.http.get<void>(`${this.rootUrl}/sanctum/csrf-cookie`, { withCredentials: true });
   }
 
-  login(email: string, password: string): Observable<{ user: User }> {
+  /** `login` may be an email, a username, or a phone number — see AuthController::login(). */
+  login(login: string, password: string): Observable<{ user: User }> {
     this.clearSession();
     return this.ensureCsrfCookie().pipe(
       switchMap(() =>
         this.http
           .post<{ user: User }>(
             `${this.apiUrl}/login`,
-            { email, password },
+            { login, password },
             { headers: { [SKIP_ERROR_HANDLING]: '1' } }
           )
           .pipe(
@@ -55,6 +58,9 @@ export class AuthService {
   }
 
   logout(): Observable<void> {
+    // Flush any deferred deletions first so they fire while the session cookie is still valid —
+    // clearSession() below would otherwise cause a late DELETE to 401 after the user has logged out.
+    this.undoToast.flushAll();
     const request$ = this.http.post<void>(`${this.apiUrl}/logout`, {});
     this.clearSession();
     return request$;

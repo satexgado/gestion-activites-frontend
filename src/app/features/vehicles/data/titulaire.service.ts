@@ -31,4 +31,8 @@ export class TitulaireService extends BaseApiService {
   linkClient(id: number, clientId: number): Observable<Titulaire> {
     return this.http.post<Titulaire>(`${this.resourceUrl()}/${id}/link-client`, { clientId });
   }
+
+  delete(id: number): Observable<void> {
+    return this.remove(id);
+  }
 }

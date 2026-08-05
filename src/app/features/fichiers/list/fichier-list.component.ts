@@ -17,6 +17,7 @@ import { downloadBlob } from '../../../core/utils/download-blob.util';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { UndoToastService } from '../../../shared/ui/undo-toast/undo-toast.service';
+import { DeferredDeleteService } from '../../../core/services/deferred-delete.service';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/ds-pagination.component';
@@ -59,6 +60,7 @@ export class FichierListComponent implements OnInit, OnDestroy {
   private readonly notifications = inject(NotificationService);
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly undoToast = inject(UndoToastService);
+  private readonly deferredDelete = inject(DeferredDeleteService);
   private readonly scrollMemory = inject(ScrollMemoryService);
   private static readonly SCROLL_KEY = 'fichier-list';
 
@@ -253,7 +255,7 @@ export class FichierListComponent implements OnInit, OnDestroy {
     this.fichierService.fetchBlob(fichier.id).subscribe((blob) => downloadBlob(blob, fichier.nomOriginal));
   }
 
-  /** Deletion (plan Bloc 4) — only reachable here, only when 0 usages remain; a 422 surfaces the blocking usages instead of failing silently. Soft-deleted with an Undo toast (Bloc A) — the physical file is only removed once the retention window passes. */
+  /** Deletion — only reachable here, only when 0 usages remain. Suppression différée (Bloc 4) : la ligne disparaît tout de suite et le DELETE réel ne part qu'après la fenêtre Annuler du toast. */
   protected deleteFichier(fichier: Fichier): void {
     this.confirmDialog
       .confirm({
@@ -263,21 +265,15 @@ export class FichierListComponent implements OnInit, OnDestroy {
       })
       .subscribe((confirmed) => {
         if (!confirmed) return;
-        this.fichierService.delete(fichier.id).subscribe({
-          next: () => {
-            this.closePreview();
-            this.load();
-            this.undoToast.showUndo(`${fichier.nomOriginal} supprimé`, () => {
-              this.fichierService.restore(fichier.id).subscribe(() => this.load());
-            });
-          },
-          error: (err) => {
-            if (err.status === 422 && err.error?.usages) {
-              this.deleteBlockedUsages.set(err.error.usages);
-            } else {
-              this.notifications.error('Impossible de supprimer ce fichier.');
-            }
-          },
+        this.closePreview();
+        const svc = this.fichierService;
+        this.deferredDelete.scheduleListDeletion({
+          rows: this.rows,
+          match: (r) => r.id === fichier.id,
+          key: `fichiers:${fichier.id}`,
+          message: `${fichier.nomOriginal} supprimé.`,
+          delete$: () => svc.delete(fichier.id),
+          onDeleted: () => this.load(),
         });
       });
   }
@@ -286,7 +282,8 @@ export class FichierListComponent implements OnInit, OnDestroy {
     this.loading.set(true);
     this.fichierService.list(this.filter).subscribe({
       next: (response) => {
-        this.rows.set(response.data);
+        const visible = response.data.filter((r) => !this.undoToast.isPending(`fichiers:${r.id}`));
+        this.rows.set(visible);
         this.meta.set(response.meta);
         this.loading.set(false);
         if (restoreScroll) {

@@ -9,6 +9,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { UndoToastService } from '../../../shared/ui/undo-toast/undo-toast.service';
+import { DeferredDeleteService } from '../../../core/services/deferred-delete.service';
 import { Permission } from '../../../core/models/auth/permission.enum';
 import { vehicleTypeIcon, vehicleTypeLabel } from '../../../core/utils/vehicle-type.util';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
@@ -48,6 +49,7 @@ export class VehicleListComponent implements OnInit, OnDestroy {
   private readonly notifications = inject(NotificationService);
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly undoToast = inject(UndoToastService);
+  private readonly deferredDelete = inject(DeferredDeleteService);
   private readonly offlineCache = inject(OfflineReadCacheService);
   protected readonly authService = inject(AuthService);
   protected readonly Permission = Permission;
@@ -197,11 +199,14 @@ export class VehicleListComponent implements OnInit, OnDestroy {
       })
       .subscribe((confirmed) => {
         if (!confirmed) return;
-        this.vehicleService.delete(vehicle.id).subscribe(() => {
-          this.load();
-          this.undoToast.showUndo(`${vehicle.marque} ${vehicle.modele} supprimé`, () => {
-            this.vehicleService.restore(vehicle.id).subscribe(() => this.load());
-          });
+        const svc = this.vehicleService;
+        this.deferredDelete.scheduleListDeletion({
+          rows: this.rows,
+          match: (r) => r.id === vehicle.id,
+          key: `vehicles:${vehicle.id}`,
+          message: `${vehicle.marque} ${vehicle.modele} supprimé.`,
+          delete$: () => svc.delete(vehicle.id),
+          onDeleted: () => this.load(),
         });
       });
   }
@@ -212,7 +217,9 @@ export class VehicleListComponent implements OnInit, OnDestroy {
     // VehicleController@index) — no separate bulk client-list fetch needed.
     this.vehicleService.list(this.filter).subscribe({
       next: (vehicles) => {
-        const rows = vehicles.data.map((v) => ({ ...v, ownerName: v.client?.displayName ?? `Client #${v.clientId}` }));
+        const rows = vehicles.data
+          .map((v) => ({ ...v, ownerName: v.client?.displayName ?? `Client #${v.clientId}` }))
+          .filter((r) => !this.undoToast.isPending(`vehicles:${r.id}`));
         this.rows.set(rows);
         this.meta.set(vehicles.meta);
         this.loading.set(false);

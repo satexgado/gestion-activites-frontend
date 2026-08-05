@@ -11,6 +11,7 @@ import { AdminUser } from '../../../../core/models/admin/admin-user.model';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { ConfirmDialogService } from '../../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { UndoToastService } from '../../../../shared/ui/undo-toast/undo-toast.service';
+import { DeferredDeleteService } from '../../../../core/services/deferred-delete.service';
 import { groupPermissionsByCatalog, PermissionGroup } from '../../../../core/utils/permission-group.util';
 import { DsCardComponent } from '../../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../../design-system/ui/ds-badge/ds-badge.component';
@@ -30,6 +31,7 @@ export class RoleListComponent implements OnInit, OnDestroy {
   private readonly notifications = inject(NotificationService);
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly undoToast = inject(UndoToastService);
+  private readonly deferredDelete = inject(DeferredDeleteService);
   private readonly scrollMemory = inject(ScrollMemoryService);
   private static readonly SCROLL_KEY = 'role-list';
 
@@ -108,16 +110,14 @@ export class RoleListComponent implements OnInit, OnDestroy {
       .confirm({ title: 'Supprimer le rôle', message: `Supprimer le rôle "${role.label}" ?`, danger: true })
       .subscribe((confirmed) => {
         if (!confirmed) return;
-        this.roleService.delete(role.id).subscribe({
-          next: () => {
-            this.load();
-            this.undoToast.showUndo(`${role.label} supprimé`, () => {
-              this.roleService.restore(role.id).subscribe(() => this.load());
-            });
-          },
-          error: (err) => {
-            this.notifications.error(err?.error?.message ?? 'Suppression impossible.');
-          },
+        const svc = this.roleService;
+        this.deferredDelete.scheduleListDeletion({
+          rows: this.rows,
+          match: (r) => r.id === role.id,
+          key: `roles:${role.id}`,
+          message: `${role.label} supprimé.`,
+          delete$: () => svc.delete(role.id),
+          onDeleted: () => this.load(),
         });
       });
   }
@@ -126,7 +126,7 @@ export class RoleListComponent implements OnInit, OnDestroy {
     this.loading.set(true);
     this.roleService.list().subscribe({
       next: (roles) => {
-        this.rows.set(roles);
+        this.rows.set(roles.filter((r) => !this.undoToast.isPending(`roles:${r.id}`)));
         this.loading.set(false);
         if (restoreScroll) {
           const savedScrollTop = this.scrollMemory.restore(RoleListComponent.SCROLL_KEY);

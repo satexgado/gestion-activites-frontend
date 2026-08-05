@@ -31,8 +31,4 @@ export class DocumentTypeService extends BaseApiService {
   delete(id: number): Observable<void> {
     return this.remove(id);
   }
-
-  restore(id: number): Observable<DocumentType> {
-    return this.restoreOne<DocumentType>(id);
-  }
 }

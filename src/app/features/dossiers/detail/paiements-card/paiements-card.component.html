@@ -77,7 +77,6 @@
               class="icon-btn icon-btn--danger"
               title="Supprimer"
               aria-label="Supprimer ce paiement"
-              [disabled]="deletingId() === paiement.id"
               (click)="deletePaiement(paiement.id)"
             >
               <i class="fas fa-trash"></i>

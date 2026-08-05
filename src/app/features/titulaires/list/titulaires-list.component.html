@@ -150,6 +150,16 @@
                     <a [routerLink]="[titulaire.id, 'edit']" class="icon-btn" title="Modifier" aria-label="Modifier">
                       <i class="fas fa-pen"></i>
                     </a>
+                    <button
+                      type="button"
+                      class="icon-btn icon-btn--danger"
+                      [disabled]="!!titulaire.vehiclesCount"
+                      [title]="titulaire.vehiclesCount ? 'Associé à des véhicules — ne peut pas être supprimé' : 'Supprimer'"
+                      aria-label="Supprimer"
+                      (click)="deleteTitulaire(titulaire)"
+                    >
+                      <i class="fas fa-trash"></i>
+                    </button>
                   }
                 </td>
               </tr>
@@ -195,6 +205,14 @@
               <a [routerLink]="[titulaire.id, 'edit']" class="titulaire-card__actions-link">
                 <i class="fas fa-pen"></i> Modifier
               </a>
+              <button
+                type="button"
+                class="titulaire-card__actions-link titulaire-card__actions-link--danger"
+                [disabled]="!!titulaire.vehiclesCount"
+                (click)="deleteTitulaire(titulaire)"
+              >
+                <i class="fas fa-trash"></i> Supprimer
+              </button>
             }
           </li>
         }

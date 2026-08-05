@@ -1,9 +1,11 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { TimeoutError } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { ThemeService } from '../../core/services/theme.service';
+import { AgenceContact } from '../client-portal/data/portal-agence.service';
+import { PublicAgenceService } from '../../core/services/public-agence.service';
 
 @Component({
   selector: 'app-login',
@@ -13,6 +15,7 @@ import { ThemeService } from '../../core/services/theme.service';
 })
 export class LoginComponent {
   protected readonly themeService = inject(ThemeService);
+  private readonly publicAgenceService = inject(PublicAgenceService);
 
   loginForm: FormGroup;
   // Signal, not a plain property: this app has no zone.js (zoneless by
@@ -23,6 +26,19 @@ export class LoginComponent {
   readonly errorMessage = signal<string | null>(null);
   returnUrl: string;
 
+  /** "Mot de passe oublié ?" reveals a contact-admin block instead of a real reset flow — see PublicAgenceService doc. */
+  protected readonly forgotPasswordOpen = signal(false);
+  protected readonly agence = signal<AgenceContact | null>(null);
+
+  protected readonly whatsappHref = computed(() => {
+    const number = this.agence()?.whatsapp?.replace(/\D/g, '');
+    if (!number) {
+      return null;
+    }
+    const text = encodeURIComponent('Bonjour, j\'ai besoin d\'aide pour accéder à mon compte MAK-IMMAT.');
+    return `https://wa.me/${number}?text=${text}`;
+  });
+
   constructor(
     private fb: FormBuilder,
     private authService: AuthService,
@@ -30,18 +46,23 @@ export class LoginComponent {
     private route: ActivatedRoute
   ) {
     this.loginForm = this.fb.group({
-      email: ['', [Validators.required, Validators.email]],
+      login: ['', Validators.required],
       password: ['', Validators.required]
     });
     this.returnUrl = this.route.snapshot.queryParams['returnUrl'] || '/';
+    this.publicAgenceService.get().subscribe((contact) => this.agence.set(contact));
+  }
+
+  protected toggleForgotPassword(): void {
+    this.forgotPasswordOpen.set(!this.forgotPasswordOpen());
   }
 
   onSubmit(): void {
     if (this.loginForm.invalid) return;
     this.loading.set(true);
     this.errorMessage.set(null);
-    const { email, password } = this.loginForm.value;
-    this.authService.login(email, password).subscribe({
+    const { login, password } = this.loginForm.value;
+    this.authService.login(login, password).subscribe({
       next: () => {
         this.router.navigateByUrl(this.returnUrl);
       },
@@ -50,7 +71,7 @@ export class LoginComponent {
         this.errorMessage.set(
           err instanceof TimeoutError
             ? "Le serveur ne répond pas. Vérifiez votre connexion et réessayez."
-            : 'Email ou mot de passe incorrect'
+            : 'Identifiants incorrects'
         );
       }
     });

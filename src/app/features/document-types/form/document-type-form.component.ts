@@ -5,11 +5,13 @@ import { DocumentTypeService } from '../data/document-type.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { DocumentType } from '../../../core/models/document-type/document-type.model';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
+import { DsCheckboxGroupComponent } from '../../../design-system/ui/ds-checkbox-group/ds-checkbox-group.component';
+import { DOCUMENT_EXTENSION_GROUPS } from '../../../core/config/document-extension-groups';
 import { vibrateTap } from '../../../core/utils/haptics.util';
 
 @Component({
   selector: 'app-document-type-form',
-  imports: [ReactiveFormsModule, RouterLink, DsCardComponent],
+  imports: [ReactiveFormsModule, RouterLink, DsCardComponent, DsCheckboxGroupComponent],
   templateUrl: './document-type-form.component.html',
   styleUrl: './document-type-form.component.scss',
 })
@@ -25,12 +27,14 @@ export class DocumentTypeFormComponent implements OnInit {
   /** Type "par défaut" (ex. Carte grise, Contrôle technique, Assurance) — code/libellé figés côté serveur, désactivés ici pour éviter une modification qui serait silencieusement ignorée. */
   protected readonly locked = signal(false);
 
+  protected readonly extensionGroups = DOCUMENT_EXTENSION_GROUPS;
+
   protected readonly form = this.fb.group({
     code: ['', [Validators.required, Validators.maxLength(50)]],
     label: ['', [Validators.required, Validators.maxLength(255)]],
     description: [''],
     obligatoire: [false],
-    extensionsAutorisees: ['', Validators.required],
+    extensionsAutorisees: this.fb.control<string[]>([], Validators.required),
     tailleMaxMo: [5, [Validators.required, Validators.min(1)]],
     actif: [true],
   });
@@ -45,9 +49,23 @@ export class DocumentTypeFormComponent implements OnInit {
       if (!idParam) {
         this.editingId.set(null);
         this.locked.set(false);
-        this.form.reset({ code: '', label: '', description: '', obligatoire: false, extensionsAutorisees: '', tailleMaxMo: 5, actif: true });
+        this.form.reset({ code: '', label: '', description: '', obligatoire: false, extensionsAutorisees: [], tailleMaxMo: 5, actif: true });
         this.form.controls.code.enable();
         this.form.controls.label.enable();
+
+        const dupId = this.route.snapshot.queryParamMap.get('dup');
+        if (dupId) {
+          this.documentTypeService.get(Number(dupId)).subscribe((documentType) => {
+            this.form.patchValue({
+              label: documentType.label,
+              description: documentType.description ?? '',
+              obligatoire: documentType.obligatoire,
+              extensionsAutorisees: documentType.extensionsAutorisees,
+              tailleMaxMo: documentType.tailleMaxMo,
+              actif: documentType.actif,
+            });
+          });
+        }
         return;
       }
 
@@ -59,27 +77,6 @@ export class DocumentTypeFormComponent implements OnInit {
 
   protected invalidFieldsCount(): number {
     return Object.values(this.form.controls).filter((control) => control.invalid).length;
-  }
-
-  protected extensionsList(): string[] {
-    return this.form.controls.extensionsAutorisees.value
-      .split(',')
-      .map((ext) => ext.trim())
-      .filter((ext) => ext.length > 0);
-  }
-
-  protected addExtension(value: string): void {
-    const ext = value.trim().replace(/^\./, '').toLowerCase();
-    if (!ext || this.extensionsList().includes(ext)) {
-      return;
-    }
-    this.form.controls.extensionsAutorisees.setValue([...this.extensionsList(), ext].join(', '));
-    this.form.controls.extensionsAutorisees.markAsTouched();
-  }
-
-  protected removeExtension(ext: string): void {
-    this.form.controls.extensionsAutorisees.setValue(this.extensionsList().filter((e) => e !== ext).join(', '));
-    this.form.controls.extensionsAutorisees.markAsTouched();
   }
 
   /** Explicit toggle (rather than relying on native label-click-forwards-to-hidden-checkbox
@@ -106,10 +103,7 @@ export class DocumentTypeFormComponent implements OnInit {
       label: raw.label,
       description: raw.description || undefined,
       obligatoire: raw.obligatoire,
-      extensionsAutorisees: raw.extensionsAutorisees
-        .split(',')
-        .map((ext) => ext.trim())
-        .filter((ext) => ext.length > 0),
+      extensionsAutorisees: raw.extensionsAutorisees,
       tailleMaxMo: raw.tailleMaxMo,
       actif: raw.actif,
     };
@@ -134,7 +128,7 @@ export class DocumentTypeFormComponent implements OnInit {
       label: documentType.label,
       description: documentType.description ?? '',
       obligatoire: documentType.obligatoire,
-      extensionsAutorisees: documentType.extensionsAutorisees.join(', '),
+      extensionsAutorisees: documentType.extensionsAutorisees,
       tailleMaxMo: documentType.tailleMaxMo,
       actif: documentType.actif,
     });

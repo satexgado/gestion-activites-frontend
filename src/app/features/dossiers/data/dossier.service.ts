@@ -26,8 +26,4 @@ export class DossierService extends BaseApiService {
   delete(id: number): Observable<void> {
     return this.remove(id);
   }
-
-  restore(id: number): Observable<Dossier> {
-    return this.restoreOne<Dossier>(id);
-  }
 }

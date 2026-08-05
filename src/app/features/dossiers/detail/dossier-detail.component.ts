@@ -21,7 +21,7 @@ import { FichierService } from '../../fichiers/data/fichier.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
-import { UndoToastService } from '../../../shared/ui/undo-toast/undo-toast.service';
+import { DeferredDeleteService } from '../../../core/services/deferred-delete.service';
 import { Permission } from '../../../core/models/auth/permission.enum';
 import { Dossier, DossierDocument, DocumentStatus } from '../../../core/models/dossier/dossier.model';
 import { Client } from '../../../core/models/client/client.model';
@@ -89,7 +89,7 @@ export class DossierDetailComponent implements OnInit, OnDestroy {
   protected readonly authService = inject(AuthService);
   private readonly notifications = inject(NotificationService);
   private readonly confirmDialog = inject(ConfirmDialogService);
-  private readonly undoToast = inject(UndoToastService);
+  private readonly deferredDelete = inject(DeferredDeleteService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly datePipe = inject(DatePipe);
 
@@ -219,6 +219,26 @@ export class DossierDetailComponent implements OnInit, OnDestroy {
     });
   });
 
+  /** Bloc 3 — étape-agnostic requirements only count at finalisation (last step), mirroring DossierWorkflowController::ensureRequiredDocumentsProvided(). */
+  protected readonly missingRequiredDocuments = computed<string[]>(() => {
+    const dossier = this.dossier();
+    const template = this.processTemplate();
+    if (!dossier || !template) return [];
+
+    const steps = [...template.etapes].sort((a, b) => a.ordre - b.ordre);
+    const currentIndex = steps.findIndex((s) => s.code === dossier.etapeCourante);
+    const isFinalizing = currentIndex === -1 || currentIndex === steps.length - 1;
+
+    const required = template.documentsRequis.filter(
+      (r) => r.obligatoire && (r.etapeCode === dossier.etapeCourante || (isFinalizing && !r.etapeCode))
+    );
+    const validatedIds = new Set(
+      dossier.documents.filter((d) => d.statut === DocumentStatus.Valide).map((d) => d.documentTypeId)
+    );
+
+    return required.filter((r) => !validatedIds.has(r.documentTypeId)).map((r) => this.documentTypeLabel(r.documentTypeId));
+  });
+
   /** Admin étape-picker's effective value: whatever was last chosen, or the dossier's current étape until then. */
   protected readonly defaultEtapeCode = computed(() => this.selectedEtapeCode() ?? this.dossier()?.etapeCourante ?? '');
 
@@ -275,7 +295,9 @@ export class DossierDetailComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.working.set(false);
-        this.notifications.error(isNetworkFailure(err) ? 'Hors-ligne — cette action ne peut pas être mise en file d\'attente.' : "Impossible d'avancer ce dossier.");
+        this.notifications.error(
+          isNetworkFailure(err) ? 'Hors-ligne — cette action ne peut pas être mise en file d\'attente.' : (err.error?.message ?? "Impossible d'avancer ce dossier.")
+        );
       },
     });
   }
@@ -425,14 +447,14 @@ export class DossierDetailComponent implements OnInit, OnDestroy {
       })
       .subscribe((confirmed) => {
         if (!confirmed) return;
-        this.dossierService.delete(dossier.id).subscribe({
-          next: () => {
-            this.router.navigate(['/dossiers']);
-            this.undoToast.showUndo(`Dossier ${dossier.reference} supprimé`, () => {
-              this.dossierService.restore(dossier.id).subscribe();
-            });
-          },
-          error: (err) => {
+        const svc = this.dossierService;
+        this.router.navigate(['/dossiers']);
+        this.deferredDelete.scheduleDeletion({
+          key: `dossiers:${dossier.id}`,
+          message: `Dossier ${dossier.reference} supprimé.`,
+          delete$: () => svc.delete(dossier.id),
+          onUndo: () => this.router.navigate(['/dossiers', dossier.id]),
+          onError: (err) => {
             this.notifications.error(isNetworkFailure(err) ? 'Hors-ligne — cette action ne peut pas être mise en file d\'attente.' : 'Impossible de supprimer ce dossier.');
           },
         });
@@ -650,21 +672,21 @@ export class DossierDetailComponent implements OnInit, OnDestroy {
         this.offlineMode.set(false);
         this.setupFileControls(dossier.documents);
         this.restoreHistoryScroll(id);
-        this.clientService.get(dossier.clientId).subscribe({
+        this.clientService.get(dossier.clientId, { skipErrorHandling: true }).subscribe({
           next: (c) => {
             this.client.set(c);
             this.saveOfflineSnapshot(dossier);
           },
           error: () => {},
         });
-        this.vehicleService.get(dossier.vehicleId).subscribe({
+        this.vehicleService.get(dossier.vehicleId, { skipErrorHandling: true }).subscribe({
           next: (v) => {
             this.vehicle.set(v);
             this.saveOfflineSnapshot(dossier);
           },
           error: () => {},
         });
-        this.processTemplateService.get(dossier.processTemplateId).subscribe({
+        this.processTemplateService.get(dossier.processTemplateId, { skipErrorHandling: true }).subscribe({
           next: (pt) => {
             this.processTemplate.set(pt);
             this.saveOfflineSnapshot(dossier);

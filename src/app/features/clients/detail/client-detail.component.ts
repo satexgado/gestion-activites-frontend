@@ -13,9 +13,8 @@ import { ActivityLog } from '../../../core/models/admin/activity-log.model';
 import { clientDisplayName } from '../../../core/utils/client-display-name.util';
 import { actionLabel, actionVariant } from '../../../core/utils/activity-log.util';
 import { AuthService } from '../../../core/services/auth.service';
-import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
-import { UndoToastService } from '../../../shared/ui/undo-toast/undo-toast.service';
+import { DeferredDeleteService } from '../../../core/services/deferred-delete.service';
 import { Permission } from '../../../core/models/auth/permission.enum';
 import { vehicleTypeIcon, vehicleTypeLabel } from '../../../core/utils/vehicle-type.util';
 import { dossierStatusVariant } from '../../../core/utils/status-variant.util';
@@ -47,9 +46,8 @@ export class ClientDetailComponent implements OnInit {
   private readonly vehicleService = inject(VehicleService);
   private readonly dossierService = inject(DossierService);
   private readonly activityLogService = inject(ActivityLogService);
-  private readonly notifications = inject(NotificationService);
   private readonly confirmDialog = inject(ConfirmDialogService);
-  private readonly undoToast = inject(UndoToastService);
+  private readonly deferredDelete = inject(DeferredDeleteService);
   protected readonly authService = inject(AuthService);
   protected readonly Permission = Permission;
 
@@ -127,11 +125,13 @@ export class ClientDetailComponent implements OnInit {
       .subscribe((confirmed) => {
         if (!confirmed) return;
         const name = this.displayName(client);
-        this.clientService.delete(client.id).subscribe(() => {
-          this.router.navigate(['/clients']);
-          this.undoToast.showUndo(`${name} supprimé`, () => {
-            this.clientService.restore(client.id).subscribe();
-          });
+        const svc = this.clientService;
+        this.router.navigate(['/clients']);
+        this.deferredDelete.scheduleDeletion({
+          key: `clients:${client.id}`,
+          message: `${name} supprimé.`,
+          delete$: () => svc.delete(client.id),
+          onUndo: () => this.router.navigate(['/clients', client.id]),
         });
       });
   }

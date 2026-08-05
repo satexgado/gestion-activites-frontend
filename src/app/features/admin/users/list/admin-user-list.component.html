@@ -9,7 +9,7 @@
   <div class="filter-toolbar">
     <form class="toolbar__search" (ngSubmit)="onSearch(searchInput.value)">
       <i class="fas fa-search"></i>
-      <input #searchInput type="search" class="toolbar__search-input" placeholder="Rechercher un nom ou un email…" aria-label="Rechercher un utilisateur" [value]="search()" (input)="onSearch(searchInput.value)" />
+      <input #searchInput type="search" class="toolbar__search-input" placeholder="Rechercher un nom, un email, un identifiant ou un téléphone…" aria-label="Rechercher un utilisateur" [value]="search()" (input)="onSearch(searchInput.value)" />
     </form>
 
     <select class="toolbar__select" aria-label="Filtrer par rôle" [value]="roleFilter()" (change)="onRoleFilterChange($any($event.target).value)">
@@ -89,7 +89,7 @@
                     <ds-avatar [name]="user.name" />
                     <div class="user-identity__meta">
                       <span class="text-sm user-identity__name">{{ user.name }}</span>
-                      <span class="text-xs user-identity__email">{{ user.email }}</span>
+                      <span class="text-xs user-identity__email">{{ user.email ?? user.telephone ?? user.username }}</span>
                     </div>
                   </div>
                 </td>
@@ -150,7 +150,7 @@
               <ds-avatar [name]="user.name" size="lg" />
               <div class="user-card__identity">
                 <span class="text-base user-card__name">{{ user.name }}</span>
-                <span class="text-sm user-card__email">{{ user.email }}</span>
+                <span class="text-sm user-card__email">{{ user.email ?? user.telephone ?? user.username }}</span>
               </div>
               <ds-badge [variant]="user.isActive ? 'success' : 'neutral'">{{ user.isActive ? 'Actif' : 'Désactivé' }}</ds-badge>
             </div>
@@ -202,8 +202,16 @@
         <dd class="text-sm">{{ u.name }}</dd>
       </div>
       <div class="info-list__row">
+        <dt class="text-xs">Nom d'utilisateur</dt>
+        <dd class="text-sm">{{ u.username }}</dd>
+      </div>
+      <div class="info-list__row">
         <dt class="text-xs">Email</dt>
-        <dd class="text-sm">{{ u.email }}</dd>
+        <dd class="text-sm">{{ u.email ?? '—' }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Téléphone</dt>
+        <dd class="text-sm">{{ u.telephone ?? '—' }}</dd>
       </div>
       <div class="info-list__row">
         <dt class="text-xs">Statut</dt>

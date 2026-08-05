@@ -1,4 +1,6 @@
 import { Component, signal } from '@angular/core';
+import { JsonPipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { Observable, of } from 'rxjs';
 import { delay } from 'rxjs/operators';
 import { DsBadgeComponent, DsBadgeVariant } from '../ui/ds-badge/ds-badge.component';
@@ -9,6 +11,8 @@ import {
   SearchableSelectOption,
   SearchableSelectSuggestions,
 } from '../ui/ds-searchable-select/ds-searchable-select.component';
+import { DsCheckboxGroupComponent } from '../ui/ds-checkbox-group/ds-checkbox-group.component';
+import { DOCUMENT_EXTENSION_GROUPS } from '../../core/config/document-extension-groups';
 import { normalizeForSearch } from '../../core/utils/normalize-for-search.util';
 
 interface ColorSwatch {
@@ -42,7 +46,7 @@ interface AccordionDemoVariant {
 @Component({
   selector: 'app-design-system-page',
   standalone: true,
-  imports: [DsBadgeComponent, DsCardComponent, DsAccordionComponent, DsSearchableSelectComponent],
+  imports: [DsBadgeComponent, DsCardComponent, DsAccordionComponent, DsSearchableSelectComponent, DsCheckboxGroupComponent, FormsModule, JsonPipe],
   templateUrl: './design-system-page.component.html',
   styleUrl: './design-system-page.component.scss',
 })
@@ -174,4 +178,9 @@ export class DesignSystemPageComponent {
     { variant: 'filled', title: 'Rempli', description: "En-tête à fond teinté — sépare fortement les groupes entre eux." },
     { variant: 'accent', title: 'Accent', description: 'Comme Minimal, avec une barre de couleur discrète sur le bord gauche.' },
   ];
+
+  // ---- ds-checkbox-group demo — same catalogue used for real on document-type-form. ----
+  protected readonly extensionGroups = DOCUMENT_EXTENSION_GROUPS;
+
+  protected readonly selectedExtensions = signal<string[]>(['pdf', 'jpg']);
 }

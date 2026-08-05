@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, map, tap } from 'rxjs';
-import { BaseApiService } from '../../../core/services/http/base-api.service';
+import { BaseApiService, RequestOptions } from '../../../core/services/http/base-api.service';
 import { NetworkStatusService } from '../../../core/services/network-status.service';
 import { ProcessTemplate } from '../../../core/models/process-template/process-template.model';
 import { ProcessTemplateFilter } from '../../../core/models/process-template/process-template-filter.model';
@@ -30,8 +30,8 @@ export class ProcessTemplateService extends BaseApiService {
     );
   }
 
-  get(id: number): Observable<ProcessTemplate> {
-    return this.getOne<ProcessTemplate>(id).pipe(tap(() => this.networkStatus.markReferenceDataFromCache()));
+  get(id: number, options?: RequestOptions): Observable<ProcessTemplate> {
+    return this.getOne<ProcessTemplate>(id, options).pipe(tap(() => this.networkStatus.markReferenceDataFromCache()));
   }
 
   createOne(payload: Partial<ProcessTemplate>): Observable<ProcessTemplate> {
@@ -44,9 +44,5 @@ export class ProcessTemplateService extends BaseApiService {
 
   delete(id: number): Observable<void> {
     return this.remove(id);
-  }
-
-  restore(id: number): Observable<ProcessTemplate> {
-    return this.restoreOne<ProcessTemplate>(id);
   }
 }

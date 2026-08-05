@@ -9,8 +9,9 @@ export interface Client {
   nom: string;
   prenom?: string;
   nomLegal?: string;
-  email: string;
-  telephone?: string;
+  /** Optional — a client always has a phone number in practice, not necessarily an email. */
+  email?: string;
+  telephone: string;
   adresse?: string;
   identifiantLegal?: string;
   /** Client's opt-in/out for dossier notification emails — see PortalProfileController/DossierNotificationService. */

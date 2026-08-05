@@ -41,6 +41,15 @@
                 <span class="text-base mono tarif-row__label">{{ formatFcfa(tarif.montant) }}</span>
                 <span class="text-xs tarif-row__meta">À partir du {{ tarif.dateEffet | date: 'dd/MM/yyyy' }}</span>
               </div>
+              <a
+                [routerLink]="['base', 'new']"
+                [queryParams]="{ processTemplateId: group.processTemplate.id, montant: tarif.montant }"
+                class="icon-btn icon-btn--framed"
+                title="Dupliquer"
+                aria-label="Dupliquer"
+              >
+                <i class="fas fa-copy"></i>
+              </a>
               <button type="button" class="icon-btn icon-btn--framed" title="Voir l'historique" aria-label="Voir l'historique" (click)="openBaseHistory(group.processTemplate)">
                 <i class="fas fa-history"></i>
               </button>
@@ -121,6 +130,15 @@
                 aria-label="Nouveau tarif pour ce client et cette démarche"
               >
                 <i class="fas fa-plus"></i>
+              </a>
+              <a
+                [routerLink]="['specifiques', 'new']"
+                [queryParams]="{ clientId: tarif.clientId, clientLabel: tarif.clientDisplayName, processTemplateId: tarif.processTemplateId, montant: tarif.montant }"
+                class="icon-btn icon-btn--framed"
+                title="Dupliquer"
+                aria-label="Dupliquer"
+              >
+                <i class="fas fa-copy"></i>
               </a>
               <button type="button" class="icon-btn icon-btn--framed" title="Voir l'historique" aria-label="Voir l'historique" (click)="openSpecifiqueHistory(tarif)">
                 <i class="fas fa-history"></i>

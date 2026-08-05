@@ -6,9 +6,9 @@ import { DocumentType } from '../../../core/models/document-type/document-type.m
 import { DocumentTypeFilter } from '../../../core/models/document-type/document-type-filter.model';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
 import { AuthService } from '../../../core/services/auth.service';
-import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { UndoToastService } from '../../../shared/ui/undo-toast/undo-toast.service';
+import { DeferredDeleteService } from '../../../core/services/deferred-delete.service';
 import { Permission } from '../../../core/models/auth/permission.enum';
 import { ScrollMemoryService } from '../../../core/services/scroll-memory.service';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
@@ -23,9 +23,9 @@ import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/d
 })
 export class DocumentTypeListComponent implements OnInit, OnDestroy {
   private readonly documentTypeService = inject(DocumentTypeService);
-  private readonly notifications = inject(NotificationService);
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly undoToast = inject(UndoToastService);
+  private readonly deferredDelete = inject(DeferredDeleteService);
   private readonly scrollMemory = inject(ScrollMemoryService);
   private static readonly SCROLL_KEY = 'document-type-list';
   protected readonly authService = inject(AuthService);
@@ -86,11 +86,14 @@ export class DocumentTypeListComponent implements OnInit, OnDestroy {
       })
       .subscribe((confirmed) => {
         if (!confirmed) return;
-        this.documentTypeService.delete(documentType.id).subscribe(() => {
-          this.load();
-          this.undoToast.showUndo(`${documentType.label} supprimé`, () => {
-            this.documentTypeService.restore(documentType.id).subscribe(() => this.load());
-          });
+        const svc = this.documentTypeService;
+        this.deferredDelete.scheduleListDeletion({
+          rows: this.rows,
+          match: (r) => r.id === documentType.id,
+          key: `document-types:${documentType.id}`,
+          message: `${documentType.label} supprimé.`,
+          delete$: () => svc.delete(documentType.id),
+          onDeleted: () => this.load(),
         });
       });
   }
@@ -99,7 +102,8 @@ export class DocumentTypeListComponent implements OnInit, OnDestroy {
     this.loading.set(true);
     this.documentTypeService.list(this.filter).subscribe({
       next: (response) => {
-        this.rows.set(response.data);
+        const visible = response.data.filter((r) => !this.undoToast.isPending(`document-types:${r.id}`));
+        this.rows.set(visible);
         this.meta.set(response.meta);
         this.loading.set(false);
         if (restoreScroll) {

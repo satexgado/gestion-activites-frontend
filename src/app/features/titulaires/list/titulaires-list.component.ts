@@ -3,6 +3,9 @@ import { RouterLink } from '@angular/router';
 import { EmptyStateComponent, PreviewDrawerComponent } from '../../../shared';
 import { TitulaireService } from '../../vehicles/data/titulaire.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
+import { UndoToastService } from '../../../shared/ui/undo-toast/undo-toast.service';
+import { DeferredDeleteService } from '../../../core/services/deferred-delete.service';
 import { Titulaire, TitulaireFilter, TitulaireType } from '../../../core/models/titulaire/titulaire.model';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
 import { Permission } from '../../../core/models/auth/permission.enum';
@@ -24,6 +27,9 @@ export class TitulairesListComponent implements OnInit, OnDestroy {
   private readonly titulaireService = inject(TitulaireService);
   private readonly importExportService = inject(ImportExportService);
   private readonly scrollMemory = inject(ScrollMemoryService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly undoToast = inject(UndoToastService);
+  private readonly deferredDelete = inject(DeferredDeleteService);
   private static readonly SCROLL_KEY = 'titulaires-list';
   protected readonly authService = inject(AuthService);
   protected readonly Permission = Permission;
@@ -113,6 +119,27 @@ export class TitulairesListComponent implements OnInit, OnDestroy {
     this.load();
   }
 
+  protected deleteTitulaire(titulaire: Titulaire): void {
+    this.confirmDialog
+      .confirm({
+        title: 'Supprimer le titulaire',
+        message: `Supprimer « ${titulaire.displayName} » ?`,
+        danger: true,
+      })
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
+        const svc = this.titulaireService;
+        this.deferredDelete.scheduleListDeletion({
+          rows: this.rows,
+          match: (r) => r.id === titulaire.id,
+          key: `titulaires:${titulaire.id}`,
+          message: 'Titulaire supprimé.',
+          delete$: () => svc.delete(titulaire.id),
+          onDeleted: () => this.load(),
+        });
+      });
+  }
+
   @HostListener('document:click', ['$event.target'])
   protected onDocumentClick(target: EventTarget | null): void {
     if (this.filtersOpen() && target instanceof Node && !this.filtersRef?.nativeElement.contains(target)) {
@@ -141,7 +168,8 @@ export class TitulairesListComponent implements OnInit, OnDestroy {
     this.loading.set(true);
     this.titulaireService.list(this.filter).subscribe({
       next: (response) => {
-        this.rows.set(response.data);
+        const visible = response.data.filter((r) => !this.undoToast.isPending(`titulaires:${r.id}`));
+        this.rows.set(visible);
         this.meta.set(response.meta);
         this.loading.set(false);
         if (restoreScroll) {

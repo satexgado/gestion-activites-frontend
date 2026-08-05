@@ -64,7 +64,14 @@ export class ProcessTemplateFormComponent implements OnInit {
       if (!idParam) {
         this.editingId.set(null);
         this.resetForm();
-        this.addEtape();
+
+        const dupId = this.route.snapshot.queryParamMap.get('dup');
+        if (dupId) {
+          this.processTemplateService.get(Number(dupId)).subscribe((template) => this.patchFormForDuplicate(template));
+        } else {
+          this.addEtape();
+        }
+
         this.draft = this.formDraftService.attach('process-template-form', this.form, this.destroyRef);
         return;
       }
@@ -328,6 +335,23 @@ export class ProcessTemplateFormComponent implements OnInit {
   private patchForm(template: ProcessTemplate): void {
     this.form.patchValue({
       code: template.code,
+      label: template.label,
+      dossierType: template.dossierType,
+      actif: template.actif,
+    });
+
+    this.etapesArray.clear();
+    [...template.etapes]
+      .sort((a, b) => a.ordre - b.ordre)
+      .forEach((step) => this.etapesArray.push(this.buildEtapeGroup(step)));
+
+    this.documentsRequisArray.clear();
+    template.documentsRequis.forEach((req) => this.documentsRequisArray.push(this.buildRequirementGroup(req)));
+  }
+
+  /** "Dupliquer" — same as patchForm, except `code` stays empty (unique per template, the only blocking field on submit). */
+  private patchFormForDuplicate(template: ProcessTemplate): void {
+    this.form.patchValue({
       label: template.label,
       dossierType: template.dossierType,
       actif: template.actif,

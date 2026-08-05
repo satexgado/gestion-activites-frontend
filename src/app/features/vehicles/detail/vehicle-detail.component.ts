@@ -14,7 +14,7 @@ import { actionLabel, actionVariant } from '../../../core/utils/activity-log.uti
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
-import { UndoToastService } from '../../../shared/ui/undo-toast/undo-toast.service';
+import { DeferredDeleteService } from '../../../core/services/deferred-delete.service';
 import { Permission } from '../../../core/models/auth/permission.enum';
 import { vehicleTypeIcon, vehicleTypeLabel } from '../../../core/utils/vehicle-type.util';
 import { DOSSIER_STATUS_LABELS } from '../../../core/config/route-data.types';
@@ -54,7 +54,7 @@ export class VehicleDetailComponent implements OnInit {
   private readonly activityLogService = inject(ActivityLogService);
   private readonly notifications = inject(NotificationService);
   private readonly confirmDialog = inject(ConfirmDialogService);
-  private readonly undoToast = inject(UndoToastService);
+  private readonly deferredDelete = inject(DeferredDeleteService);
   protected readonly authService = inject(AuthService);
   protected readonly Permission = Permission;
 
@@ -166,11 +166,13 @@ export class VehicleDetailComponent implements OnInit {
       })
       .subscribe((confirmed) => {
         if (!confirmed) return;
-        this.vehicleService.delete(vehicle.id).subscribe(() => {
-          this.router.navigate(['/vehicles']);
-          this.undoToast.showUndo(`${vehicle.marque} ${vehicle.modele} supprimé`, () => {
-            this.vehicleService.restore(vehicle.id).subscribe();
-          });
+        const svc = this.vehicleService;
+        this.router.navigate(['/vehicles']);
+        this.deferredDelete.scheduleDeletion({
+          key: `vehicles:${vehicle.id}`,
+          message: `${vehicle.marque} ${vehicle.modele} supprimé.`,
+          delete$: () => svc.delete(vehicle.id),
+          onUndo: () => this.router.navigate(['/vehicles', vehicle.id]),
         });
       });
   }

@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { BaseApiService } from '../../../core/services/http/base-api.service';
+import { BaseApiService, RequestOptions } from '../../../core/services/http/base-api.service';
 import { Client } from '../../../core/models/client/client.model';
 import { ClientFilter } from '../../../core/models/client/client-filter.model';
 import { PaginatedResponse } from '../../../core/models/common/pagination.model';
@@ -19,8 +19,8 @@ export class ClientService extends BaseApiService {
     return this.http.get<SearchableSelectSuggestions>(`${this.resourceUrl()}/suggestions`);
   }
 
-  get(id: number): Observable<Client> {
-    return this.getOne<Client>(id);
+  get(id: number, options?: RequestOptions): Observable<Client> {
+    return this.getOne<Client>(id, options);
   }
 
   createOne(payload: Partial<Client>): Observable<Client> {
@@ -33,9 +33,5 @@ export class ClientService extends BaseApiService {
 
   delete(id: number): Observable<void> {
     return this.remove(id);
-  }
-
-  restore(id: number): Observable<Client> {
-    return this.restoreOne<Client>(id);
   }
 }

@@ -18,8 +18,4 @@ export class PaiementService {
   remove(dossierId: number, paiementId: number): Observable<Dossier> {
     return this.http.delete<Dossier>(`${this.apiUrl}/dossiers/${dossierId}/paiements/${paiementId}`);
   }
-
-  restore(dossierId: number, paiementId: number): Observable<Dossier> {
-    return this.http.post<Dossier>(`${this.apiUrl}/dossiers/${dossierId}/paiements/${paiementId}/restore`, {});
-  }
 }

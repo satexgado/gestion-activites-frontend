@@ -38,10 +38,20 @@ export const permissionGuard: CanActivateFn = (route) => {
   } else {
     // No AutoSuivi permission at all (e.g. a legacy-only account): there is
     // no valid landing page for them in this app. Log out rather than strand
-    // them on a route they can never pass — /login has no permission gate,
-    // so this can never loop.
-    authService.clearSession();
-    router.navigate(['/login']);
+    // them on a route they can never pass.
+    //
+    // Must be a real logout() (POST /logout, invalidating the server-side
+    // session), not clearSession() alone: clearSession() only wipes client
+    // memory, so the browser's still-valid session cookie would let
+    // AuthResolver's bootstrapSession() re-authenticate the instant /login
+    // loads, bouncing the user straight back to returnUrl ('/' — which
+    // redirects right back to this same failing permission check) — an
+    // infinite redirect loop for exactly the accounts this branch exists to
+    // handle safely.
+    authService.logout().subscribe({
+      next: () => router.navigate(['/login']),
+      error: () => router.navigate(['/login']),
+    });
   }
   return false;
 };

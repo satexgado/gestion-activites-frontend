@@ -2,10 +2,11 @@ import { Component, inject } from '@angular/core';
 import { UndoToastService } from './undo-toast.service';
 
 /**
- * Single, app-wide "Undo" toast — mounted once in app.html, driven entirely
- * by UndoToastService's state signal so call sites never place
+ * Single, app-wide "Undo" toast stack — mounted once in app.html, driven
+ * entirely by UndoToastService's toasts signal so call sites never place
  * <app-undo-toast> in their own templates (see ConfirmDialogComponent for
- * the identical single-instance pattern).
+ * the identical single-instance pattern). Renders zero or more stacked
+ * toasts, one per pending deferred deletion.
  */
 @Component({
   selector: 'app-undo-toast',
@@ -16,19 +17,20 @@ import { UndoToastService } from './undo-toast.service';
 export class UndoToastComponent {
   protected readonly service = inject(UndoToastService);
 
-  protected undo(): void {
-    this.service.undo();
+  protected undo(id: number): void {
+    this.service.undo(id);
   }
 
-  protected dismiss(): void {
-    this.service.dismiss();
+  /** Dismiss (✕) now means "do it now" — the pending action isn't reversible past this point. */
+  protected commitNow(id: number): void {
+    this.service.commit(id);
   }
 
-  protected onMouseEnter(): void {
-    this.service.pause();
+  protected onMouseEnter(id: number): void {
+    this.service.pause(id);
   }
 
-  protected onMouseLeave(): void {
-    this.service.resume();
+  protected onMouseLeave(id: number): void {
+    this.service.resume(id);
   }
 }

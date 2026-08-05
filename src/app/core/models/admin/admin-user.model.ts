@@ -2,7 +2,9 @@
 export interface AdminUser {
   id: number;
   name: string;
-  email: string;
+  username: string;
+  email?: string;
+  telephone?: string;
   role: string;
   roleLabel: string;
   isActive: boolean;
@@ -12,7 +14,9 @@ export interface AdminUser {
 
 export interface AdminUserPayload {
   name: string;
-  email: string;
+  username: string;
+  email?: string;
+  telephone?: string;
   password?: string;
   role: string;
   clientId?: number | null;

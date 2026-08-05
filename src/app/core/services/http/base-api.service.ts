@@ -4,10 +4,13 @@ import { Observable, finalize } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { LoadingService } from '../loading.service';
 import { PaginatedResponse, PaginationParams } from '../../models/common/pagination.model';
+import { SKIP_ERROR_HANDLING } from './api-error.util';
 
 export interface RequestOptions {
   /** LoadingService key — defaults to `global`. Pass `null` to skip loading tracking. */
   loadingKey?: string | null;
+  /** Adds the SKIP_ERROR_HANDLING header — for a GET whose failure is already handled silently by the caller. */
+  skipErrorHandling?: boolean;
 }
 
 /**
@@ -60,7 +63,8 @@ export abstract class BaseApiService {
   }
 
   protected getOne<T>(id: number | string, options?: RequestOptions): Observable<T> {
-    return this.trackLoading(this.http.get<T>(this.url(id)), options?.loadingKey ?? null);
+    const headers = options?.skipErrorHandling ? { [SKIP_ERROR_HANDLING]: '1' } : undefined;
+    return this.trackLoading(this.http.get<T>(this.url(id), { headers }), options?.loadingKey ?? null);
   }
 
   protected create<T, B = Partial<T>>(body: B, options?: RequestOptions): Observable<T> {
@@ -73,10 +77,5 @@ export abstract class BaseApiService {
 
   protected remove(id: number | string, options?: RequestOptions): Observable<void> {
     return this.trackLoading(this.http.delete<void>(this.url(id)), options?.loadingKey ?? null);
-  }
-
-  /** Undo-toast target — mirrors remove(), POSTs to `{resource}/{id}/restore` (never PATCH/PUT: it's an action, not a resource update). */
-  protected restoreOne<T>(id: number | string, options?: RequestOptions): Observable<T> {
-    return this.trackLoading(this.http.post<T>(`${this.url(id)}/restore`, {}), options?.loadingKey ?? null);
   }
 }

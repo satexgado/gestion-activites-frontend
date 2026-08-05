@@ -39,8 +39,10 @@ export class ClientFormComponent implements OnInit {
     nom: ['', [Validators.required, Validators.maxLength(255)]],
     prenom: [''],
     nomLegal: [''],
-    email: ['', [Validators.required, Validators.email, Validators.maxLength(191)]],
-    telephone: [''],
+    // En pratique un client a toujours un téléphone, pas forcément un email —
+    // voir CreateClientAction::rules() côté backend pour la même inversion.
+    email: ['', [Validators.email, Validators.maxLength(191)]],
+    telephone: ['', [Validators.required, Validators.maxLength(30)]],
     adresse: [''],
     identifiantLegal: [''],
   });
@@ -71,6 +73,20 @@ export class ClientFormComponent implements OnInit {
           });
         }
 
+        const dupId = Number(qp.get('dup')) || null;
+        if (dupId) {
+          this.clientService.get(dupId).subscribe((client) => {
+            this.form.patchValue({
+              type: client.type,
+              nom: client.nom,
+              prenom: client.prenom ?? '',
+              nomLegal: client.nomLegal ?? '',
+              adresse: client.adresse ?? '',
+              identifiantLegal: client.identifiantLegal ?? '',
+            });
+          });
+        }
+
         this.draft = this.formDraftService.attach('client-form', this.form, this.destroyRef);
         return;
       }
@@ -98,8 +114,8 @@ export class ClientFormComponent implements OnInit {
       nom: raw.nom,
       prenom: raw.prenom || undefined,
       nomLegal: raw.nomLegal || undefined,
-      email: raw.email,
-      telephone: raw.telephone || undefined,
+      email: raw.email || undefined,
+      telephone: raw.telephone,
       adresse: raw.adresse || undefined,
       identifiantLegal: raw.identifiantLegal || undefined,
     };
@@ -139,8 +155,8 @@ export class ClientFormComponent implements OnInit {
       nom: client.nom,
       prenom: client.prenom ?? '',
       nomLegal: client.nomLegal ?? '',
-      email: client.email,
-      telephone: client.telephone ?? '',
+      email: client.email ?? '',
+      telephone: client.telephone,
       adresse: client.adresse ?? '',
       identifiantLegal: client.identifiantLegal ?? '',
     });

@@ -203,6 +203,24 @@
   </section>
 
   <section class="ds-section">
+    <h2 class="text-xl">Composants — Cases à cocher groupées</h2>
+    <p class="text-base ds-section__desc">
+      Utilisé par le champ « Extensions autorisées » (formulaire Type de document) — une liste d'extensions
+      connues, groupées par type, à cocher plutôt qu'à taper en CSV libre.
+    </p>
+    <ds-card>
+      <ds-checkbox-group
+        ariaLabel="Extensions autorisées"
+        [groups]="extensionGroups"
+        [ngModel]="selectedExtensions()"
+        (ngModelChange)="selectedExtensions.set($event)"
+      />
+    </ds-card>
+    <p class="text-xs ds-section__desc">Valeurs sélectionnées (aperçu en direct) :</p>
+    <pre class="ds-code mono text-sm">{{ selectedExtensions() | json }}</pre>
+  </section>
+
+  <section class="ds-section">
     <h2 class="text-xl">Composants — Accordéon</h2>
     <p class="text-base ds-section__desc">
       Pour garder lisibles des listes groupées qui grandissent (catégories de rapports, widgets
