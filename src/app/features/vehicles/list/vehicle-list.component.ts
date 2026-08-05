@@ -16,6 +16,7 @@ import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.compo
 import { DsAvatarComponent } from '../../../design-system/ui/ds-avatar/ds-avatar.component';
 import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/ds-pagination.component';
 import { DsOfflineBannerComponent } from '../../../design-system/ui/ds-offline-banner/ds-offline-banner.component';
+import { DsDropdownMenuComponent } from '../../../design-system/ui/ds-dropdown-menu/ds-dropdown-menu.component';
 import { ImportExportService } from '../../admin/import-export/data/import-export.service';
 import { downloadBlob } from '../../../core/utils/download-blob.util';
 import { OfflineReadCacheService } from '../../../core/services/offline-read-cache.service';
@@ -36,7 +37,16 @@ const OFFLINE_CACHE_KEY = 'vehicles-list';
 
 @Component({
   selector: 'app-vehicle-list',
-  imports: [RouterLink, EmptyStateComponent, PreviewDrawerComponent, DsCardComponent, DsAvatarComponent, DsPaginationComponent, DsOfflineBannerComponent],
+  imports: [
+    RouterLink,
+    EmptyStateComponent,
+    PreviewDrawerComponent,
+    DsCardComponent,
+    DsAvatarComponent,
+    DsPaginationComponent,
+    DsOfflineBannerComponent,
+    DsDropdownMenuComponent,
+  ],
   templateUrl: './vehicle-list.component.html',
   styleUrl: './vehicle-list.component.scss',
 })

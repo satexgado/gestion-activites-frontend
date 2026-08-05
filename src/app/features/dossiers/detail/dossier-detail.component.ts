@@ -1,6 +1,7 @@
 import { Component, DestroyRef, ElementRef, OnDestroy, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { DsProcessStepperComponent, ProcessStepView } from '../../../design-system/ui/ds-process-stepper/ds-process-stepper.component';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -9,6 +10,7 @@ import {
   FileUploadValue,
   HelpTooltipComponent,
   FilePickerDrawerComponent,
+  PreviewDrawerComponent,
   UserLinkComponent,
 } from '../../../shared';
 import { DossierService } from '../data/dossier.service';
@@ -42,6 +44,9 @@ import { OfflineActionQueueService } from '../../../core/services/offline-action
 import { isNetworkFailure } from '../../../core/utils/http-network-failure.util';
 import { OfflineDossier, isOfflineDossierDetail, redactDossierFinancials } from '../../../core/utils/dossier-offline-redact.util';
 import { ScrollMemoryService } from '../../../core/services/scroll-memory.service';
+import { formatBytes } from '../../../core/utils/file-size.util';
+import { downloadBlob } from '../../../core/utils/download-blob.util';
+import { fileIcon } from '../../../core/utils/file-icon.util';
 
 interface DossierDetailSnapshot {
   dossier: OfflineDossier;
@@ -63,6 +68,7 @@ interface DossierDetailSnapshot {
     DsOfflineBannerComponent,
     FacturationCardComponent,
     FilePickerDrawerComponent,
+    PreviewDrawerComponent,
     DsProcessStepperComponent,
     UserLinkComponent,
   ],
@@ -92,12 +98,15 @@ export class DossierDetailComponent implements OnInit, OnDestroy {
   private readonly deferredDelete = inject(DeferredDeleteService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly datePipe = inject(DatePipe);
+  private readonly sanitizer = inject(DomSanitizer);
 
   protected readonly Permission = Permission;
   protected readonly DocumentStatus = DocumentStatus;
   protected readonly statusVariant = dossierStatusVariant;
   protected readonly documentStatusVariant = documentStatusVariant;
   protected readonly isOfflineDossierDetail = isOfflineDossierDetail;
+  protected readonly fileIcon = fileIcon;
+  protected readonly formatBytes = formatBytes;
 
   protected readonly dossier = signal<Dossier | OfflineDossier | null>(null);
   protected readonly client = signal<Client | null>(null);
@@ -133,6 +142,24 @@ export class DossierDetailComponent implements OnInit, OnDestroy {
   protected readonly pickerSearch = signal('');
   private pickerTarget: DossierDocument | null = null;
 
+  // Aperçu image/PDF d'une pièce déjà attachée — même pattern que
+  // FichierListComponent.openPreview() (bibliothèque de fichiers), préfixé
+  // filePreview* pour ne pas entrer en collision avec d'autres aperçus futurs
+  // sur cet écran déjà dense (client/véhicule).
+  protected readonly filePreviewOpen = signal(false);
+  protected readonly filePreviewLoading = signal(false);
+  protected readonly filePreviewFichier = signal<Fichier | null>(null);
+  protected readonly filePreviewMediaLoading = signal(false);
+  protected readonly filePreviewMediaUrl = signal<string | SafeResourceUrl | null>(null);
+  private filePreviewObjectUrl: string | null = null;
+  protected readonly filePreviewKind = computed<'image' | 'pdf' | null>(() => {
+    const mime = this.filePreviewFichier()?.mimeType;
+    if (!mime) return null;
+    if (mime.startsWith('image/')) return 'image';
+    if (mime === 'application/pdf') return 'pdf';
+    return null;
+  });
+
   /** Admin-only "Aller à cette étape" selector — null means "not yet touched", falls back to defaultEtapeCode(). */
   protected readonly selectedEtapeCode = signal<string | null>(null);
 
@@ -160,6 +187,7 @@ export class DossierDetailComponent implements OnInit, OnDestroy {
     if (this.currentDossierId !== null && this.historyListRef) {
       this.scrollMemory.save(this.historyScrollKey(this.currentDossierId), this.historyListRef.nativeElement.scrollTop);
     }
+    this.revokeFilePreviewMediaUrl();
   }
 
   private historyScrollKey(id: number): string {
@@ -501,6 +529,51 @@ export class DossierDetailComponent implements OnInit, OnDestroy {
   protected closePicker(): void {
     this.pickerOpen.set(false);
     this.pickerTarget = null;
+  }
+
+  /** Aperçu d'une pièce déjà attachée — même enchaînement que FichierListComponent.openPreview() : métadonnées d'abord, puis le blob si un aperçu s'applique. */
+  protected openFilePreview(doc: DossierDocument): void {
+    if (!doc.fichierId) {
+      return;
+    }
+    this.filePreviewOpen.set(true);
+    this.filePreviewLoading.set(true);
+    this.revokeFilePreviewMediaUrl();
+    this.fichierService.get(doc.fichierId).subscribe((full) => {
+      this.filePreviewFichier.set(full);
+      this.filePreviewLoading.set(false);
+      if (this.filePreviewKind() !== null) {
+        this.filePreviewMediaLoading.set(true);
+        this.fichierService.fetchBlob(full.id).subscribe({
+          next: (blob) => {
+            const objectUrl = URL.createObjectURL(blob);
+            this.filePreviewObjectUrl = objectUrl;
+            this.filePreviewMediaUrl.set(this.filePreviewKind() === 'pdf' ? this.sanitizer.bypassSecurityTrustResourceUrl(objectUrl) : objectUrl);
+            this.filePreviewMediaLoading.set(false);
+          },
+          error: () => this.filePreviewMediaLoading.set(false),
+        });
+      }
+    });
+  }
+
+  protected closeFilePreview(): void {
+    this.filePreviewOpen.set(false);
+    this.filePreviewFichier.set(null);
+    this.revokeFilePreviewMediaUrl();
+  }
+
+  protected downloadPreviewFile(fichier: Fichier): void {
+    this.fichierService.fetchBlob(fichier.id).subscribe((blob) => downloadBlob(blob, fichier.nomOriginal));
+  }
+
+  private revokeFilePreviewMediaUrl(): void {
+    if (this.filePreviewObjectUrl) {
+      URL.revokeObjectURL(this.filePreviewObjectUrl);
+      this.filePreviewObjectUrl = null;
+    }
+    this.filePreviewMediaUrl.set(null);
+    this.filePreviewMediaLoading.set(false);
   }
 
   protected onPickerSearch(value: string): void {

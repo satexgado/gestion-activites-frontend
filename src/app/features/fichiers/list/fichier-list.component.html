@@ -195,9 +195,28 @@
           </button>
         </div>
       } @else {
-        <h3 class="fichier-preview__name">{{ f.nomOriginal }}</h3>
+        <h3 class="fichier-preview__name">
+          <button type="button" class="fichier-preview__name-btn" (click)="startRename()" title="Cliquer pour renommer">
+            {{ f.nomOriginal }}
+            <i class="fas fa-pen fichier-preview__name-edit-icon"></i>
+          </button>
+        </h3>
       }
     </div>
+
+    @if (previewKind(); as kind) {
+      <div class="fichier-preview__media" [class.fichier-preview__media--pdf]="kind === 'pdf'">
+        @if (previewMediaLoading()) {
+          <div class="preview-spinner"><i class="fas fa-circle-notch fa-spin"></i></div>
+        } @else if (previewMediaUrl(); as url) {
+          @if (kind === 'image') {
+            <img [src]="url" [alt]="f.nomOriginal" class="fichier-preview__image" />
+          } @else {
+            <iframe [src]="url" class="fichier-preview__pdf" title="Aperçu PDF"></iframe>
+          }
+        }
+      </div>
+    }
 
     <dl class="info-list">
       <div class="info-list__row">

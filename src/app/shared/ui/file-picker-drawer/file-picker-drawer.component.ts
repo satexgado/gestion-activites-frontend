@@ -6,6 +6,7 @@ import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/d
 import { Fichier } from '../../../core/models/fichier/fichier.model';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
 import { formatBytes } from '../../../core/utils/file-size.util';
+import { fileIcon } from '../../../core/utils/file-icon.util';
 
 /**
  * Reusable "choisir un fichier existant" picker (plan Bloc 3) — a purely
@@ -36,16 +37,7 @@ export class FilePickerDrawerComponent {
   readonly searchChange = output<string>();
 
   protected readonly formatBytes = formatBytes;
-
-  protected fileIcon(mimeType: string): string {
-    if (mimeType.startsWith('image/')) {
-      return 'fas fa-file-image';
-    }
-    if (mimeType === 'application/pdf') {
-      return 'fas fa-file-pdf';
-    }
-    return 'fas fa-file';
-  }
+  protected readonly fileIcon = fileIcon;
 
   protected onSearch(value: string): void {
     this.searchChange.emit(value);

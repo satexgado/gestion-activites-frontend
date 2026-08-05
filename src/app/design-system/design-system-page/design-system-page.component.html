@@ -121,6 +121,83 @@
   </section>
 
   <section class="ds-section">
+    <h2 class="text-xl">Composants — Menu d'actions</h2>
+    <p class="text-base ds-section__desc">
+      Propositions pour remplacer les rangées de 5-6 icon-buttons de <code class="mono">vehicle-list</code> /
+      <code class="mono">client-list</code> par un menu déroulant. Quatre styles, avec du contenu réaliste — chaque
+      carte montre le cas d'usage visé.
+    </p>
+    <div class="ds-row ds-row--cards">
+      <ds-card>
+        <p class="text-sm ds-card-eyebrow">Kebab seul</p>
+        <p class="text-xs" style="color: var(--color-text-secondary); margin: 4px 0 12px;">
+          Remplace les 5-6 icon-buttons d'une carte véhicule.
+        </p>
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+          <span class="mono text-sm">AB-729-CD</span>
+          <ds-dropdown-menu ariaLabel="Actions sur ce véhicule">
+            <button type="button" class="ds-dropdown-menu__item"><i class="fas fa-search-plus"></i> Aperçu rapide</button>
+            <button type="button" class="ds-dropdown-menu__item"><i class="fas fa-eye"></i> Voir le détail</button>
+            <button type="button" class="ds-dropdown-menu__item"><i class="fas fa-plus"></i> Créer un dossier</button>
+            <button type="button" class="ds-dropdown-menu__item"><i class="fas fa-copy"></i> Dupliquer</button>
+            <button type="button" class="ds-dropdown-menu__item"><i class="fas fa-pen"></i> Modifier</button>
+            <div class="ds-dropdown-menu__divider"></div>
+            <button type="button" class="ds-dropdown-menu__item ds-dropdown-menu__item--danger"><i class="fas fa-trash"></i> Supprimer</button>
+          </ds-dropdown-menu>
+        </div>
+      </ds-card>
+
+      <ds-card>
+        <p class="text-sm ds-card-eyebrow">Action principale + kebab</p>
+        <p class="text-xs" style="color: var(--color-text-secondary); margin: 4px 0 12px;">
+          Garde « Voir » visible, range le reste dans le menu — compromis entre tout caché et tout visible.
+        </p>
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+          <span class="text-sm">Dupont Jean</span>
+          <div style="display: flex; gap: var(--space-1);">
+            <a class="icon-btn" title="Voir le détail" aria-label="Voir le détail"><i class="fas fa-eye"></i></a>
+            <ds-dropdown-menu ariaLabel="Autres actions">
+              <button type="button" class="ds-dropdown-menu__item"><i class="fas fa-copy"></i> Dupliquer</button>
+              <button type="button" class="ds-dropdown-menu__item"><i class="fas fa-pen"></i> Modifier</button>
+              <div class="ds-dropdown-menu__divider"></div>
+              <button type="button" class="ds-dropdown-menu__item ds-dropdown-menu__item--danger"><i class="fas fa-trash"></i> Supprimer</button>
+            </ds-dropdown-menu>
+          </div>
+        </div>
+      </ds-card>
+
+      <ds-card>
+        <p class="text-sm ds-card-eyebrow">Trigger étiqueté</p>
+        <p class="text-xs" style="color: var(--color-text-secondary); margin: 4px 0 12px;">
+          Pour un contexte plus dense/admin (types de documents, modèles de processus, rôles).
+        </p>
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+          <span class="text-sm">Carte grise originale</span>
+          <ds-dropdown-menu ariaLabel="Actions" variant="labeled" label="Actions">
+            <button type="button" class="ds-dropdown-menu__item"><i class="fas fa-copy"></i> Dupliquer</button>
+            <button type="button" class="ds-dropdown-menu__item"><i class="fas fa-pen"></i> Modifier</button>
+            <button type="button" class="ds-dropdown-menu__item ds-dropdown-menu__item--danger"><i class="fas fa-trash"></i> Supprimer</button>
+          </ds-dropdown-menu>
+        </div>
+      </ds-card>
+
+      <ds-card>
+        <p class="text-sm ds-card-eyebrow">Aligné à gauche</p>
+        <p class="text-xs" style="color: var(--color-text-secondary); margin: 4px 0 12px;">
+          Pour un trigger proche du bord gauche (ex. début de ligne dans une colonne étroite).
+        </p>
+        <div style="display: flex; align-items: center; gap: var(--space-2);">
+          <ds-dropdown-menu ariaLabel="Actions" align="start">
+            <button type="button" class="ds-dropdown-menu__item"><i class="fas fa-eye"></i> Voir</button>
+            <button type="button" class="ds-dropdown-menu__item"><i class="fas fa-pen"></i> Modifier</button>
+          </ds-dropdown-menu>
+          <span class="text-sm">Panneau ouvert vers la droite du bouton</span>
+        </div>
+      </ds-card>
+    </div>
+  </section>
+
+  <section class="ds-section">
     <h2 class="text-xl">Composants — Badges de statut</h2>
     <div class="ds-row">
       @for (sample of statusSamples; track sample.variant) {

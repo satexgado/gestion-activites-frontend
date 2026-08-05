@@ -12,6 +12,7 @@ import {
   SearchableSelectSuggestions,
 } from '../ui/ds-searchable-select/ds-searchable-select.component';
 import { DsCheckboxGroupComponent } from '../ui/ds-checkbox-group/ds-checkbox-group.component';
+import { DsDropdownMenuComponent } from '../ui/ds-dropdown-menu/ds-dropdown-menu.component';
 import { DOCUMENT_EXTENSION_GROUPS } from '../../core/config/document-extension-groups';
 import { normalizeForSearch } from '../../core/utils/normalize-for-search.util';
 
@@ -46,7 +47,16 @@ interface AccordionDemoVariant {
 @Component({
   selector: 'app-design-system-page',
   standalone: true,
-  imports: [DsBadgeComponent, DsCardComponent, DsAccordionComponent, DsSearchableSelectComponent, DsCheckboxGroupComponent, FormsModule, JsonPipe],
+  imports: [
+    DsBadgeComponent,
+    DsCardComponent,
+    DsAccordionComponent,
+    DsSearchableSelectComponent,
+    DsCheckboxGroupComponent,
+    DsDropdownMenuComponent,
+    FormsModule,
+    JsonPipe,
+  ],
   templateUrl: './design-system-page.component.html',
   styleUrl: './design-system-page.component.scss',
 })

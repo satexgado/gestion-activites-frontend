@@ -215,10 +215,10 @@
                     <ds-badge variant="warning"><i class="fas fa-clock"></i> En attente de synchro</ds-badge>
                   }
                 </div>
-                @if (doc.fichierUrl) {
-                  <a [href]="doc.fichierUrl" target="_blank" rel="noopener" class="text-sm document-row__link">
+                @if (doc.fichierId) {
+                  <button type="button" class="text-sm document-row__link" (click)="openFilePreview(doc)">
                     <i class="far fa-file-pdf"></i> Voir le fichier
-                  </a>
+                  </button>
                 }
                 @if (doc.reutiliseDepuis) {
                   <span class="text-xs document-row__reused">
@@ -381,6 +381,45 @@
     (searchChange)="onPickerSearch($event)"
     (pageChange)="onPickerPageChange($event)"
   />
+
+  <app-preview-drawer [open]="filePreviewOpen()" title="Aperçu du fichier" (closed)="closeFilePreview()">
+    @if (filePreviewLoading()) {
+      <div class="preview-spinner"><i class="fas fa-circle-notch fa-spin"></i></div>
+    } @else if (filePreviewFichier(); as f) {
+      <div class="fichier-preview__header">
+        <span class="fichier-preview__icon"><i [class]="fileIcon(f.mimeType)"></i></span>
+        <h3 class="fichier-preview__name">{{ f.nomOriginal }}</h3>
+      </div>
+      @if (filePreviewKind(); as kind) {
+        <div class="fichier-preview__media" [class.fichier-preview__media--pdf]="kind === 'pdf'">
+          @if (filePreviewMediaLoading()) {
+            <div class="preview-spinner"><i class="fas fa-circle-notch fa-spin"></i></div>
+          } @else if (filePreviewMediaUrl(); as url) {
+            @if (kind === 'image') {
+              <img [src]="url" [alt]="f.nomOriginal" class="fichier-preview__image" />
+            } @else {
+              <iframe [src]="url" class="fichier-preview__pdf" title="Aperçu PDF"></iframe>
+            }
+          }
+        </div>
+      }
+      <dl class="info-list">
+        <div class="info-list__row">
+          <dt class="text-xs">Type</dt>
+          <dd class="text-sm">{{ f.mimeType }}</dd>
+        </div>
+        <div class="info-list__row">
+          <dt class="text-xs">Taille</dt>
+          <dd class="text-sm">{{ formatBytes(f.taille) }}</dd>
+        </div>
+      </dl>
+      <div class="fichier-preview__actions">
+        <button type="button" class="btn btn--secondary" (click)="downloadPreviewFile(f)">
+          <i class="fas fa-download"></i> Télécharger
+        </button>
+      </div>
+    }
+  </app-preview-drawer>
 } @else {
   <p>Dossier introuvable.</p>
 }

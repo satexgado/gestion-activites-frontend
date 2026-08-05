@@ -2,6 +2,7 @@ import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, comp
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { EmptyStateComponent, PreviewDrawerComponent } from '../../../shared';
@@ -14,6 +15,7 @@ import { PaginationMeta } from '../../../core/models/common/pagination.model';
 import { formatBytes } from '../../../core/utils/file-size.util';
 import { clientDisplayName } from '../../../core/utils/client-display-name.util';
 import { downloadBlob } from '../../../core/utils/download-blob.util';
+import { fileIcon } from '../../../core/utils/file-icon.util';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { UndoToastService } from '../../../shared/ui/undo-toast/undo-toast.service';
@@ -62,6 +64,7 @@ export class FichierListComponent implements OnInit, OnDestroy {
   private readonly undoToast = inject(UndoToastService);
   private readonly deferredDelete = inject(DeferredDeleteService);
   private readonly scrollMemory = inject(ScrollMemoryService);
+  private readonly sanitizer = inject(DomSanitizer);
   private static readonly SCROLL_KEY = 'fichier-list';
 
   @ViewChild('filtersRef') private readonly filtersRef?: ElementRef<HTMLElement>;
@@ -112,6 +115,19 @@ export class FichierListComponent implements OnInit, OnDestroy {
   protected readonly renameControl = new FormControl('', { nonNullable: true });
   protected readonly deleteBlockedUsages = signal<DeleteBlockedUsage[] | null>(null);
 
+  // Aperçu image/PDF — blob objet chargé à part des métadonnées (peut être plus
+  // lent pour un gros PDF), révoqué à la fermeture pour ne pas fuiter de mémoire.
+  protected readonly previewMediaLoading = signal(false);
+  protected readonly previewMediaUrl = signal<string | SafeResourceUrl | null>(null);
+  private previewMediaObjectUrl: string | null = null;
+  protected readonly previewKind = computed<'image' | 'pdf' | null>(() => {
+    const mime = this.previewFichier()?.mimeType;
+    if (!mime) return null;
+    if (mime.startsWith('image/')) return 'image';
+    if (mime === 'application/pdf') return 'pdf';
+    return null;
+  });
+
   ngOnInit(): void {
     this.load(true);
     this.documentTypeService.list({ per_page: 100 }).subscribe((response) => this.documentTypes.set(response.data));
@@ -125,6 +141,7 @@ export class FichierListComponent implements OnInit, OnDestroy {
   /** Bloc I — remembers scroll position for up to 10 minutes so returning from a detail screen doesn't reset to the top. */
   ngOnDestroy(): void {
     this.scrollMemory.save(FichierListComponent.SCROLL_KEY, window.scrollY);
+    this.revokePreviewMediaUrl();
   }
 
   protected onSearch(value: string): void {
@@ -197,24 +214,29 @@ export class FichierListComponent implements OnInit, OnDestroy {
     this.filtersOpen.set(false);
   }
 
-  protected fileIcon(mimeType: string): string {
-    if (mimeType.startsWith('image/')) {
-      return 'fas fa-file-image';
-    }
-    if (mimeType === 'application/pdf') {
-      return 'fas fa-file-pdf';
-    }
-    return 'fas fa-file';
-  }
+  protected readonly fileIcon = fileIcon;
 
   protected openPreview(fichier: Fichier): void {
     this.previewOpen.set(true);
     this.previewLoading.set(true);
     this.renaming.set(false);
     this.deleteBlockedUsages.set(null);
+    this.revokePreviewMediaUrl();
     this.fichierService.get(fichier.id).subscribe((full) => {
       this.previewFichier.set(full);
       this.previewLoading.set(false);
+      if (this.previewKind() !== null) {
+        this.previewMediaLoading.set(true);
+        this.fichierService.fetchBlob(full.id).subscribe({
+          next: (blob) => {
+            const objectUrl = URL.createObjectURL(blob);
+            this.previewMediaObjectUrl = objectUrl;
+            this.previewMediaUrl.set(this.previewKind() === 'pdf' ? this.sanitizer.bypassSecurityTrustResourceUrl(objectUrl) : objectUrl);
+            this.previewMediaLoading.set(false);
+          },
+          error: () => this.previewMediaLoading.set(false),
+        });
+      }
     });
   }
 
@@ -223,6 +245,16 @@ export class FichierListComponent implements OnInit, OnDestroy {
     this.previewFichier.set(null);
     this.renaming.set(false);
     this.deleteBlockedUsages.set(null);
+    this.revokePreviewMediaUrl();
+  }
+
+  private revokePreviewMediaUrl(): void {
+    if (this.previewMediaObjectUrl) {
+      URL.revokeObjectURL(this.previewMediaObjectUrl);
+      this.previewMediaObjectUrl = null;
+    }
+    this.previewMediaUrl.set(null);
+    this.previewMediaLoading.set(false);
   }
 
   protected startRename(): void {

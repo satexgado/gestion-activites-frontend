@@ -1,7 +1,8 @@
 @use '../../../../styles/breakpoints' as bp;
 
 // .list-toolbar, .toolbar/.toolbar__input, .sort-control, .icon-btn, .info-list,
-// .preview-section-title, .preview-note, .preview-user-list, .preview-spinner
+// .preview-section-title, .preview-note, .preview-user-list, .preview-spinner,
+// .fichier-preview__header/__icon/__name/__media(*)/__image/__pdf/__actions
 // live in styles/_primitives.scss. .filters* and .btn--active do NOT — every
 // list screen with a filter panel (client-list, this one) redefines them locally.
 
@@ -294,31 +295,41 @@ ds-card.list-card {
 }
 
 // ---- Detail drawer ----
-.fichier-preview__header {
-  display: flex;
+// .fichier-preview__header/__icon/__name/__media(*)/__image/__pdf/__actions
+// live in styles/_primitives.scss (shared with dossier-detail's file preview).
+.fichier-preview__name-btn {
+  display: inline-flex;
   align-items: center;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-}
-
-.fichier-preview__icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  flex-shrink: 0;
+  gap: var(--space-2);
+  background: none;
+  border: none;
+  padding: 2px 4px;
+  margin: -2px -4px;
   border-radius: var(--radius-sm);
-  background: var(--color-sunken);
-  color: var(--color-text-tertiary);
-  font-size: var(--text-lg);
-}
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
 
-.fichier-preview__name {
-  margin: 0;
-  font-size: var(--text-base);
-  color: var(--color-text-primary);
-  word-break: break-word;
+  .fichier-preview__name-edit-icon {
+    font-size: 0.75em;
+    color: var(--color-text-tertiary);
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+
+  &:hover {
+    background: var(--color-sunken);
+
+    .fichier-preview__name-edit-icon {
+      opacity: 1;
+    }
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--focus-ring);
+  }
 }
 
 .fichier-preview__rename {
@@ -362,11 +373,4 @@ ds-card.list-card {
   i {
     color: var(--color-warning);
   }
-}
-
-.fichier-preview__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-top: var(--space-5);
 }
