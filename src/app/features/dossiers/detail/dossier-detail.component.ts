@@ -1,7 +1,5 @@
 import { Component, DestroyRef, ElementRef, OnDestroy, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subscription, interval } from 'rxjs';
-import { filter, switchMap } from 'rxjs/operators';
 import { DatePipe } from '@angular/common';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { DsProcessStepperComponent, ProcessStepView } from '../../../design-system/ui/ds-process-stepper/ds-process-stepper.component';
@@ -14,24 +12,24 @@ import {
   FilePickerDrawerComponent,
   PreviewDrawerComponent,
   UserLinkComponent,
+  RefreshToastComponent,
 } from '../../../shared';
+import { RemoteUpdateWatcherService } from '../../../core/services/remote-update-watcher.service';
 import { DossierService } from '../data/dossier.service';
 import { DossierWorkflowService } from '../data/dossier-workflow.service';
 import { ClientService } from '../../clients/data/client.service';
 import { VehicleService } from '../../vehicles/data/vehicle.service';
 import { DocumentTypeService } from '../../document-types/data/document-type.service';
-import { ProcessTemplateService } from '../../process-templates/data/process-template.service';
 import { FichierService } from '../../fichiers/data/fichier.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { DeferredDeleteService } from '../../../core/services/deferred-delete.service';
 import { Permission } from '../../../core/models/auth/permission.enum';
-import { Dossier, DossierDocument, DocumentStatus } from '../../../core/models/dossier/dossier.model';
+import { Dossier, DossierDocument, DocumentStatus, DossierProcessTemplateSummary } from '../../../core/models/dossier/dossier.model';
 import { Client } from '../../../core/models/client/client.model';
 import { Vehicle } from '../../../core/models/vehicle/vehicle.model';
 import { DocumentType } from '../../../core/models/document-type/document-type.model';
-import { ProcessStep, ProcessTemplate } from '../../../core/models/process-template/process-template.model';
 import { Fichier } from '../../../core/models/fichier/fichier.model';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
 import { DOSSIER_STATUS_LABELS, DOCUMENT_STATUS_LABELS } from '../../../core/config/route-data.types';
@@ -54,8 +52,10 @@ interface DossierDetailSnapshot {
   dossier: OfflineDossier;
   client: Client | null;
   vehicle: Vehicle | null;
-  processTemplate: ProcessTemplate | null;
 }
+
+/** One étape of the dossier's own frozen etapes_snapshot (see DossierProcessTemplateSummary). */
+type DossierStep = DossierProcessTemplateSummary['etapes'][number];
 
 @Component({
   selector: 'app-dossier-detail',
@@ -73,6 +73,7 @@ interface DossierDetailSnapshot {
     PreviewDrawerComponent,
     DsProcessStepperComponent,
     UserLinkComponent,
+    RefreshToastComponent,
   ],
   providers: [DatePipe],
   templateUrl: './dossier-detail.component.html',
@@ -89,7 +90,6 @@ export class DossierDetailComponent implements OnInit, OnDestroy {
   private readonly clientService = inject(ClientService);
   private readonly vehicleService = inject(VehicleService);
   private readonly documentTypeService = inject(DocumentTypeService);
-  private readonly processTemplateService = inject(ProcessTemplateService);
   private readonly fichierService = inject(FichierService);
   private readonly offlineCache = inject(OfflineReadCacheService);
   protected readonly networkStatus = inject(NetworkStatusService);
@@ -113,7 +113,8 @@ export class DossierDetailComponent implements OnInit, OnDestroy {
   protected readonly dossier = signal<Dossier | OfflineDossier | null>(null);
   protected readonly client = signal<Client | null>(null);
   protected readonly vehicle = signal<Vehicle | null>(null);
-  protected readonly processTemplate = signal<ProcessTemplate | null>(null);
+  /** Frozen étapes embedded on the loaded dossier (etapes_snapshot) — see DossierResource. */
+  protected readonly processTemplate = computed(() => this.dossier()?.processTemplate ?? null);
   protected readonly documentTypes = signal<Map<number, DocumentType>>(new Map());
   protected readonly loading = signal(true);
   protected readonly working = signal(false);
@@ -123,10 +124,9 @@ export class DossierDetailComponent implements OnInit, OnDestroy {
   protected readonly offlineSyncedAt = signal<Date | null>(null);
   private currentDossierId: number | null = null;
 
-  /** Concurrent-edit detection — see startPolling()/reloadAfterRemoteUpdate() below. */
-  private static readonly POLL_INTERVAL_MS = 25_000;
-  protected readonly remoteUpdateAvailable = signal(false);
-  private pollingSub: Subscription | null = null;
+  /** Concurrent-edit detection — see reloadAfterRemoteUpdate() below. */
+  private readonly remoteUpdate = inject(RemoteUpdateWatcherService).watch(this.destroyRef);
+  protected readonly remoteUpdateAvailable = this.remoteUpdate.remoteUpdateAvailable;
 
   /** Bloc 4 PWA — true while a queued self-assignment for this dossier hasn't synced yet. */
   protected readonly hasPendingAssign = computed(() => {
@@ -254,7 +254,11 @@ export class DossierDetailComponent implements OnInit, OnDestroy {
     });
   });
 
-  /** Bloc 3 — étape-agnostic requirements only count at finalisation (last step), mirroring DossierWorkflowController::ensureRequiredDocumentsProvided(). */
+  /** Bloc 3 — étape-agnostic requirements only count at finalisation (last step), mirroring
+   * DossierWorkflowController::ensureRequiredDocumentsProvided(). Reads each document's own
+   * frozen obligatoire/etapeCode (set once at creation) rather than the template's live
+   * documentsRequis — a requirement added to the template afterward must not retroactively
+   * flag this dossier as missing something it was never asked to provide. */
   protected readonly missingRequiredDocuments = computed<string[]>(() => {
     const dossier = this.dossier();
     const template = this.processTemplate();
@@ -264,21 +268,18 @@ export class DossierDetailComponent implements OnInit, OnDestroy {
     const currentIndex = steps.findIndex((s) => s.code === dossier.etapeCourante);
     const isFinalizing = currentIndex === -1 || currentIndex === steps.length - 1;
 
-    const required = template.documentsRequis.filter(
-      (r) => r.obligatoire && (r.etapeCode === dossier.etapeCourante || (isFinalizing && !r.etapeCode))
-    );
-    const validatedIds = new Set(
-      dossier.documents.filter((d) => d.statut === DocumentStatus.Valide).map((d) => d.documentTypeId)
+    const required = dossier.documents.filter(
+      (d) => d.obligatoire && (d.etapeCode === dossier.etapeCourante || (isFinalizing && !d.etapeCode))
     );
 
-    return required.filter((r) => !validatedIds.has(r.documentTypeId)).map((r) => this.documentTypeLabel(r.documentTypeId));
+    return required.filter((d) => d.statut !== DocumentStatus.Valide).map((d) => this.documentTypeLabel(d.documentTypeId));
   });
 
   /** Admin étape-picker's effective value: whatever was last chosen, or the dossier's current étape until then. */
   protected readonly defaultEtapeCode = computed(() => this.selectedEtapeCode() ?? this.dossier()?.etapeCourante ?? '');
 
   /** Step state for the process tracker — derived from etapeCourante's position in the template, not stored separately. */
-  protected stepState(step: ProcessStep, index: number): ProcessStepView['state'] {
+  protected stepState(step: DossierStep, index: number): ProcessStepView['state'] {
     const dossier = this.dossier();
     const template = this.processTemplate();
     if (!dossier || !template) {
@@ -302,7 +303,7 @@ export class DossierDetailComponent implements OnInit, OnDestroy {
   }
 
 /** Reached-on event for a step: the creation event for the first step, otherwise the matching "etape" event, if the dossier has already reached it. */
-  protected stepEvent(step: ProcessStep, index: number): { createdAt: string; auteur: string; auteurId?: number | null } | null {
+  protected stepEvent(step: DossierStep, index: number): { createdAt: string; auteur: string; auteurId?: number | null } | null {
     const dossier = this.dossier();
     if (!dossier) {
       return null;
@@ -752,8 +753,7 @@ export class DossierDetailComponent implements OnInit, OnDestroy {
         this.offlineMode.set(false);
         this.setupFileControls(dossier.documents);
         this.restoreHistoryScroll(id);
-        this.remoteUpdateAvailable.set(false);
-        this.startPolling(id, dossier.updatedAt);
+        this.remoteUpdate.start(() => this.dossierService.getUpdatedAt(id), dossier.updatedAt);
         this.clientService.get(dossier.clientId, { skipErrorHandling: true }).subscribe({
           next: (c) => {
             this.client.set(c);
@@ -764,13 +764,6 @@ export class DossierDetailComponent implements OnInit, OnDestroy {
         this.vehicleService.get(dossier.vehicleId, { skipErrorHandling: true }).subscribe({
           next: (v) => {
             this.vehicle.set(v);
-            this.saveOfflineSnapshot(dossier);
-          },
-          error: () => {},
-        });
-        this.processTemplateService.get(dossier.processTemplateId, { skipErrorHandling: true }).subscribe({
-          next: (pt) => {
-            this.processTemplate.set(pt);
             this.saveOfflineSnapshot(dossier);
           },
           error: () => {},
@@ -788,7 +781,6 @@ export class DossierDetailComponent implements OnInit, OnDestroy {
         this.dossier.set(snapshot.data.dossier);
         this.client.set(snapshot.data.client);
         this.vehicle.set(snapshot.data.vehicle);
-        this.processTemplate.set(snapshot.data.processTemplate);
         this.setupFileControls(snapshot.data.dossier.documents);
         this.offlineMode.set(true);
         this.offlineSyncedAt.set(snapshot.syncedAt);
@@ -797,39 +789,17 @@ export class DossierDetailComponent implements OnInit, OnDestroy {
     });
   }
 
-  /**
-   * Concurrent-edit detection — pings the lightweight updated-at endpoint every ~25s (paused
-   * while the tab is in the background) and surfaces a persistent toast (never a forced
-   * reload) as soon as it differs from what's loaded — see DossierService.getUpdatedAt() and
-   * DossierController::updatedAt(). Re-armed on every load() so navigating between dossiers
-   * (or clicking "Actualiser") doesn't stack overlapping intervals.
-   */
-  private startPolling(dossierId: number, loadedUpdatedAt: string): void {
-    this.pollingSub?.unsubscribe();
-    this.pollingSub = interval(DossierDetailComponent.POLL_INTERVAL_MS)
-      .pipe(
-        filter(() => !document.hidden),
-        switchMap(() => this.dossierService.getUpdatedAt(dossierId)),
-        takeUntilDestroyed(this.destroyRef)
-      )
-      .subscribe({
-        next: ({ updatedAt }) => {
-          if (updatedAt !== loadedUpdatedAt) {
-            this.remoteUpdateAvailable.set(true);
-          }
-        },
-        // Skipped on purpose — a transient failed ping shouldn't disrupt the screen, and
-        // getUpdatedAt() already sets SKIP_ERROR_HANDLING so no toast fires for it either.
-        error: () => {},
-      });
-  }
-
   /** "Actualiser" button on the refresh-toast — reloads the dossier and dismisses the toast. Never automatic. */
   protected reloadAfterRemoteUpdate(): void {
-    this.remoteUpdateAvailable.set(false);
+    this.remoteUpdate.dismiss();
     if (this.currentDossierId !== null) {
       this.load(this.currentDossierId);
     }
+  }
+
+  /** ✕ dismiss on the refresh-toast — hides it without reloading, so an in-progress edit isn't interrupted. */
+  protected dismissRemoteUpdate(): void {
+    this.remoteUpdate.dismiss();
   }
 
   private restoreHistoryScroll(id: number): void {
@@ -844,7 +814,7 @@ export class DossierDetailComponent implements OnInit, OnDestroy {
     });
   }
 
-  /** Re-saved after every side-fetch (client/vehicle/processTemplate) resolves — cheap, and guarantees the snapshot used if a later fetch fails is as complete as what was actually shown on screen. */
+  /** Re-saved after every side-fetch (client/vehicle) resolves — cheap, and guarantees the snapshot used if a later fetch fails is as complete as what was actually shown on screen. processTemplate is no longer a separate field: it's embedded (frozen) on `dossier` itself. */
   private saveOfflineSnapshot(dossier: Dossier): void {
     if (dossier.id !== this.currentDossierId) {
       return;
@@ -853,7 +823,6 @@ export class DossierDetailComponent implements OnInit, OnDestroy {
       dossier: redactDossierFinancials(dossier),
       client: this.client(),
       vehicle: this.vehicle(),
-      processTemplate: this.processTemplate(),
     });
   }
 

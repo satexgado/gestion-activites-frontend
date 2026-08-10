@@ -21,3 +21,4 @@ export { UndoToastService } from './ui/undo-toast/undo-toast.service';
 export type { UndoToastOptions } from './ui/undo-toast/undo-toast.service';
 export { UserLinkComponent } from './ui/user-link/user-link.component';
 export { UserLinkIconComponent } from './ui/user-link-icon/user-link-icon.component';
+export { RefreshToastComponent } from './ui/refresh-toast/refresh-toast.component';

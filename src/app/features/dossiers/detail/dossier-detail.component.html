@@ -422,18 +422,11 @@
   </app-preview-drawer>
 
   @if (remoteUpdateAvailable()) {
-    <div class="refresh-toast" role="status" aria-live="polite">
-      <span class="refresh-toast__message">Ce dossier a été modifié par quelqu'un d'autre.</span>
-      <button type="button" class="refresh-toast__action" (click)="reloadAfterRemoteUpdate()">Actualiser</button>
-      <button
-        type="button"
-        class="refresh-toast__dismiss"
-        (click)="remoteUpdateAvailable.set(false)"
-        aria-label="Ignorer"
-      >
-        <i class="fas fa-times"></i>
-      </button>
-    </div>
+    <app-refresh-toast
+      message="Ce dossier a été modifié par quelqu'un d'autre."
+      (refresh)="reloadAfterRemoteUpdate()"
+      (dismiss)="dismissRemoteUpdate()"
+    />
   }
 } @else {
   <p>Dossier introuvable.</p>

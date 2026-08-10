@@ -10,6 +10,8 @@ export interface AdminUser {
   isActive: boolean;
   clientId?: number;
   createdAt: string;
+  /** Concurrent-edit detection (admin/users polling + optimistic-lock writes) — see AdminUserResource. */
+  updatedAt: string;
 }
 
 export interface AdminUserPayload {

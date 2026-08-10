@@ -202,6 +202,14 @@
       }
     </div>
   </div>
+
+  @if (remoteUpdateAvailable()) {
+    <app-refresh-toast
+      message="Ce titulaire a été modifié par quelqu'un d'autre."
+      (refresh)="reloadAfterRemoteUpdate()"
+      (dismiss)="dismissRemoteUpdate()"
+    />
+  }
 } @else {
   <p>Titulaire introuvable.</p>
 }

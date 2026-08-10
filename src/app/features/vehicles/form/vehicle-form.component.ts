@@ -40,6 +40,8 @@ export class VehicleFormComponent implements OnInit {
 
   protected readonly saving = signal(false);
   protected readonly editingId = signal<number | null>(null);
+  /** Concurrent-edit detection — captured on load, sent as If-Unmodified-Since on submit. */
+  protected readonly loadedUpdatedAt = signal<string | undefined>(undefined);
   protected readonly vehicleTypes = Object.values(VehicleType);
   protected readonly titulaireTypes = Object.values(TitulaireType);
 
@@ -132,7 +134,10 @@ export class VehicleFormComponent implements OnInit {
       const id = Number(idParam);
       this.editingId.set(id);
       this.draft = this.formDraftService.attach(`vehicle-form:edit:${id}`, this.form, this.destroyRef);
-      this.vehicleService.get(id).subscribe((vehicle) => this.patchForm(vehicle));
+      this.vehicleService.get(id).subscribe((vehicle) => {
+        this.patchForm(vehicle);
+        this.loadedUpdatedAt.set(vehicle.updatedAt);
+      });
     });
   }
 
@@ -205,7 +210,7 @@ export class VehicleFormComponent implements OnInit {
 
     this.saving.set(true);
     const id = this.editingId();
-    const request = id ? this.vehicleService.updateOne(id, payload) : this.vehicleService.createOne(payload);
+    const request = id ? this.vehicleService.updateOne(id, payload, this.loadedUpdatedAt()) : this.vehicleService.createOne(payload);
 
     request.subscribe({
       next: () => {

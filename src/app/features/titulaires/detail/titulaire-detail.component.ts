@@ -1,7 +1,8 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
-import { EmptyStateComponent, UserLinkComponent } from '../../../shared';
+import { EmptyStateComponent, UserLinkComponent, RefreshToastComponent } from '../../../shared';
+import { RemoteUpdateWatcherService } from '../../../core/services/remote-update-watcher.service';
 import { TitulaireService } from '../../vehicles/data/titulaire.service';
 import { VehicleService } from '../../vehicles/data/vehicle.service';
 import { DossierService } from '../../dossiers/data/dossier.service';
@@ -23,7 +24,16 @@ import { DsAvatarComponent } from '../../../design-system/ui/ds-avatar/ds-avatar
 
 @Component({
   selector: 'app-titulaire-detail',
-  imports: [RouterLink, DatePipe, EmptyStateComponent, DsCardComponent, DsBadgeComponent, DsAvatarComponent, UserLinkComponent],
+  imports: [
+    RouterLink,
+    DatePipe,
+    EmptyStateComponent,
+    DsCardComponent,
+    DsBadgeComponent,
+    DsAvatarComponent,
+    UserLinkComponent,
+    RefreshToastComponent,
+  ],
   templateUrl: './titulaire-detail.component.html',
   styleUrl: './titulaire-detail.component.scss',
 })
@@ -33,9 +43,15 @@ export class TitulaireDetailComponent implements OnInit {
   private readonly vehicleService = inject(VehicleService);
   private readonly dossierService = inject(DossierService);
   private readonly activityLogService = inject(ActivityLogService);
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly authService = inject(AuthService);
   protected readonly Permission = Permission;
   protected readonly TitulaireType = TitulaireType;
+
+  /** Concurrent-edit detection — see loadTitulaire()/reloadAfterRemoteUpdate() below. */
+  private readonly remoteUpdate = inject(RemoteUpdateWatcherService).watch(this.destroyRef);
+  protected readonly remoteUpdateAvailable = this.remoteUpdate.remoteUpdateAvailable;
+  private currentTitulaireId: number | null = null;
 
   protected readonly titulaire = signal<Titulaire | null>(null);
   protected readonly vehicles = signal<Vehicle[]>([]);
@@ -55,6 +71,7 @@ export class TitulaireDetailComponent implements OnInit {
   ngOnInit(): void {
     this.route.paramMap.subscribe((params) => {
       const id = Number(params.get('id'));
+      this.currentTitulaireId = id;
       this.loadTitulaire(id);
       this.loadVehicles(id);
       this.loadDossiers(id);
@@ -62,6 +79,19 @@ export class TitulaireDetailComponent implements OnInit {
         this.loadActivity(id);
       }
     });
+  }
+
+  /** "Actualiser" on the refresh-toast — reloads the titulaire and dismisses the toast. Never automatic. */
+  protected reloadAfterRemoteUpdate(): void {
+    this.remoteUpdate.dismiss();
+    if (this.currentTitulaireId !== null) {
+      this.loadTitulaire(this.currentTitulaireId);
+    }
+  }
+
+  /** ✕ dismiss on the refresh-toast — hides it without reloading. */
+  protected dismissRemoteUpdate(): void {
+    this.remoteUpdate.dismiss();
   }
 
   protected statusLabel(status: string): string {
@@ -78,6 +108,7 @@ export class TitulaireDetailComponent implements OnInit {
       next: (titulaire) => {
         this.titulaire.set(titulaire);
         this.loading.set(false);
+        this.remoteUpdate.start(() => this.titulaireService.getUpdatedAt(id), titulaire.updatedAt);
       },
       error: () => this.loading.set(false),
     });

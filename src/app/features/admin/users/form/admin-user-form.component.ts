@@ -42,6 +42,8 @@ export class AdminUserFormComponent implements OnInit {
   protected readonly editingId = signal<number | null>(null);
   protected readonly roles = signal<Role[]>([]);
   protected readonly isClientRole = signal(false);
+  /** Concurrent-edit detection — captured on load, sent as If-Unmodified-Since on submit. */
+  protected readonly loadedUpdatedAt = signal<string | undefined>(undefined);
 
   /** Edit mode / query-param preselect fallback label — see the dossier-form and vehicle-form equivalents for the same rationale. */
   protected readonly clientInitialOption = signal<SearchableSelectOption | null>(null);
@@ -127,6 +129,7 @@ export class AdminUserFormComponent implements OnInit {
           role: user.role,
           clientId: user.clientId ?? null,
         });
+        this.loadedUpdatedAt.set(user.updatedAt);
         this.clientInitialOption.set(null);
         if (user.clientId) {
           this.loadClientInitialOption(user.clientId);
@@ -185,7 +188,7 @@ export class AdminUserFormComponent implements OnInit {
 
     this.saving.set(true);
     const id = this.editingId();
-    const request = id ? this.userService.updateOne(id, payload) : this.userService.createOne(payload);
+    const request = id ? this.userService.updateOne(id, payload, this.loadedUpdatedAt()) : this.userService.createOne(payload);
 
     request.subscribe({
       next: () => {

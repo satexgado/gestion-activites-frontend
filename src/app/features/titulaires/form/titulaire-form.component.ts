@@ -31,6 +31,8 @@ export class TitulaireFormComponent implements OnInit {
   protected readonly titulaireId = signal<number | null>(null);
   protected readonly titulaireTypes = Object.values(TitulaireType);
   protected readonly TitulaireType = TitulaireType;
+  /** Concurrent-edit detection — captured on load, sent as If-Unmodified-Since on submit. */
+  protected readonly loadedUpdatedAt = signal<string | undefined>(undefined);
 
   protected readonly form = this.fb.group({
     type: this.fb.control<TitulaireType | ''>(''),
@@ -55,6 +57,7 @@ export class TitulaireFormComponent implements OnInit {
           return;
         }
         this.patchForm(titulaire);
+        this.loadedUpdatedAt.set(titulaire.updatedAt);
         this.loading.set(false);
       });
     });
@@ -87,7 +90,7 @@ export class TitulaireFormComponent implements OnInit {
     };
 
     this.saving.set(true);
-    this.titulaireService.updateOne(id, payload).subscribe({
+    this.titulaireService.updateOne(id, payload, this.loadedUpdatedAt()).subscribe({
       next: () => {
         this.notifications.success('Titulaire modifié.');
         this.router.navigate(['/titulaires', id]);

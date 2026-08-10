@@ -1,7 +1,8 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
-import { EmptyStateComponent, PreviewDrawerComponent } from '../../../../shared';
+import { EmptyStateComponent, PreviewDrawerComponent, RefreshToastComponent } from '../../../../shared';
+import { RemoteUpdateWatcherService } from '../../../../core/services/remote-update-watcher.service';
 import { AdminUserService } from '../data/admin-user.service';
 import { DossierService } from '../../../dossiers/data/dossier.service';
 import { ActivityLogService } from '../../activity-log/data/activity-log.service';
@@ -26,7 +27,16 @@ import { DsAvatarComponent } from '../../../../design-system/ui/ds-avatar/ds-ava
  */
 @Component({
   selector: 'app-user-detail',
-  imports: [RouterLink, DatePipe, EmptyStateComponent, PreviewDrawerComponent, DsCardComponent, DsBadgeComponent, DsAvatarComponent],
+  imports: [
+    RouterLink,
+    DatePipe,
+    EmptyStateComponent,
+    PreviewDrawerComponent,
+    DsCardComponent,
+    DsBadgeComponent,
+    DsAvatarComponent,
+    RefreshToastComponent,
+  ],
   templateUrl: './user-detail.component.html',
   styleUrl: './user-detail.component.scss',
 })
@@ -35,6 +45,12 @@ export class UserDetailComponent implements OnInit {
   private readonly adminUserService = inject(AdminUserService);
   private readonly dossierService = inject(DossierService);
   private readonly activityLogService = inject(ActivityLogService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  /** Concurrent-edit detection — see loadUser()/reloadAfterRemoteUpdate() below. */
+  private readonly remoteUpdate = inject(RemoteUpdateWatcherService).watch(this.destroyRef);
+  protected readonly remoteUpdateAvailable = this.remoteUpdate.remoteUpdateAvailable;
+  private currentUserId: number | null = null;
 
   protected readonly user = signal<AdminUser | null>(null);
   protected readonly loading = signal(true);
@@ -52,11 +68,25 @@ export class UserDetailComponent implements OnInit {
   ngOnInit(): void {
     this.route.paramMap.subscribe((params) => {
       const id = Number(params.get('id'));
+      this.currentUserId = id;
       this.loadUser(id);
       this.loadDossiers(id);
       this.loadActivity(id);
       this.loadAccountActivity(id);
     });
+  }
+
+  /** "Actualiser" on the refresh-toast — reloads the user and dismisses the toast. Never automatic. */
+  protected reloadAfterRemoteUpdate(): void {
+    this.remoteUpdate.dismiss();
+    if (this.currentUserId !== null) {
+      this.loadUser(this.currentUserId);
+    }
+  }
+
+  /** ✕ dismiss on the refresh-toast — hides it without reloading. */
+  protected dismissRemoteUpdate(): void {
+    this.remoteUpdate.dismiss();
   }
 
   protected statusLabel(status: string): string {
@@ -81,6 +111,7 @@ export class UserDetailComponent implements OnInit {
       next: (user) => {
         this.user.set(user);
         this.loading.set(false);
+        this.remoteUpdate.start(() => this.adminUserService.getUpdatedAt(id), user.updatedAt);
       },
       error: () => this.loading.set(false),
     });

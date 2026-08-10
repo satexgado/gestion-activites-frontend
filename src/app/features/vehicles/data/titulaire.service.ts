@@ -23,8 +23,8 @@ export class TitulaireService extends BaseApiService {
   }
 
   /** Edit-only — a titulaire is never created standalone (see vehicle-form/import), and only third-party titulaires accept this (see TitulaireController::update()). */
-  updateOne(id: number, payload: Partial<Titulaire>): Observable<Titulaire> {
-    return this.update<Titulaire>(id, payload);
+  updateOne(id: number, payload: Partial<Titulaire>, expectedUpdatedAt?: string): Observable<Titulaire> {
+    return this.update<Titulaire>(id, payload, { ifUnmodifiedSince: expectedUpdatedAt });
   }
 
   /** "Devenir client" — links this third-party titulaire to a newly-created client (see TitulaireController::linkClient()). */

@@ -337,6 +337,14 @@
       </a>
     }
   </app-preview-drawer>
+
+  @if (remoteUpdateAvailable()) {
+    <app-refresh-toast
+      message="Ce client a été modifié par quelqu'un d'autre."
+      (refresh)="reloadAfterRemoteUpdate()"
+      (dismiss)="dismissRemoteUpdate()"
+    />
+  }
 } @else {
   <p>Client introuvable.</p>
 }

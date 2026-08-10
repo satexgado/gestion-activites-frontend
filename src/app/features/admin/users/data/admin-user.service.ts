@@ -21,8 +21,8 @@ export class AdminUserService extends BaseApiService {
     return this.create<AdminUser, AdminUserPayload>(payload);
   }
 
-  updateOne(id: number, payload: Partial<AdminUserPayload>): Observable<AdminUser> {
-    return this.update<AdminUser, Partial<AdminUserPayload>>(id, payload);
+  updateOne(id: number, payload: Partial<AdminUserPayload>, expectedUpdatedAt?: string): Observable<AdminUser> {
+    return this.update<AdminUser, Partial<AdminUserPayload>>(id, payload, { ifUnmodifiedSince: expectedUpdatedAt });
   }
 
   updateStatus(id: number, isActive: boolean): Observable<AdminUser> {

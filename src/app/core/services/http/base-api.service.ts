@@ -11,6 +11,10 @@ export interface RequestOptions {
   loadingKey?: string | null;
   /** Adds the SKIP_ERROR_HANDLING header — for a GET whose failure is already handled silently by the caller. */
   skipErrorHandling?: boolean;
+  /** Sent as `If-Unmodified-Since` — optimistic-lock guard for concurrent-edit detection
+   * (see Controller::guardOptimisticLock()). Omitted entirely when absent, so every other
+   * caller of update() is unaffected. */
+  ifUnmodifiedSince?: string;
 }
 
 /**
@@ -72,10 +76,19 @@ export abstract class BaseApiService {
   }
 
   protected update<T, B = Partial<T>>(id: number | string, body: B, options?: RequestOptions): Observable<T> {
-    return this.trackLoading(this.http.put<T>(this.url(id), body), options?.loadingKey ?? null);
+    const headers = options?.ifUnmodifiedSince ? { 'If-Unmodified-Since': options.ifUnmodifiedSince } : undefined;
+    return this.trackLoading(this.http.put<T>(this.url(id), body, { headers }), options?.loadingKey ?? null);
   }
 
   protected remove(id: number | string, options?: RequestOptions): Observable<void> {
     return this.trackLoading(this.http.delete<void>(this.url(id)), options?.loadingKey ?? null);
+  }
+
+  /** Lightweight polling target for concurrent-edit detection — see
+   * Controller::updatedAtResponse(). skipErrorHandling: a failed ping shouldn't toast. */
+  getUpdatedAt(id: number | string): Observable<{ updatedAt: string }> {
+    return this.http.get<{ updatedAt: string }>(`${this.url(id)}/updated-at`, {
+      headers: { [SKIP_ERROR_HANDLING]: '1' },
+    });
   }
 }

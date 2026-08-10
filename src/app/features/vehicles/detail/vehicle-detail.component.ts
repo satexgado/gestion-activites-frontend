@@ -1,7 +1,8 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { RemoteUpdateWatcherService } from '../../../core/services/remote-update-watcher.service';
 import { VehicleService } from '../data/vehicle.service';
 import { ClientService } from '../../clients/data/client.service';
 import { DossierService } from '../../dossiers/data/dossier.service';
@@ -23,7 +24,7 @@ import { FINANCIAL_STATUS_LABELS, financialStatusVariant } from '../../../core/u
 import { expiryStatus } from '../../../core/utils/expiry-status.util';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
-import { EmptyStateComponent, FileUploadComponent, FileUploadValue, UserLinkComponent } from '../../../shared';
+import { EmptyStateComponent, FileUploadComponent, FileUploadValue, UserLinkComponent, RefreshToastComponent } from '../../../shared';
 
 /** Composite key identifying one échéance form slot on the page. */
 function slotKey(vehicleId: number, documentTypeId: number): string {
@@ -41,6 +42,7 @@ function slotKey(vehicleId: number, documentTypeId: number): string {
     EmptyStateComponent,
     FileUploadComponent,
     UserLinkComponent,
+    RefreshToastComponent,
   ],
   templateUrl: './vehicle-detail.component.html',
   styleUrl: './vehicle-detail.component.scss',
@@ -55,8 +57,14 @@ export class VehicleDetailComponent implements OnInit {
   private readonly notifications = inject(NotificationService);
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly deferredDelete = inject(DeferredDeleteService);
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly authService = inject(AuthService);
   protected readonly Permission = Permission;
+
+  /** Concurrent-edit detection — see load()/reloadAfterRemoteUpdate() below. */
+  private readonly remoteUpdate = inject(RemoteUpdateWatcherService).watch(this.destroyRef);
+  protected readonly remoteUpdateAvailable = this.remoteUpdate.remoteUpdateAvailable;
+  private currentVehicleId: number | null = null;
 
   protected readonly vehicle = signal<Vehicle | null>(null);
   protected readonly client = signal<Client | null>(null);
@@ -82,12 +90,26 @@ export class VehicleDetailComponent implements OnInit {
   ngOnInit(): void {
     this.route.paramMap.subscribe((params) => {
       const id = Number(params.get('id'));
+      this.currentVehicleId = id;
       this.load(id);
       this.loadDossiers(id);
       if (this.authService.isFullAccess) {
         this.loadActivity(id);
       }
     });
+  }
+
+  /** "Actualiser" on the refresh-toast — reloads the vehicle and dismisses the toast. Never automatic. */
+  protected reloadAfterRemoteUpdate(): void {
+    this.remoteUpdate.dismiss();
+    if (this.currentVehicleId !== null) {
+      this.load(this.currentVehicleId);
+    }
+  }
+
+  /** ✕ dismiss on the refresh-toast — hides it without reloading. */
+  protected dismissRemoteUpdate(): void {
+    this.remoteUpdate.dismiss();
   }
 
   protected statusLabel(status: string): string {
@@ -140,6 +162,11 @@ export class VehicleDetailComponent implements OnInit {
       .subscribe({
         next: (updated) => {
           this.vehicle.set(updated);
+          // Re-arm with the fresh updatedAt — this write itself bumps it (VehicleDocument::$touches),
+          // so without this the next poll tick would flag the agent's own change as "someone else".
+          if (this.currentVehicleId !== null) {
+            this.remoteUpdate.start(() => this.vehicleService.getUpdatedAt(updated.id), updated.updatedAt);
+          }
           this.fileControls.delete(key);
           this.dateControls.delete(key);
           this.openSlot.set(null);
@@ -183,6 +210,7 @@ export class VehicleDetailComponent implements OnInit {
       next: (vehicle) => {
         this.vehicle.set(vehicle);
         this.loading.set(false);
+        this.remoteUpdate.start(() => this.vehicleService.getUpdatedAt(id), vehicle.updatedAt);
         this.clientService.get(vehicle.clientId).subscribe((client) => this.client.set(client));
       },
       error: () => this.loading.set(false),

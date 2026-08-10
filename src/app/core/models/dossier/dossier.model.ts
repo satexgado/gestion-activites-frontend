@@ -40,6 +40,10 @@ export interface DossierDocument {
   uploadedAt?: string;
   /** Validity end date of the underlying document, set by staff at validation — null until then. */
   dateExpiration?: string | null;
+  /** Frozen at dossier creation from the template's requirement (see CreateDossierAction) —
+   * never re-derived from the live ProcessTemplateDocumentRequirement afterward. */
+  obligatoire: boolean;
+  etapeCode?: string | null;
 }
 
 export interface DossierEvent {
@@ -64,7 +68,9 @@ export interface DossierVehicleSummary {
 export interface DossierProcessTemplateSummary {
   id: number;
   label: string;
-  etapes: { code: string; label: string; ordre: number; delai_jours?: number }[];
+  /** Frozen at the dossier's own creation time (etapes_snapshot) — never the template's
+   * current, possibly-edited shape. See DossierResource::toArray()'s processTemplate block. */
+  etapes: { code: string; label: string; ordre: number; delaiJours?: number }[];
 }
 
 export interface DossierClientSummary {

@@ -28,8 +28,8 @@ export class VehicleService extends BaseApiService {
     return this.create<Vehicle>(payload);
   }
 
-  updateOne(id: number, payload: Partial<Vehicle>): Observable<Vehicle> {
-    return this.update<Vehicle>(id, payload);
+  updateOne(id: number, payload: Partial<Vehicle>, expectedUpdatedAt?: string): Observable<Vehicle> {
+    return this.update<Vehicle>(id, payload, { ifUnmodifiedSince: expectedUpdatedAt });
   }
 
   delete(id: number): Observable<void> {

@@ -33,6 +33,8 @@ export class ClientFormComponent implements OnInit {
   protected readonly clientTypes = Object.values(ClientType);
   protected readonly ClientType = ClientType;
   protected readonly isProfessionnel = signal(false);
+  /** Concurrent-edit detection — captured on load, sent as If-Unmodified-Since on submit. */
+  protected readonly loadedUpdatedAt = signal<string | undefined>(undefined);
 
   protected readonly form = this.fb.group({
     type: this.fb.control<ClientType | ''>('', Validators.required),
@@ -94,7 +96,10 @@ export class ClientFormComponent implements OnInit {
       const id = Number(idParam);
       this.editingId.set(id);
       this.draft = this.formDraftService.attach(`client-form:edit:${id}`, this.form, this.destroyRef);
-      this.clientService.get(id).subscribe((client) => this.patchForm(client));
+      this.clientService.get(id).subscribe((client) => {
+        this.patchForm(client);
+        this.loadedUpdatedAt.set(client.updatedAt);
+      });
     });
   }
 
@@ -122,7 +127,7 @@ export class ClientFormComponent implements OnInit {
 
     this.saving.set(true);
     const id = this.editingId();
-    const request = id ? this.clientService.updateOne(id, payload) : this.clientService.createOne(payload);
+    const request = id ? this.clientService.updateOne(id, payload, this.loadedUpdatedAt()) : this.clientService.createOne(payload);
 
     request.subscribe({
       next: (client) => {

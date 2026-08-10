@@ -27,8 +27,8 @@ export class ClientService extends BaseApiService {
     return this.create<Client>(payload);
   }
 
-  updateOne(id: number, payload: Partial<Client>): Observable<Client> {
-    return this.update<Client>(id, payload);
+  updateOne(id: number, payload: Partial<Client>, expectedUpdatedAt?: string): Observable<Client> {
+    return this.update<Client>(id, payload, { ifUnmodifiedSince: expectedUpdatedAt });
   }
 
   delete(id: number): Observable<void> {

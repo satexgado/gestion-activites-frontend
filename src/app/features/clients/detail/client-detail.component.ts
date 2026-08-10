@@ -1,7 +1,8 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
-import { EmptyStateComponent, PreviewDrawerComponent, UserLinkComponent } from '../../../shared';
+import { EmptyStateComponent, PreviewDrawerComponent, UserLinkComponent, RefreshToastComponent } from '../../../shared';
+import { RemoteUpdateWatcherService } from '../../../core/services/remote-update-watcher.service';
 import { ClientService } from '../data/client.service';
 import { VehicleService } from '../../vehicles/data/vehicle.service';
 import { DossierService } from '../../dossiers/data/dossier.service';
@@ -35,6 +36,7 @@ import { DsAvatarComponent } from '../../../design-system/ui/ds-avatar/ds-avatar
     DsBadgeComponent,
     DsAvatarComponent,
     UserLinkComponent,
+    RefreshToastComponent,
   ],
   templateUrl: './client-detail.component.html',
   styleUrl: './client-detail.component.scss',
@@ -48,8 +50,14 @@ export class ClientDetailComponent implements OnInit {
   private readonly activityLogService = inject(ActivityLogService);
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly deferredDelete = inject(DeferredDeleteService);
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly authService = inject(AuthService);
   protected readonly Permission = Permission;
+
+  /** Concurrent-edit detection — see loadClient()/reloadAfterRemoteUpdate() below. */
+  private readonly remoteUpdate = inject(RemoteUpdateWatcherService).watch(this.destroyRef);
+  protected readonly remoteUpdateAvailable = this.remoteUpdate.remoteUpdateAvailable;
+  private currentClientId: number | null = null;
 
   protected readonly client = signal<Client | null>(null);
   protected readonly vehicles = signal<Vehicle[]>([]);
@@ -76,6 +84,7 @@ export class ClientDetailComponent implements OnInit {
   ngOnInit(): void {
     this.route.paramMap.subscribe((params) => {
       const id = Number(params.get('id'));
+      this.currentClientId = id;
       this.loadClient(id);
       this.loadVehicles(id);
       this.loadDossiers(id);
@@ -83,6 +92,19 @@ export class ClientDetailComponent implements OnInit {
         this.loadActivity(id);
       }
     });
+  }
+
+  /** "Actualiser" on the refresh-toast — reloads the client and dismisses the toast. Never automatic. */
+  protected reloadAfterRemoteUpdate(): void {
+    this.remoteUpdate.dismiss();
+    if (this.currentClientId !== null) {
+      this.loadClient(this.currentClientId);
+    }
+  }
+
+  /** ✕ dismiss on the refresh-toast — hides it without reloading. */
+  protected dismissRemoteUpdate(): void {
+    this.remoteUpdate.dismiss();
   }
 
   protected statusLabel(status: string): string {
@@ -142,6 +164,7 @@ export class ClientDetailComponent implements OnInit {
       next: (client) => {
         this.client.set(client);
         this.loading.set(false);
+        this.remoteUpdate.start(() => this.clientService.getUpdatedAt(id), client.updatedAt);
       },
       error: () => this.loading.set(false),
     });
