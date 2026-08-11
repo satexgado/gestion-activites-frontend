@@ -1,5 +1,6 @@
-import { Component, computed, input, output, signal } from '@angular/core';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { DsProcessStepperComponent, ProcessStepView } from '../../../design-system/ui/ds-process-stepper/ds-process-stepper.component';
+import { ConfirmDialogService } from '../confirm-dialog/confirm-dialog.service';
 import { ScannerCaptureStepComponent } from './steps/scanner-capture-step/scanner-capture-step.component';
 import { ScannerCropStepComponent } from './steps/scanner-crop-step/scanner-crop-step.component';
 import { ScannerEnhanceStepComponent } from './steps/scanner-enhance-step/scanner-enhance-step.component';
@@ -31,6 +32,8 @@ const STEP_LABELS: Record<ScannerStepId, string> = {
   styleUrl: './document-scanner.component.scss',
 })
 export class DocumentScannerComponent {
+  private readonly confirmDialog = inject(ConfirmDialogService);
+
   readonly maxPages = input(20);
   readonly maxWorkingDimension = input(3000);
   readonly autoDownloadPdf = input(true);
@@ -114,6 +117,31 @@ export class DocumentScannerComponent {
 
   protected backToPages(): void {
     this.currentStep.set('pages');
+  }
+
+  protected cancelSession(): void {
+    const hasWorkInProgress = this.pages().length > 0 || this.pendingSourceCanvas() !== null;
+    if (!hasWorkInProgress) {
+      this.resetSession();
+      return;
+    }
+    this.confirmDialog
+      .confirm({
+        title: 'Annuler le scan en cours ?',
+        message: 'La ou les pages déjà capturées seront perdues. Cette action est irréversible.',
+        confirmLabel: 'Annuler le scan',
+        cancelLabel: 'Continuer le scan',
+        danger: true,
+      })
+      .subscribe((confirmed) => {
+        if (confirmed) this.resetSession();
+      });
+  }
+
+  private resetSession(): void {
+    this.pages.set([]);
+    this.resetPendingState();
+    this.currentStep.set('capture');
   }
 
   private resetPendingState(): void {

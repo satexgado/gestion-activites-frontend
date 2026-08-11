@@ -50,6 +50,7 @@ export class ScannerCropStepComponent {
     bl: { x: 0, y: 0 },
   });
   protected readonly draggingCorner = signal<CornerKey | null>(null);
+  protected readonly confirming = signal(false);
   private readonly proxyCanvas = signal<HTMLCanvasElement | null>(null);
   private dirty = false;
   private rafHandle: number | null = null;
@@ -126,12 +127,24 @@ export class ScannerCropStepComponent {
   }
 
   protected confirmCrop(): void {
-    const corners = this.corners();
-    const { width, height } = estimateOutputSize(corners);
-    // Bicubic here (never in redrawPreview's per-frame live warp): a one-shot, full-resolution
-    // operation can afford the sharper 4x4-neighborhood sampling.
-    const warpedCanvas = warpPerspective(this.sourceCanvas(), corners, width, height, 'bicubic');
-    this.cropConfirmed.emit({ corners, warpedCanvas });
+    if (this.confirming()) return;
+    this.confirming.set(true);
+    // Defers the heavy synchronous warp (bicubic, full resolution — can take a few seconds on a
+    // large photo) by one tick so Angular can paint the loading state first. A signal alone
+    // wouldn't be enough: the click and the warp would otherwise run in the same JS tick, blocking
+    // the browser from ever rendering the spinner before the warp finishes.
+    setTimeout(() => {
+      try {
+        const corners = this.corners();
+        const { width, height } = estimateOutputSize(corners);
+        // Bicubic here (never in redrawPreview's per-frame live warp): a one-shot, full-resolution
+        // operation can afford the sharper 4x4-neighborhood sampling.
+        const warpedCanvas = warpPerspective(this.sourceCanvas(), corners, width, height, 'bicubic');
+        this.cropConfirmed.emit({ corners, warpedCanvas });
+      } finally {
+        this.confirming.set(false);
+      }
+    }, 0);
   }
 
   private startRafLoop(): void {

@@ -40,8 +40,12 @@
   </div>
 
   <div class="crop-step__actions">
-    <button type="button" class="btn btn--primary" (click)="confirmCrop()">
-      <i class="fas fa-check" aria-hidden="true"></i> Confirmer le recadrage
+    <button type="button" class="btn btn--primary" [disabled]="confirming()" (click)="confirmCrop()">
+      @if (confirming()) {
+        <i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Traitement en cours…
+      } @else {
+        <i class="fas fa-check" aria-hidden="true"></i> Confirmer le recadrage
+      }
     </button>
   </div>
 </div>

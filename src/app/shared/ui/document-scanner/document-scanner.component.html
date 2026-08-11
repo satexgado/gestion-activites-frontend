@@ -1,5 +1,10 @@
 <div class="document-scanner">
-  <ds-process-stepper [steps]="stepperSteps()" layout="horizontal" />
+  <div class="document-scanner__header">
+    <ds-process-stepper [steps]="stepperSteps()" layout="horizontal" />
+    <button type="button" class="btn btn--secondary document-scanner__cancel-btn" (click)="cancelSession()">
+      <i class="fas fa-times" aria-hidden="true"></i> Annuler
+    </button>
+  </div>
 
   <div class="document-scanner__body">
     @switch (currentStep()) {
