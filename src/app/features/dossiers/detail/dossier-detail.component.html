@@ -251,24 +251,24 @@
 
                   @if (doc.statut === DocumentStatus.Manquant || doc.statut === DocumentStatus.Rejete) {
                     <div class="document-row__action">
-                      <app-file-upload [formControl]="fileControlFor(doc.id)" label="Choisir un fichier" />
+                      <app-file-upload [formControl]="fileControlFor(doc.id)" label="Choisir un fichier" [maxSizeMo]="25" />
                       <button
                         type="button"
-                        class="btn btn--secondary"
-                        [disabled]="working() || writeBlocked() || !fileControlFor(doc.id).value"
-                        [title]="writeBlocked() ? 'Indisponible hors-ligne' : null"
-                        (click)="uploadDocument(doc)"
-                      >
-                        <i class="fas fa-plus"></i> Ajouter une pièce
-                      </button>
-                      <button
-                        type="button"
-                        class="btn btn--secondary"
+                        class="btn btn--secondary document-row__action-existing"
                         [disabled]="working() || writeBlocked() || hasPendingForDocument(doc.id)"
                         [title]="writeBlocked() ? 'Indisponible hors-ligne' : null"
                         (click)="openPicker(doc)"
                       >
                         <i class="fas fa-folder-open"></i> Choisir un fichier existant
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn--secondary document-row__action-confirm"
+                        [disabled]="working() || writeBlocked() || !fileControlFor(doc.id).value"
+                        [title]="writeBlocked() ? 'Indisponible hors-ligne' : null"
+                        (click)="uploadDocument(doc)"
+                      >
+                        <i class="fas fa-plus"></i> Ajouter une pièce
                       </button>
                     </div>
                   }

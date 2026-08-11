@@ -277,6 +277,36 @@
       panneau pour déclencher la page suivante). Navigation clavier : flèches (continue naturellement des suggestions
       vers « Tous »), Entrée, Échap.
     </p>
+    <div class="ds-row ds-row--fields">
+      <ds-searchable-select
+        label="Marque de véhicule (sélection ou saisie libre)"
+        placeholder="Rechercher ou saisir une marque…"
+        [search]="demoMarqueSearch"
+        [getSuggestions]="demoMarqueSuggestions"
+        [loadPage]="demoMarqueLoadAll"
+        [allowFreeText]="true"
+        [ngModel]="demoSelectedMarque()"
+        (ngModelChange)="demoSelectedMarque.set($event)"
+        name="demoMarque"
+      />
+      <ds-searchable-select
+        label="Modèle de véhicule (sélection ou saisie libre, suggestions liées à la marque)"
+        placeholder="Rechercher ou saisir un modèle…"
+        [search]="demoModeleSearch"
+        [getSuggestions]="demoModeleSuggestions"
+        [loadPage]="demoModeleLoadAll"
+        [allowFreeText]="true"
+        [suggestionsKey]="demoSelectedMarque()"
+        name="demoModele"
+      />
+    </div>
+    <p class="text-xs ds-section__desc">
+      Saisie libre : tapez une valeur existante pour la retrouver, ou une valeur inédite — aucune correspondance ne
+      propose alors « Utiliser « … » » (création réelle en base seulement à la soumission du futur formulaire
+      Véhicule, pas ici). Choisissez une marque puis ouvrez le champ Modèle : les modèles qui reviennent le plus
+      souvent avec cette marque remontent en « Fréquents » — sans qu'aucun lien ne soit imposé en base entre les deux
+      listes.
+    </p>
   </section>
 
   <section class="ds-section">
@@ -373,5 +403,23 @@
     if (!confirmed) return;
     // ... action destructive
   {{ '}' }});</pre>
+  </section>
+
+  <section class="ds-section">
+    <h2 class="text-xl">Prototypes — Scanner de documents</h2>
+    <p class="text-base ds-section__desc">
+      Recadrage, redressement de perspective et amélioration d'image façon CamScanner, avant
+      export PDF multi-pages. Prototype isolé sur sa propre route — pas encore branché sur le
+      vrai flux d'envoi de fichiers.
+    </p>
+    <ds-card>
+      <p class="text-sm ds-card-eyebrow">Scanner de documents</p>
+      <p class="text-xs" style="color: var(--color-text-secondary); margin: 4px 0 12px;">
+        Coins ajustables, filtres luminosité/contraste/N&amp;B, sessions multi-pages, export PDF.
+      </p>
+      <a routerLink="/design-system/scanner" class="btn btn--primary">
+        <i class="fas fa-camera" aria-hidden="true"></i> Ouvrir le prototype
+      </a>
+    </ds-card>
   </section>
 </div>

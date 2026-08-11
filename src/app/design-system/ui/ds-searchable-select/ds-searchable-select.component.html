@@ -159,7 +159,7 @@
         <li class="ds-searchable-select__hint" role="presentation">Tapez pour rechercher…</li>
       } @else if (belowMinLength()) {
         <li class="ds-searchable-select__hint" role="presentation">Tapez au moins 2 caractères…</li>
-      } @else if (activeItems().length === 0 && !loading()) {
+      } @else if (visibleOptions().length === 0 && !loading()) {
         @if (didYouMeanSuggestion(); as suggestion) {
           <li class="ds-searchable-select__empty ds-searchable-select__did-you-mean" role="presentation">
             Aucun résultat pour « {{ query() }} ». Vouliez-vous dire
@@ -168,7 +168,20 @@
             </button>
             ?
           </li>
-        } @else {
+        }
+        @if (freeTextOption(); as ft) {
+          <li
+            [id]="optionId(0)"
+            class="ds-searchable-select__option ds-searchable-select__option--create"
+            [class.ds-searchable-select__option--active]="0 === highlightedIndex()"
+            role="option"
+            [attr.aria-selected]="false"
+            (mousedown)="$event.preventDefault()"
+            (click)="selectOption(ft)"
+          >
+            <i class="fas fa-plus" aria-hidden="true"></i> Utiliser « {{ ft.label }} »
+          </li>
+        } @else if (!didYouMeanSuggestion()) {
           <li class="ds-searchable-select__empty" role="presentation">Aucun résultat</li>
         }
       } @else {

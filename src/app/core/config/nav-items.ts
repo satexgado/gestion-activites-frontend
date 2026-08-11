@@ -57,6 +57,13 @@ export const BACKOFFICE_NAV_ITEMS: NavItem[] = [
     permissions: [Permission.ClientsRead, Permission.VehiclesRead, Permission.DossiersRead],
   },
   {
+    label: 'Scanner de documents',
+    route: '/scanner',
+    icon: 'fas fa-camera',
+    // Outil transverse, pas rattaché à une ressource précise — aucune permission gate,
+    // volontairement visible par tout agent authentifié (voir canSeeNavItem).
+  },
+  {
     label: 'Administration',
     route: '/admin',
     icon: 'fas fa-cog',
@@ -76,6 +83,18 @@ export const BACKOFFICE_NAV_ITEMS: NavItem[] = [
         route: '/admin/document-types',
         icon: 'fas fa-file-alt',
         permissions: [Permission.DocumentTypesManage],
+      },
+      {
+        label: 'Marques',
+        route: '/admin/marques',
+        icon: 'fas fa-car',
+        permissions: [Permission.VehicleReferenceManage],
+      },
+      {
+        label: 'Modèles (véhicule)',
+        route: '/admin/modeles',
+        icon: 'fas fa-car-side',
+        permissions: [Permission.VehicleReferenceManage],
       },
       {
         label: 'Modèles de processus',

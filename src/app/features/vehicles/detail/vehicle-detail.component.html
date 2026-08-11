@@ -164,7 +164,7 @@
 
               @if (isSlotOpen(v, echeance)) {
                 <div class="echeance-form">
-                  <app-file-upload [formControl]="fileControlFor(v, echeance)" accept=".pdf,.jpg,.jpeg,.png" />
+                  <app-file-upload [formControl]="fileControlFor(v, echeance)" accept=".pdf,.jpg,.jpeg,.png" [maxSizeMo]="25" />
                   <label class="echeance-form__date">
                     <span class="text-xs">Date d'expiration</span>
                     <input type="date" class="input" [formControl]="dateControlFor(v, echeance)" />

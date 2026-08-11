@@ -8,6 +8,7 @@ export enum Permission {
   DossiersRead = 'dossiers:read',
   DossiersWrite = 'dossiers:write',
   DocumentTypesManage = 'document-types:manage',
+  VehicleReferenceManage = 'vehicle-reference:manage',
   ProcessTemplatesManage = 'process-templates:manage',
   TarifsManage = 'tarifs:manage',
   PaiementsDelete = 'paiements:delete',

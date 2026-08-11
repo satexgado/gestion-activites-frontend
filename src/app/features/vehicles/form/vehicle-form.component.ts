@@ -6,6 +6,8 @@ import { map } from 'rxjs/operators';
 import { VehicleService } from '../data/vehicle.service';
 import { TitulaireService } from '../data/titulaire.service';
 import { ClientService } from '../../clients/data/client.service';
+import { MarqueService } from '../../marques/data/marque.service';
+import { ModeleService } from '../../modeles/data/modele.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { Vehicle, VehicleType } from '../../../core/models/vehicle/vehicle.model';
 import { TitulaireType } from '../../../core/models/titulaire/titulaire.model';
@@ -31,6 +33,8 @@ export class VehicleFormComponent implements OnInit {
   private readonly vehicleService = inject(VehicleService);
   private readonly clientService = inject(ClientService);
   private readonly titulaireService = inject(TitulaireService);
+  private readonly marqueService = inject(MarqueService);
+  private readonly modeleService = inject(ModeleService);
   private readonly notifications = inject(NotificationService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -77,6 +81,37 @@ export class VehicleFormComponent implements OnInit {
     this.titulaireService
       .list({ page: Math.floor(offset / limit) + 1, per_page: limit })
       .pipe(map((response) => response.data.map((t) => ({ id: t.id, label: t.displayName }))));
+
+  // Marque/Modèle — "sélectionner ou saisir librement" (ds-searchable-select allowFreeText).
+  // Option id === label (never the Marque/Modele row's numeric id): vehicles.marque/modele
+  // stay plain strings, so the value emitted here — whether picked from the list or typed —
+  // must directly be the string the form (and the backend) expects. No [initialOption]
+  // needed either: resolveOptionLabel()'s fallback already displays any string id as itself.
+  protected readonly marqueSearch = (query: string): Observable<SearchableSelectOption[]> =>
+    this.marqueService
+      .list({ search: query, per_page: 20 })
+      .pipe(map((response) => response.data.map((m) => ({ id: m.label, label: m.label }))));
+
+  protected readonly marqueSuggestions = (): Observable<SearchableSelectSuggestions> => this.marqueService.suggestions();
+
+  protected readonly marqueLoadAll = (offset: number, limit: number): Observable<SearchableSelectOption[]> =>
+    this.marqueService
+      .list({ page: Math.floor(offset / limit) + 1, per_page: limit })
+      .pipe(map((response) => response.data.map((m) => ({ id: m.label, label: m.label }))));
+
+  protected readonly modeleSearch = (query: string): Observable<SearchableSelectOption[]> =>
+    this.modeleService
+      .list({ search: query, per_page: 20 })
+      .pipe(map((response) => response.data.map((m) => ({ id: m.label, label: m.label }))));
+
+  /** Scoped to the currently selected Marque (co-occurrence bias) — same [suggestionsKey] pattern validated in the design-system demo. */
+  protected readonly modeleSuggestions = (): Observable<SearchableSelectSuggestions> =>
+    this.modeleService.suggestions(this.form.controls.marque.value);
+
+  protected readonly modeleLoadAll = (offset: number, limit: number): Observable<SearchableSelectOption[]> =>
+    this.modeleService
+      .list({ page: Math.floor(offset / limit) + 1, per_page: limit })
+      .pipe(map((response) => response.data.map((m) => ({ id: m.label, label: m.label }))));
 
   /** 17 alphanumeric characters, excluding I/O/Q (ISO 3779) — matches the hint text next to the field. Optional: Validators.pattern only fires on a non-empty value. */
   private static readonly VIN_PATTERN = /^[A-HJ-NPR-Z0-9]{17}$/i;

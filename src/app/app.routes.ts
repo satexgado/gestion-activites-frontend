@@ -14,10 +14,7 @@ export const routes: Routes = [
     : [
         {
           path: 'design-system',
-          loadComponent: () =>
-            import('./design-system/design-system-page/design-system-page.component').then(
-              (m) => m.DesignSystemPageComponent
-            ),
+          loadChildren: () => import('./design-system/design-system.routes').then((m) => m.DESIGN_SYSTEM_ROUTES),
         },
       ]),
   {
@@ -63,6 +60,10 @@ export const routes: Routes = [
         loadChildren: () => import('./features/reporting/reporting.routes').then((m) => m.REPORTING_ROUTES),
       },
       {
+        path: 'scanner',
+        loadChildren: () => import('./features/scanner/scanner.routes').then((m) => m.SCANNER_ROUTES),
+      },
+      {
         path: 'profile',
         loadChildren: () => import('./features/profile/profile.routes').then((m) => m.PROFILE_ROUTES),
       },
@@ -78,6 +79,14 @@ export const routes: Routes = [
         path: 'admin/document-types',
         loadChildren: () =>
           import('./features/document-types/document-types.routes').then((m) => m.DOCUMENT_TYPES_ROUTES),
+      },
+      {
+        path: 'admin/marques',
+        loadChildren: () => import('./features/marques/marques.routes').then((m) => m.MARQUES_ROUTES),
+      },
+      {
+        path: 'admin/modeles',
+        loadChildren: () => import('./features/modeles/modeles.routes').then((m) => m.MODELES_ROUTES),
       },
       {
         path: 'admin/process-templates',

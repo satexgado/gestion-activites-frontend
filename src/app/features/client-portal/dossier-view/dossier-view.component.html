@@ -138,7 +138,7 @@
 
           @if (doc.statut === DocumentStatus.Manquant || doc.statut === DocumentStatus.Rejete) {
             <div class="portal-doc-upload">
-              <app-file-upload [formControl]="fileControlFor(doc.id)" label="Choisir un fichier" />
+              <app-file-upload [formControl]="fileControlFor(doc.id)" label="Choisir un fichier" [maxSizeMo]="25" />
               <button type="button" class="btn btn--secondary" [disabled]="working()" (click)="openPicker(doc)">
                 <i class="fas fa-folder-open"></i> Depuis mon coffre
               </button>

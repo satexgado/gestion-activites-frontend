@@ -10,6 +10,8 @@ import {
   ControlValueAccessor,
   NG_VALUE_ACCESSOR,
 } from '@angular/forms';
+import { ModalShellComponent } from '../modal-shell/modal-shell.component';
+import { DocumentScannerComponent, ScanSessionResult } from '../document-scanner';
 
 export interface FileUploadValue {
   file: File;
@@ -20,7 +22,7 @@ export interface FileUploadValue {
 
 @Component({
   selector: 'app-file-upload',
-  imports: [DecimalPipe],
+  imports: [DecimalPipe, ModalShellComponent, DocumentScannerComponent],
   templateUrl: './file-upload.component.html',
   styleUrl: './file-upload.component.scss',
   providers: [
@@ -37,6 +39,11 @@ export class FileUploadComponent implements ControlValueAccessor {
   readonly accept = input('*/*');
   readonly maxSizeMo = input(10);
   readonly disabled = input(false);
+  /** Set to false to hide the "Scanner un document" affordance — e.g. a spreadsheet import slot,
+   * where photographing a document makes no sense. */
+  readonly allowScanner = input(true);
+
+  protected readonly scannerOpen = signal(false);
 
   protected readonly selectedFile = signal<FileUploadValue | null>(null);
   protected readonly dragOver = signal(false);
@@ -106,6 +113,18 @@ export class FileUploadComponent implements ControlValueAccessor {
     this.selectedFile.set(null);
     this.onChange(null);
     this.onTouched();
+  }
+
+  protected openScanner(): void {
+    this.errorMessage.set(null);
+    this.scannerOpen.set(true);
+  }
+
+  protected onScanComplete(result: ScanSessionResult): void {
+    const horodatage = new Date().toISOString().replace(/[:.]/g, '-');
+    const file = new File([result.pdfBlob], `document-scanne-${horodatage}.pdf`, { type: 'application/pdf' });
+    this.scannerOpen.set(false);
+    this.applyFile(file);
   }
 
   private applyFile(file: File): void {

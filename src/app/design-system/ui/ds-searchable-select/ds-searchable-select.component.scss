@@ -92,6 +92,15 @@
   &--selected {
     font-weight: var(--font-weight-semibold);
   }
+
+  &--create {
+    color: var(--color-accent);
+    justify-content: flex-start;
+
+    i {
+      font-size: var(--text-xs);
+    }
+  }
 }
 
 .ds-searchable-select__check {

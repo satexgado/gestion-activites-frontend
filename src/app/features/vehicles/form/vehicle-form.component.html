@@ -122,45 +122,32 @@
         </div>
 
         <div class="form-grid">
-          <div class="field">
-            <label for="marque">
-              Marque <span class="required">*</span>
-              @if (form.controls.marque.valid && form.controls.marque.touched) {
-                <i class="fas fa-check field-success-icon" aria-hidden="true"></i>
-              }
-            </label>
-            <input
-              id="marque"
-              type="text"
-              class="input"
-              formControlName="marque"
-              [attr.aria-invalid]="form.controls.marque.invalid && form.controls.marque.touched ? true : null"
-              [attr.aria-describedby]="form.controls.marque.invalid && form.controls.marque.touched ? 'marque-error' : null"
-            />
-            @if (form.controls.marque.invalid && form.controls.marque.touched) {
-              <span id="marque-error" class="field-error" role="alert">Marque requise.</span>
-            }
-          </div>
+          <ds-searchable-select
+            id="marque"
+            label="Marque"
+            formControlName="marque"
+            [required]="true"
+            placeholder="Rechercher ou saisir une marque…"
+            [search]="marqueSearch"
+            [getSuggestions]="marqueSuggestions"
+            [loadPage]="marqueLoadAll"
+            [allowFreeText]="true"
+            [errorMessage]="form.controls.marque.invalid && form.controls.marque.touched ? 'Marque requise.' : null"
+          />
 
-          <div class="field">
-            <label for="modele">
-              Modèle <span class="required">*</span>
-              @if (form.controls.modele.valid && form.controls.modele.touched) {
-                <i class="fas fa-check field-success-icon" aria-hidden="true"></i>
-              }
-            </label>
-            <input
-              id="modele"
-              type="text"
-              class="input"
-              formControlName="modele"
-              [attr.aria-invalid]="form.controls.modele.invalid && form.controls.modele.touched ? true : null"
-              [attr.aria-describedby]="form.controls.modele.invalid && form.controls.modele.touched ? 'modele-error' : null"
-            />
-            @if (form.controls.modele.invalid && form.controls.modele.touched) {
-              <span id="modele-error" class="field-error" role="alert">Modèle requis.</span>
-            }
-          </div>
+          <ds-searchable-select
+            id="modele"
+            label="Modèle"
+            formControlName="modele"
+            [required]="true"
+            placeholder="Rechercher ou saisir un modèle…"
+            [search]="modeleSearch"
+            [getSuggestions]="modeleSuggestions"
+            [loadPage]="modeleLoadAll"
+            [allowFreeText]="true"
+            [suggestionsKey]="form.controls.marque.value"
+            [errorMessage]="form.controls.modele.invalid && form.controls.modele.touched ? 'Modèle requis.' : null"
+          />
 
           <div class="field">
             <label for="type">

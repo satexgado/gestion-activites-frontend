@@ -37,10 +37,6 @@
   max-width: 360px;
 }
 
-.documents-toolbar__add {
-  margin-left: auto;
-}
-
 // ---- Local small-button modifier — no global .btn--sm exists yet, scoped
 // here via Angular's emulated encapsulation (same pattern as my-vehicles/overview). ----
 .btn--sm {

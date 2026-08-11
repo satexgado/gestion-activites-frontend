@@ -1,0 +1,165 @@
+import { Component, ElementRef, computed, effect, input, output, signal, viewChild } from '@angular/core';
+import { downscaleCanvas } from '../../utils/canvas.util';
+import { estimateOutputSize, warpPerspective } from '../../utils/perspective-transform.util';
+import { detectDocumentCorners } from '../../utils/edge-detection.util';
+import { scaleCorners } from '../../utils/corners.util';
+import { Corners, Point } from '../../models/scanner.types';
+
+const CORNER_KEYS = ['tl', 'tr', 'br', 'bl'] as const;
+type CornerKey = (typeof CORNER_KEYS)[number];
+
+/** Fallback used only when automatic edge detection (`detectDocumentCorners`) finds no confident
+ * quadrilateral — a fixed inset so the user always has a sane starting point to drag from. */
+function defaultCorners(source: HTMLCanvasElement): Corners {
+  const inset = 0.05;
+  const w = source.width;
+  const h = source.height;
+  return {
+    tl: { x: w * inset, y: h * inset },
+    tr: { x: w * (1 - inset), y: h * inset },
+    br: { x: w * (1 - inset), y: h * (1 - inset) },
+    bl: { x: w * inset, y: h * (1 - inset) },
+  };
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(Math.max(value, min), max);
+}
+
+@Component({
+  selector: 'app-scanner-crop-step',
+  standalone: true,
+  templateUrl: './scanner-crop-step.component.html',
+  styleUrl: './scanner-crop-step.component.scss',
+})
+export class ScannerCropStepComponent {
+  readonly sourceCanvas = input.required<HTMLCanvasElement>();
+  /** Pre-existing corners when re-opening the crop step for a page already added to the session. */
+  readonly initialCorners = input<Corners | null>(null);
+
+  readonly cropConfirmed = output<{ corners: Corners; warpedCanvas: HTMLCanvasElement }>();
+
+  protected readonly cornerKeys = CORNER_KEYS;
+  protected readonly displayWidth = 420;
+  private readonly proxyMaxDim = 280;
+
+  protected readonly corners = signal<Corners>({
+    tl: { x: 0, y: 0 },
+    tr: { x: 0, y: 0 },
+    br: { x: 0, y: 0 },
+    bl: { x: 0, y: 0 },
+  });
+  protected readonly draggingCorner = signal<CornerKey | null>(null);
+  private readonly proxyCanvas = signal<HTMLCanvasElement | null>(null);
+  private dirty = false;
+  private rafHandle: number | null = null;
+
+  private readonly displayCanvasRef = viewChild<ElementRef<HTMLCanvasElement>>('displayCanvas');
+  private readonly previewCanvasRef = viewChild<ElementRef<HTMLCanvasElement>>('previewCanvas');
+  protected readonly stageRef = viewChild<ElementRef<HTMLDivElement>>('stage');
+
+  protected readonly displayScale = computed(() => this.displayWidth / this.sourceCanvas().width);
+  protected readonly displayHeight = computed(() => Math.round(this.sourceCanvas().height * this.displayScale()));
+  protected readonly handlePositions = computed(() => {
+    const scale = this.displayScale();
+    const c = this.corners();
+    return {
+      tl: { x: c.tl.x * scale, y: c.tl.y * scale },
+      tr: { x: c.tr.x * scale, y: c.tr.y * scale },
+      br: { x: c.br.x * scale, y: c.br.y * scale },
+      bl: { x: c.bl.x * scale, y: c.bl.y * scale },
+    };
+  });
+
+  constructor() {
+    // Draws the source image into the display canvas whenever the page (or the view) changes.
+    effect(() => {
+      const source = this.sourceCanvas();
+      const displayEl = this.displayCanvasRef()?.nativeElement;
+      if (!displayEl) return;
+      displayEl.width = this.displayWidth;
+      displayEl.height = this.displayHeight();
+      displayEl.getContext('2d')?.drawImage(source, 0, 0, this.displayWidth, this.displayHeight());
+    });
+
+    // Resets corners/proxy whenever a new page is loaded into this step. Uses only locally
+    // computed values (never reads `this.corners`/`this.proxyCanvas` back) so it never
+    // re-triggers itself despite writing to those same signals.
+    effect(() => {
+      const source = this.sourceCanvas();
+      const initial = this.initialCorners();
+      const corners = initial ?? detectDocumentCorners(source) ?? defaultCorners(source);
+      const proxy = downscaleCanvas(source, this.proxyMaxDim);
+      this.corners.set(corners);
+      this.proxyCanvas.set(proxy);
+      this.redrawPreview(corners, proxy);
+    });
+  }
+
+  protected onPointerDown(corner: CornerKey, event: PointerEvent): void {
+    event.preventDefault();
+    (event.target as HTMLElement).setPointerCapture(event.pointerId);
+    this.draggingCorner.set(corner);
+    this.startRafLoop();
+  }
+
+  protected onPointerMove(event: PointerEvent): void {
+    const corner = this.draggingCorner();
+    const stageEl = this.stageRef()?.nativeElement;
+    if (!corner || !stageEl) return;
+
+    const rect = stageEl.getBoundingClientRect();
+    const x = clamp(event.clientX - rect.left, 0, this.displayWidth);
+    const y = clamp(event.clientY - rect.top, 0, this.displayHeight());
+    const scale = this.displayScale();
+    const sourcePoint: Point = { x: x / scale, y: y / scale };
+
+    this.corners.update((c) => ({ ...c, [corner]: sourcePoint }));
+    this.dirty = true;
+  }
+
+  protected onPointerUp(event: PointerEvent): void {
+    (event.target as HTMLElement).releasePointerCapture(event.pointerId);
+    this.draggingCorner.set(null);
+    const proxy = this.proxyCanvas();
+    if (proxy) this.redrawPreview(this.corners(), proxy);
+  }
+
+  protected confirmCrop(): void {
+    const corners = this.corners();
+    const { width, height } = estimateOutputSize(corners);
+    const warpedCanvas = warpPerspective(this.sourceCanvas(), corners, width, height);
+    this.cropConfirmed.emit({ corners, warpedCanvas });
+  }
+
+  private startRafLoop(): void {
+    if (this.rafHandle !== null) return;
+    const tick = (): void => {
+      if (this.draggingCorner() === null) {
+        this.rafHandle = null;
+        return;
+      }
+      if (this.dirty) {
+        const proxy = this.proxyCanvas();
+        if (proxy) this.redrawPreview(this.corners(), proxy);
+        this.dirty = false;
+      }
+      this.rafHandle = requestAnimationFrame(tick);
+    };
+    this.rafHandle = requestAnimationFrame(tick);
+  }
+
+  /** Warps the small `proxy` (not the full-resolution source) so this can run every animation
+   * frame during a drag — the expensive full-resolution warp only happens in `confirmCrop()`. */
+  private redrawPreview(corners: Corners, proxy: HTMLCanvasElement): void {
+    const previewEl = this.previewCanvasRef()?.nativeElement;
+    if (!previewEl) return;
+    const scale = proxy.width / this.sourceCanvas().width;
+    const scaledCorners = scaleCorners(corners, scale);
+    const { width, height } = estimateOutputSize(scaledCorners);
+    const warped = warpPerspective(proxy, scaledCorners, width, height);
+    previewEl.width = width;
+    previewEl.height = height;
+    previewEl.getContext('2d')?.drawImage(warped, 0, 0);
+  }
+}

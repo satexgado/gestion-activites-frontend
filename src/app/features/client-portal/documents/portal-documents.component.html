@@ -26,14 +26,6 @@
       }
     </select>
   }
-  <button type="button" class="btn btn--primary documents-toolbar__add" [disabled]="uploading()" (click)="triggerUpload()">
-    @if (uploading()) {
-      <i class="fas fa-spinner fa-spin"></i> Envoi…
-    } @else {
-      <i class="fas fa-upload"></i> Ajouter un document
-    }
-  </button>
-  <input #fileInput type="file" hidden (change)="onFileSelected($event)" />
 </div>
 
 <ds-card class="documents-card">

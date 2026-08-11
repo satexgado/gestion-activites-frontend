@@ -1,6 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { JsonPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { Observable, of } from 'rxjs';
 import { delay } from 'rxjs/operators';
 import { DsBadgeComponent, DsBadgeVariant } from '../ui/ds-badge/ds-badge.component';
@@ -56,6 +57,7 @@ interface AccordionDemoVariant {
     DsDropdownMenuComponent,
     FormsModule,
     JsonPipe,
+    RouterLink,
   ],
   templateUrl: './design-system-page.component.html',
   styleUrl: './design-system-page.component.scss',
@@ -163,6 +165,96 @@ export class DesignSystemPageComponent {
   /** Simulated "Tous" pagination — mirrors loadPage(offset, limit); real screens page through ClientService.list({ page, per_page }). 250ms artificial latency per page. */
   protected demoClientLoadAll = (offset: number, limit: number): Observable<SearchableSelectOption[]> =>
     of(this.demoClientsAll.slice(offset, offset + limit)).pipe(delay(250));
+
+  // ---- ds-searchable-select `allowFreeText` demo — simulates the future Marque/Modèle
+  // vehicle pickers: pick an existing value, or type a new one and use it (real
+  // create-if-not-exists happens at form submit time, out of scope for this component). ----
+  private readonly demoMarques: SearchableSelectOption[] = [
+    'Toyota',
+    'Renault',
+    'Peugeot',
+    'Citroën',
+    'Volkswagen',
+    'Ford',
+    'Hyundai',
+    'Kia',
+    'Nissan',
+    'Fiat',
+    'Mercedes-Benz',
+    'BMW',
+    'Dacia',
+    'Opel',
+    'Suzuki',
+  // id === label (never a numeric row id): the selected value must stay displayable from its own
+  // id alone via resolveOptionLabel()'s fallback, even after suggestionsKey clears the cache that
+  // held the id→label mapping — see plan "Correctif immédiat" for the bug this fixed.
+  ].map((label) => ({ id: label, label }));
+
+  private readonly demoMarquesAll: SearchableSelectOption[] = Array.from({ length: 50 }, (_, i) => {
+    const label = i < this.demoMarques.length ? this.demoMarques[i].label : `Marque démo ${i + 1}`;
+    return { id: label, label };
+  });
+
+  protected demoMarqueSearch = (query: string): Observable<SearchableSelectOption[]> => {
+    const q = normalizeForSearch(query);
+    return of(this.demoMarques.filter((m) => normalizeForSearch(m.label).includes(q))).pipe(delay(300));
+  };
+
+  protected demoMarqueSuggestions = (): Observable<SearchableSelectSuggestions> =>
+    of({
+      recents: [this.demoMarques[0], this.demoMarques[1]],
+      frequents: [this.demoMarques[2], this.demoMarques[3], this.demoMarques[4]],
+    }).pipe(delay(250));
+
+  protected demoMarqueLoadAll = (offset: number, limit: number): Observable<SearchableSelectOption[]> =>
+    of(this.demoMarquesAll.slice(offset, offset + limit)).pipe(delay(200));
+
+  /** Currently selected Marque in the demo — drives the Modèle field's `suggestionsKey` below, exactly like Vehicle suggestions are scoped by the selected Client in dossier-form. */
+  protected readonly demoSelectedMarque = signal<string | null>(null);
+
+  private readonly demoModeles: SearchableSelectOption[] = [
+    'Corolla',
+    'Yaris',
+    'RAV4',
+    'Clio',
+    'Megane',
+    'Kangoo',
+    '208',
+    '308',
+    '3008',
+    'C3',
+    'C4',
+    'Golf',
+    'Polo',
+    'Tiguan',
+  ].map((label) => ({ id: label, label }));
+
+  /** Fake observed marque+modèle co-occurrence, used only to bias "Fréquents" in this demo — no schema relationship, see plan §"Relation Marque/Modèle". */
+  private readonly demoMarqueModeleCooccurrence: Record<string, string[]> = {
+    Toyota: ['Corolla', 'Yaris', 'RAV4'],
+    Renault: ['Clio', 'Megane', 'Kangoo'],
+    Peugeot: ['208', '308', '3008'],
+    Citroën: ['C3', 'C4'],
+    Volkswagen: ['Golf', 'Polo', 'Tiguan'],
+  };
+
+  protected demoModeleSearch = (query: string): Observable<SearchableSelectOption[]> => {
+    const q = normalizeForSearch(query);
+    return of(this.demoModeles.filter((m) => normalizeForSearch(m.label).includes(q))).pipe(delay(300));
+  };
+
+  /** "Fréquents" reorders toward whichever modèles co-occur with the currently selected marque (re-fetched whenever `suggestionsKey` changes) — everything else falls back to a generic frequent order. */
+  protected demoModeleSuggestions = (): Observable<SearchableSelectSuggestions> => {
+    const marque = this.demoSelectedMarque();
+    const linked = marque ? (this.demoMarqueModeleCooccurrence[marque] ?? []) : [];
+    const frequents = linked.length
+      ? this.demoModeles.filter((m) => linked.includes(m.label))
+      : this.demoModeles.slice(0, 3);
+    return of({ recents: [], frequents }).pipe(delay(250));
+  };
+
+  protected demoModeleLoadAll = (offset: number, limit: number): Observable<SearchableSelectOption[]> =>
+    of(this.demoModeles.slice(offset, offset + limit)).pipe(delay(200));
 
   // ---- ds-accordion demo — same shape/content as the real "Rapports par défaut" grouping
   // (see default-reports-section.component.ts) so the 4 variants below are judged against

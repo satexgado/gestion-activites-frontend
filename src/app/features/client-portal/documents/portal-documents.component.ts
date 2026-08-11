@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, ElementRef, OnInit, ViewChild, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PreviewDrawerComponent } from '../../../shared';
 import { PortalFichierService } from '../data/portal-fichier.service';
@@ -31,7 +31,15 @@ import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/d
  */
 @Component({
   selector: 'app-portal-documents',
-  imports: [DatePipe, RouterLink, EmptyStateComponent, DsCardComponent, DsBadgeComponent, DsPaginationComponent, PreviewDrawerComponent],
+  imports: [
+    DatePipe,
+    RouterLink,
+    EmptyStateComponent,
+    DsCardComponent,
+    DsBadgeComponent,
+    DsPaginationComponent,
+    PreviewDrawerComponent,
+  ],
   templateUrl: './portal-documents.component.html',
   styleUrl: './portal-documents.component.scss',
 })
@@ -40,15 +48,12 @@ export class PortalDocumentsComponent implements OnInit {
   private readonly portalVehicleService = inject(PortalVehicleService);
   private readonly notifications = inject(NotificationService);
 
-  @ViewChild('fileInput') private fileInput?: ElementRef<HTMLInputElement>;
-
   protected readonly rows = signal<Fichier[]>([]);
   protected readonly meta = signal<PaginationMeta | null>(null);
   protected readonly loading = signal(true);
   protected readonly vehicles = signal<Vehicle[]>([]);
   protected readonly selectedVehicleId = signal<number | null>(null);
   protected readonly search = signal('');
-  protected readonly uploading = signal(false);
   protected readonly openMenuFor = signal<number | null>(null);
   protected readonly previewFichier = signal<Fichier | null>(null);
   protected readonly formatBytes = formatBytes;
@@ -160,32 +165,6 @@ export class PortalDocumentsComponent implements OnInit {
     this.portalFichierService.fetchBlob(fichier.id).subscribe({
       next: (blob) => downloadBlob(blob, fichier.nomOriginal),
       error: () => this.notifications.error('Impossible de télécharger ce fichier.'),
-    });
-  }
-
-  protected triggerUpload(): void {
-    this.fileInput?.nativeElement.click();
-  }
-
-  protected onFileSelected(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    input.value = '';
-    if (!file) {
-      return;
-    }
-
-    this.uploading.set(true);
-    this.portalFichierService.upload(file).subscribe({
-      next: () => {
-        this.uploading.set(false);
-        this.notifications.success('Document ajouté à votre coffre-fort.');
-        this.load();
-      },
-      error: () => {
-        this.uploading.set(false);
-        this.notifications.error("Impossible d'ajouter ce document.");
-      },
     });
   }
 

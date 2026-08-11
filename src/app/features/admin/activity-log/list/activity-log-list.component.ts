@@ -37,6 +37,8 @@ const GROUP_LABELS: Record<string, string> = {
   vehicles: 'Véhicules',
   documents: 'Documents',
   'document-types': 'Types de documents',
+  marques: 'Marques',
+  modeles: 'Modèles',
   'process-templates': 'Modèles de processus',
   'import-export': 'Import / Export',
   reporting: 'Statistiques et Analyse',

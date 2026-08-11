@@ -47,7 +47,8 @@ export class LoginComponent {
   ) {
     this.loginForm = this.fb.group({
       login: ['', Validators.required],
-      password: ['', Validators.required]
+      password: ['', Validators.required],
+      remember: [false]
     });
     this.returnUrl = this.route.snapshot.queryParams['returnUrl'] || '/';
     this.publicAgenceService.get().subscribe((contact) => this.agence.set(contact));
@@ -61,8 +62,8 @@ export class LoginComponent {
     if (this.loginForm.invalid) return;
     this.loading.set(true);
     this.errorMessage.set(null);
-    const { login, password } = this.loginForm.value;
-    this.authService.login(login, password).subscribe({
+    const { login, password, remember } = this.loginForm.value;
+    this.authService.login(login, password, remember).subscribe({
       next: () => {
         this.router.navigateByUrl(this.returnUrl);
       },

@@ -129,6 +129,17 @@ export class DsSearchableSelectComponent implements ControlValueAccessor {
    * whichever Client is currently selected elsewhere in the same form).
    */
   readonly suggestionsKey = input<unknown>(undefined);
+  /**
+   * When true, a typed query with strictly zero matches (`visibleOptions()` empty — not just
+   * "no exact match", since a partial match means the user probably wants an existing option,
+   * not a near-duplicate) offers a "Utiliser « query »" pseudo-option. Selecting it behaves
+   * exactly like picking a real option, via the existing `selectOption()` path — the emitted
+   * value is simply the trimmed typed string itself (`id === label`), which is what a plain
+   * text-column consumer (e.g. a future Marque/Modèle picker backed by vehicles.marque/modele
+   * strings) expects: no "is this persisted yet?" distinction leaks into the form value, the
+   * create-if-not-exists check happens downstream at submit time, not here.
+   */
+  readonly allowFreeText = input(false);
 
   protected readonly open = signal(false);
   protected readonly query = signal('');
@@ -192,6 +203,28 @@ export class DsSearchableSelectComponent implements ControlValueAccessor {
     }
   }
 
+  /**
+   * "Utiliser « query »" pseudo-option (see `allowFreeText` doc) — only offered on a strictly
+   * zero-result query, in either `options` or `search` mode, and never while suggestions/"Tous"
+   * are showing (empty query) or below the search min-length threshold.
+   */
+  protected readonly freeTextOption = computed<SearchableSelectOption | null>(() => {
+    if (!this.allowFreeText()) {
+      return null;
+    }
+    const trimmed = this.query().trim();
+    if (!trimmed) {
+      return null;
+    }
+    if (this.showSuggestions() || this.showAllSection() || this.belowMinLength() || this.emptyPrompt()) {
+      return null;
+    }
+    if (this.visibleOptions().length > 0 || this.loading()) {
+      return null;
+    }
+    return { id: trimmed, label: trimmed };
+  });
+
   protected readonly showSuggestions = computed(
     () => this.query().trim().length === 0 && !!this.getSuggestions()
   );
@@ -221,7 +254,8 @@ export class DsSearchableSelectComponent implements ControlValueAccessor {
         ...(this.showAllSection() ? this.allItems() : []),
       ];
     }
-    return this.visibleOptions();
+    const freeText = this.freeTextOption();
+    return freeText ? [...this.visibleOptions(), freeText] : this.visibleOptions();
   });
 
   protected readonly recentsCount = computed(() => this.suggestions()?.recents.length ?? 0);

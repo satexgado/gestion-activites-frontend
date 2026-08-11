@@ -850,6 +850,14 @@ ds-card.section-card {
   gap: var(--space-2);
   flex-wrap: wrap;
   margin-top: var(--space-1);
+
+  // "Ajouter une pièce" confirms the currently-selected file, so it should
+  // trail both the scan button and the "Choisir un fichier existant" picker
+  // (order:10, set on .file-upload__scan-btn) rather than pair up with
+  // "Choisir un fichier existant" and push the scan button onto its own line.
+  .document-row__action-confirm {
+    order: 20;
+  }
 }
 
 .document-row__expiry {

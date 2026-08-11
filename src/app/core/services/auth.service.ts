@@ -36,14 +36,14 @@ export class AuthService {
   }
 
   /** `login` may be an email, a username, or a phone number — see AuthController::login(). */
-  login(login: string, password: string): Observable<{ user: User }> {
+  login(login: string, password: string, remember = false): Observable<{ user: User }> {
     this.clearSession();
     return this.ensureCsrfCookie().pipe(
       switchMap(() =>
         this.http
           .post<{ user: User }>(
             `${this.apiUrl}/login`,
-            { login, password },
+            { login, password, remember },
             { headers: { [SKIP_ERROR_HANDLING]: '1' } }
           )
           .pipe(

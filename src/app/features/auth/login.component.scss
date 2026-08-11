@@ -161,13 +161,29 @@
   box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
-.forgot-link {
-  text-align: right;
+.login-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   margin-top: -0.5rem;
   margin-bottom: 2rem;
 }
 
-.forgot-link .link-btn {
+.remember-me {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+
+  input {
+    accent-color: var(--color-accent);
+    cursor: pointer;
+  }
+}
+
+.login-options .link-btn {
   font-size: 0.8rem;
   color: var(--color-accent);
   text-decoration: none;
@@ -178,7 +194,7 @@
   font-family: inherit;
 }
 
-.forgot-link .link-btn:hover {
+.login-options .link-btn:hover {
   text-decoration: underline;
 }
 

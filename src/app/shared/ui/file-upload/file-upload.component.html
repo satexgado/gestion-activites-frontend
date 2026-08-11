@@ -47,6 +47,22 @@
   }
 </div>
 
+@if (allowScanner() && !disabled()) {
+  <button type="button" class="btn btn--secondary file-upload__scan-btn" (click)="openScanner()">
+    <i class="fas fa-camera" aria-hidden="true"></i> Scanner un document
+  </button>
+}
+
 @if (errorMessage()) {
   <p class="file-upload__error" role="alert">{{ errorMessage() }}</p>
 }
+
+<app-modal-shell [open]="scannerOpen()" title="Scanner un document" (closed)="scannerOpen.set(false)">
+  @defer (when scannerOpen()) {
+    <app-document-scanner (sessionComplete)="onScanComplete($event)" [autoDownloadPdf]="false" />
+  } @loading {
+    <div class="file-upload__scanner-loading">
+      <i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Chargement du scanner…
+    </div>
+  }
+</app-modal-shell>

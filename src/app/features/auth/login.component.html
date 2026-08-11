@@ -50,7 +50,11 @@
           <input type="password" id="password" formControlName="password" placeholder="••••••••" required
             autocomplete="current-password">
         </div>
-        <div class="forgot-link">
+        <div class="login-options">
+          <label class="remember-me">
+            <input type="checkbox" formControlName="remember" />
+            Se souvenir de moi
+          </label>
           <button type="button" class="link-btn" (click)="toggleForgotPassword()" [attr.aria-expanded]="forgotPasswordOpen()">
             Mot de passe oublié ?
           </button>
