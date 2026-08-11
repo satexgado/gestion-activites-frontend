@@ -1,5 +1,5 @@
 import { cloneCanvas } from './canvas.util';
-import { boxBlur1Channel } from './box-blur.util';
+import { flattenIlluminationChannel, illuminationRadius } from './box-blur.util';
 import { computeOtsuThreshold } from './histogram.util';
 import { ScannerFilterPreset } from '../models/scanner.types';
 
@@ -16,38 +16,6 @@ export function toGrayscale(imageData: ImageData): void {
     px[i + 1] = gray;
     px[i + 2] = gray;
   }
-}
-
-/** Radius for the local-illumination box blur shared by Magic Pro and Black & White: large enough
- * to average out shading over roughly 1/6 of the image's shorter dimension — bigger than any real
- * text stroke or paper wrinkle, so it estimates background lighting rather than local detail —
- * capped so cost stays bounded on large sources, floored so small proxies still get *some*
- * smoothing. */
-function illuminationRadius(width: number, height: number): number {
-  return Math.min(400, Math.max(15, Math.round(Math.min(width, height) / 6)));
-}
-
-/** Shared by applyMagicPro (per RGB channel) and toBlackAndWhite (grayscale channel): estimates a
- * channel's local background illumination via a large-radius box blur (O(n), see box-blur.util.ts)
- * and flattens it by dividing each pixel by its local neighborhood mean, renormalized to the
- * channel's own global mean. Does not mutate `channel`; returns a new buffer. */
-function flattenIlluminationChannel(
-  channel: Float32Array,
-  width: number,
-  height: number,
-  radius: number
-): Float32Array {
-  const n = width * height;
-  let sum = 0;
-  for (let i = 0; i < n; i++) sum += channel[i];
-  const targetMean = sum / n;
-  const blurred = boxBlur1Channel(channel, width, height, radius);
-
-  const flattened = new Float32Array(n);
-  for (let i = 0; i < n; i++) {
-    flattened[i] = clamp255((channel[i] / Math.max(blurred[i], 1)) * targetMean);
-  }
-  return flattened;
 }
 
 /** In-place black & white binarization with an automatic (Otsu) threshold — no manual slider, the

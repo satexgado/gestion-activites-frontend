@@ -86,6 +86,48 @@ function sampleBilinear(data: ImageData, x: number, y: number): [number, number,
   return out;
 }
 
+function cubicWeight(t: number): number {
+  // Catmull-Rom kernel (a = -0.5) — the standard "bicubic" curve used by most image editors.
+  const a = -0.5;
+  const absT = Math.abs(t);
+  if (absT <= 1) return (a + 2) * absT ** 3 - (a + 3) * absT ** 2 + 1;
+  if (absT < 2) return a * absT ** 3 - 5 * a * absT ** 2 + 8 * a * absT - 4 * a;
+  return 0;
+}
+
+/** Bicubic sample of `data` at (x, y) over a 4x4 neighborhood (Catmull-Rom kernel), clamping
+ * out-of-bounds coordinates to the edge. ~4x the per-pixel cost of `sampleBilinear` — reserved for
+ * the one-shot full-resolution warp at crop confirmation (see `warpPerspective`'s `sampling`
+ * param), never the per-frame live-preview warp, which must stay cheap for drag responsiveness. */
+function sampleBicubic(data: ImageData, x: number, y: number): [number, number, number, number] {
+  const { width, height } = data;
+  const cx = Math.min(Math.max(x, 0), width - 1);
+  const cy = Math.min(Math.max(y, 0), height - 1);
+  const x0 = Math.floor(cx);
+  const y0 = Math.floor(cy);
+  const fx = cx - x0;
+  const fy = cy - y0;
+  const px = data.data;
+
+  const out: [number, number, number, number] = [0, 0, 0, 0];
+  for (let c = 0; c < 4; c++) {
+    let value = 0;
+    for (let m = -1; m <= 2; m++) {
+      const sy = Math.min(Math.max(y0 + m, 0), height - 1);
+      const wy = cubicWeight(m - fy);
+      let rowValue = 0;
+      for (let n = -1; n <= 2; n++) {
+        const sx = Math.min(Math.max(x0 + n, 0), width - 1);
+        const wx = cubicWeight(n - fx);
+        rowValue += px[(sy * width + sx) * 4 + c] * wx;
+      }
+      value += rowValue * wy;
+    }
+    out[c] = Math.min(255, Math.max(0, value));
+  }
+  return out;
+}
+
 /** Estimates a sensible flattened output size from the dragged quad's edge lengths — keeps a
  * natural aspect ratio instead of forcing a fixed size. */
 export function estimateOutputSize(corners: Corners): { width: number; height: number } {
@@ -100,12 +142,17 @@ export function estimateOutputSize(corners: Corners): { width: number; height: n
  * `outWidth`×`outHeight` canvas. One `getImageData` read, one destination-pixel loop, one
  * `putImageData` write — cheap enough for a one-shot "confirm crop" action, too slow to run on
  * every `pointermove` during a drag (see scanner-crop-step for the cheap live-preview strategy).
+ *
+ * `sampling` defaults to `'bilinear'` (fast, used everywhere including the per-frame live-preview
+ * warp). Pass `'bicubic'` only for one-shot, full-resolution warps where the sharper result is
+ * worth ~4x the per-pixel cost — currently just `scanner-crop-step`'s `confirmCrop()`.
  */
 export function warpPerspective(
   source: HTMLCanvasElement,
   corners: Corners,
   outWidth: number,
-  outHeight: number
+  outHeight: number,
+  sampling: 'bilinear' | 'bicubic' = 'bilinear'
 ): HTMLCanvasElement {
   const dst: [Point, Point, Point, Point] = [
     { x: 0, y: 0 },
@@ -126,13 +173,14 @@ export function warpPerspective(
   const outCtx = out.getContext('2d');
   if (!outCtx) throw new Error('Contexte canvas 2D indisponible.');
   const outData = outCtx.createImageData(outWidth, outHeight);
+  const sample = sampling === 'bicubic' ? sampleBicubic : sampleBilinear;
 
   for (let v = 0; v < outHeight; v++) {
     for (let u = 0; u < outWidth; u++) {
       const denom = h[6] * u + h[7] * v + 1;
       const x = (h[0] * u + h[1] * v + h[2]) / denom;
       const y = (h[3] * u + h[4] * v + h[5]) / denom;
-      const [r, g, b, alpha] = sampleBilinear(srcData, x, y);
+      const [r, g, b, alpha] = sample(srcData, x, y);
       const di = (v * outWidth + u) * 4;
       outData.data[di] = r;
       outData.data[di + 1] = g;

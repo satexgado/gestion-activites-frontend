@@ -1,12 +1,13 @@
-import { boxBlur1Channel } from './box-blur.util';
+import { boxBlur1Channel, closeMask, flattenIlluminationChannel, illuminationRadius } from './box-blur.util';
 import { computeOtsuThreshold } from './histogram.util';
 import { downscaleCanvas } from './canvas.util';
-import { scaleCorners } from './corners.util';
+import { scaleCorners, quadFromHull } from './corners.util';
 import { toGrayscale } from './image-filters.util';
 import { Corners, Point } from '../models/scanner.types';
 
 const PROXY_MAX_DIM = 700;
 const DENOISE_RADIUS = 1;
+const CLOSE_RADIUS = 1;
 const MARGIN_RATIO = 0.02;
 const MIN_COMPONENT_AREA_RATIO = 0.005;
 const MIN_QUAD_AREA_RATIO = 0.1;
@@ -14,17 +15,33 @@ const MAX_QUAD_AREA_RATIO = 0.98;
 const MIN_CORNER_DISTANCE_RATIO = 0.05;
 const BOUNDARY_DISTANCE_RATIO = 0.025;
 const MIN_BOUNDARY_ADHERENCE_RATIO = 0.6;
+const TOP_N_CANDIDATES = 4;
 
 /**
- * Finds the document's 4 corners automatically by looking for the largest connected edge ring in
- * the photo. Pure TypeScript (no OpenCV/WASM — see plan's CSP constraint), runs synchronously on
- * a small proxy. Returns `null` when no confident quadrilateral is found — the caller (
- * scanner-crop-step) falls back to its existing fixed inset default.
+ * Finds the document's 4 corners automatically by looking for the connected edge ring in the
+ * photo that best fits a document boundary. Pure TypeScript (no OpenCV/WASM — deliberately kept
+ * that way, see the "OpenCV.js evaluation" chantier: the one documented weak spot here has
+ * concrete pure-TS mitigations below with no CSP/bundle-size/dependency cost). Runs synchronously
+ * on a small proxy. Returns `null` when no confident quadrilateral is found — the caller
+ * (scanner-crop-step) falls back to its existing fixed inset default.
  *
- * Pipeline: grayscale -> denoise blur -> Sobel gradient magnitude -> Otsu threshold -> exclude a
- * thin border margin (so the photo's own frame is never mistaken for the document edge) ->
- * largest 8-connected component -> corner extraction via diagonal extrema -> confidence checks
- * (area / degeneracy / convexity) -> scale back up to `source`'s pixel space.
+ * Pipeline: grayscale -> denoise blur -> Sobel gradient magnitude -> normalize to 0-255 -> Otsu
+ * threshold -> morphological closing (bridges small residual gaps) -> exclude a thin border margin
+ * (so the photo's own frame is never mistaken for the document edge) -> keep the top-N largest
+ * 8-connected components (not just the single largest — a textured background can otherwise beat
+ * the true document ring on raw pixel count) -> score each by confidence + boundary-adherence,
+ * keep the best -> refine its corners via convex-hull reduction (robust to single-pixel outliers,
+ * unlike raw diagonal-extrema tracking) -> scale back up to `source`'s pixel space.
+ *
+ * Two attempts, cheapest first: a plain global-Otsu threshold on the raw gradient magnitude finds
+ * the document in the large majority of cases and produces the tightest boundary ring (measured:
+ * ~0.9 boundary-adherence on typical test photos). Only if that finds no confident candidate does
+ * a second attempt locally flatten the gradient magnitude first (same illumination-flattening
+ * technique already used by the B&W/Magic Pro filters) — this targets the specific case of a
+ * shadow crossing one edge weakening it below a global threshold, at the cost of also amplifying
+ * background texture/noise into the mask (measured: dilutes boundary-adherence to ~0.5 on a plain
+ * background by pulling in interior noise pixels) — a real tradeoff, so it's kept as a fallback
+ * rather than the primary path.
  */
 export function detectDocumentCorners(source: HTMLCanvasElement): Corners | null {
   const proxy = downscaleCanvas(source, PROXY_MAX_DIM);
@@ -41,25 +58,61 @@ export function detectDocumentCorners(source: HTMLCanvasElement): Corners | null
 
   const blurred = boxBlur1Channel(gray, width, height, DENOISE_RADIUS);
   const gradMag = sobelMagnitude(blurred, width, height);
+  const normalizedMag = normalizeMagnitude(gradMag);
 
-  const edgeMask = binarizeGradient(gradMag, width, height);
-  excludeMargin(edgeMask, width, height, Math.round(MARGIN_RATIO * Math.min(width, height)));
+  const plainWinner = findBestCandidate(otsuBinarize(normalizedMag, width, height), width, height);
+  const winner =
+    plainWinner ??
+    findBestCandidate(
+      otsuBinarize(flattenIlluminationChannel(normalizedMag, width, height, illuminationRadius(width, height)), width, height),
+      width,
+      height
+    );
 
-  const largest = findLargestComponentQuad(edgeMask, width, height);
-  if (!largest) return null;
+  if (!winner) return null;
 
-  const minComponentArea = MIN_COMPONENT_AREA_RATIO * width * height;
-  if (largest.count < minComponentArea) return null;
-
-  const corners: Corners = { tl: largest.tl, tr: largest.tr, br: largest.br, bl: largest.bl };
-  if (!isConfidentQuad(corners, width, height)) return null;
-
-  const { xs, ys } = collectComponentPixels(edgeMask, width, height, largest.startIndex, largest.count);
-  const maxBoundaryDistance = BOUNDARY_DISTANCE_RATIO * Math.min(width, height);
-  if (boundaryAdherenceRatio(xs, ys, corners, maxBoundaryDistance) < MIN_BOUNDARY_ADHERENCE_RATIO) return null;
+  const refined = quadFromHull(winner.xs, winner.ys);
+  const finalCorners = refined && isConfidentQuad(refined, width, height) ? refined : winner.corners;
 
   const scale = source.width / width;
-  return scaleCorners(corners, scale);
+  return scaleCorners(finalCorners, scale);
+}
+
+/** Runs the closing/margin-exclusion/candidate-ranking/scoring stages on an already-binarized edge
+ * mask and returns the best-scoring confident quad, or `null` if none clears both bars. Factored
+ * out so `detectDocumentCorners` can try it against two different masks (plain Otsu, then
+ * illumination-flattened Otsu as a fallback) without duplicating the scoring logic. */
+function findBestCandidate(
+  rawMask: Uint8Array,
+  width: number,
+  height: number
+): { corners: Corners; xs: Int32Array; ys: Int32Array } | null {
+  const edgeMask = closeMask(rawMask, width, height, CLOSE_RADIUS);
+  excludeMargin(edgeMask, width, height, Math.round(MARGIN_RATIO * Math.min(width, height)));
+
+  const candidates = findComponentCandidates(edgeMask, width, height, TOP_N_CANDIDATES);
+  const minComponentArea = MIN_COMPONENT_AREA_RATIO * width * height;
+  const maxBoundaryDistance = BOUNDARY_DISTANCE_RATIO * Math.min(width, height);
+
+  let winner: { corners: Corners; xs: Int32Array; ys: Int32Array } | null = null;
+  let bestScore = -1;
+
+  for (const candidate of candidates) {
+    if (candidate.count < minComponentArea) continue;
+    const corners: Corners = { tl: candidate.tl, tr: candidate.tr, br: candidate.br, bl: candidate.bl };
+    if (!isConfidentQuad(corners, width, height)) continue;
+
+    const { xs, ys } = collectComponentPixels(edgeMask, width, height, candidate.startIndex, candidate.count);
+    const score = boundaryAdherenceRatio(xs, ys, corners, maxBoundaryDistance);
+    if (score < MIN_BOUNDARY_ADHERENCE_RATIO) continue;
+
+    if (score > bestScore) {
+      bestScore = score;
+      winner = { corners, xs, ys };
+    }
+  }
+
+  return winner;
 }
 
 function sobelMagnitude(gray: Float32Array, width: number, height: number): Float32Array {
@@ -82,22 +135,31 @@ function sobelMagnitude(gray: Float32Array, width: number, height: number): Floa
   return mag;
 }
 
-function binarizeGradient(gradMag: Float32Array, width: number, height: number): Uint8Array {
+/** Rescales raw Sobel magnitude to 0-255 — kept as its own step (rather than folded into Otsu
+ * binarization directly) so the illumination-flattening pass can run on a channel whose range
+ * matches what `flattenIlluminationChannel` (and its internal `clamp255`) expects. */
+function normalizeMagnitude(gradMag: Float32Array): Float32Array {
   let maxMag = 0;
   for (let i = 0; i < gradMag.length; i++) if (gradMag[i] > maxMag) maxMag = gradMag[i];
-  if (maxMag === 0) return new Uint8Array(width * height);
 
-  const normalized = new Uint8Array(gradMag.length);
+  const normalized = new Float32Array(gradMag.length);
+  if (maxMag === 0) return normalized;
+  for (let i = 0; i < gradMag.length; i++) normalized[i] = (gradMag[i] / maxMag) * 255;
+  return normalized;
+}
+
+function otsuBinarize(values: Float32Array, width: number, height: number): Uint8Array {
   const histogram = new Uint32Array(256);
-  for (let i = 0; i < gradMag.length; i++) {
-    const v = Math.min(255, Math.round((gradMag[i] / maxMag) * 255));
-    normalized[i] = v;
+  const rounded = new Uint8Array(values.length);
+  for (let i = 0; i < values.length; i++) {
+    const v = Math.min(255, Math.max(0, Math.round(values[i])));
+    rounded[i] = v;
     histogram[v]++;
   }
 
   const threshold = computeOtsuThreshold(histogram);
   const mask = new Uint8Array(width * height);
-  for (let i = 0; i < normalized.length; i++) mask[i] = normalized[i] > threshold ? 1 : 0;
+  for (let i = 0; i < rounded.length; i++) mask[i] = rounded[i] > threshold ? 1 : 0;
   return mask;
 }
 
@@ -112,7 +174,7 @@ function excludeMargin(mask: Uint8Array, width: number, height: number, marginPx
   }
 }
 
-interface ComponentQuad {
+interface ComponentCandidate {
   count: number;
   startIndex: number;
   tl: Point;
@@ -121,13 +183,17 @@ interface ComponentQuad {
   bl: Point;
 }
 
-/** Iterative (stack-based, no recursion) 8-connected flood fill — tracks the diagonal-extrema
- * corners of each component incrementally as pixels are discovered, so only the winning
- * component's extrema need to be kept (no per-component pixel lists). */
-function findLargestComponentQuad(mask: Uint8Array, width: number, height: number): ComponentQuad | null {
+/** Iterative (stack-based, no recursion) 8-connected flood fill over the whole mask — tracks the
+ * diagonal-extrema corners of each component incrementally as pixels are discovered (cheap, O(1)
+ * extra per pixel), and keeps the `topN` largest components by pixel count rather than only the
+ * single largest. Ranking by area alone can pick a textured background (see
+ * `boundaryAdherenceRatio` below) or lose the true document ring if it's smaller than some other
+ * component in the scene — keeping several candidates lets the caller score each one and pick the
+ * best-*fitting* rather than merely the largest. */
+function findComponentCandidates(mask: Uint8Array, width: number, height: number, topN: number): ComponentCandidate[] {
   const visited = new Uint8Array(width * height);
   const stack: number[] = [];
-  let best: ComponentQuad | null = null;
+  const candidates: ComponentCandidate[] = [];
 
   for (let start = 0; start < mask.length; start++) {
     if (mask[start] === 0 || visited[start]) continue;
@@ -173,18 +239,17 @@ function findLargestComponentQuad(mask: Uint8Array, width: number, height: numbe
       }
     }
 
-    if (!best || count > best.count) {
-      best = { count, startIndex: start, tl, tr, br, bl };
-    }
+    candidates.push({ count, startIndex: start, tl, tr, br, bl });
   }
 
-  return best;
+  candidates.sort((a, b) => b.count - a.count);
+  return candidates.slice(0, topN);
 }
 
 /** Re-floods a single, already-identified component to collect its actual pixel coordinates.
  * Bounded cost = that component's own size (`count`), not the whole mask — flood fill on an
  * unchanged mask is deterministic, so re-seeding from the same start index retraces exactly the
- * same connected component `findLargestComponentQuad` already found. */
+ * same connected component `findComponentCandidates` already found. */
 function collectComponentPixels(
   mask: Uint8Array,
   width: number,

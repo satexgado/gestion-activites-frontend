@@ -128,7 +128,9 @@ export class ScannerCropStepComponent {
   protected confirmCrop(): void {
     const corners = this.corners();
     const { width, height } = estimateOutputSize(corners);
-    const warpedCanvas = warpPerspective(this.sourceCanvas(), corners, width, height);
+    // Bicubic here (never in redrawPreview's per-frame live warp): a one-shot, full-resolution
+    // operation can afford the sharper 4x4-neighborhood sampling.
+    const warpedCanvas = warpPerspective(this.sourceCanvas(), corners, width, height, 'bicubic');
     this.cropConfirmed.emit({ corners, warpedCanvas });
   }
 
