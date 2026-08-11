@@ -1,5 +1,11 @@
 :host {
   display: block;
+  // Lets the stepper shrink below its content's intrinsic minimum width when placed inside a
+  // flex/grid container (e.g. document-scanner's header row) — without this, a flex item defaults
+  // to min-width:auto (its content size), so .ds-process-stepper--horizontal's own
+  // overflow-x:auto never gets a chance to engage: the item just forces its flex parent to
+  // overflow instead of scrolling internally.
+  min-width: 0;
 }
 
 .ds-process-stepper {

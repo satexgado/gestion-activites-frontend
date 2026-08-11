@@ -245,6 +245,22 @@ export class DossierFormComponent implements OnInit {
     }
   }
 
+  /** Draft restore can't be a plain `form.patchValue()` (the default `FormDraftHandle.restore()`
+   * behavior) — clientId is a raw id, and the Client searchable select needs it resolved via
+   * clientService.get() or it'd render the fallback "id as label" (a bare number) instead of the
+   * client's actual name. Same fix as vehicle-form's restoreDraft(). */
+  protected restoreDraft(): void {
+    this.draft.restore((value) => {
+      const draftValue = value as { clientId?: number | null } & Record<string, unknown>;
+      this.form.patchValue(draftValue);
+      if (draftValue.clientId) {
+        this.clientService.get(draftValue.clientId).subscribe((c) => {
+          this.clientInitialOption.set({ id: c.id, label: clientDisplayName(c) });
+        });
+      }
+    });
+  }
+
   /**
    * Auto-attaches the prefilled Fichier (Bloc 8 #6) to any pièce of the just-chosen template
    * whose documentTypeId matches one of the file's past usages — reuses `preselectedFiles`/

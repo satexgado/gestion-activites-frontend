@@ -3,6 +3,13 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { Dossier, DossierDocument, DocumentStatus } from '../../../core/models/dossier/dossier.model';
+import { ProcessStep } from '../../../core/models/process-template/process-template.model';
+
+/** Result of syncFromTemplate() — mirrors SyncResult's success shape (blocked cases arrive as an HTTP 422 error instead). */
+export interface DossierSyncResult {
+  documentsAdded: number;
+  documentsUpdated: number;
+}
 
 /**
  * Business actions on a dossier — separate from DossierService's plain CRUD
@@ -61,6 +68,38 @@ export class DossierWorkflowService {
       { etapeCode },
       { headers: this.lockHeaders(expectedUpdatedAt) }
     );
+  }
+
+  /** Admin-only (hasFullAccess()) — replace this dossier's OWN frozen étapes, independent from its process template. */
+  updateEtapesSnapshot(dossierId: number, etapes: ProcessStep[], expectedUpdatedAt?: string): Observable<Dossier> {
+    return this.http.patch<Dossier>(
+      `${this.apiUrl}/dossiers/${dossierId}/etapes-snapshot`,
+      { etapes },
+      { headers: this.lockHeaders(expectedUpdatedAt) }
+    );
+  }
+
+  /** Admin-only — resync this dossier's frozen étapes/pièces from its process template's CURRENT version. Never removes an existing document slot. */
+  syncFromTemplate(dossierId: number, expectedUpdatedAt?: string): Observable<Dossier & DossierSyncResult> {
+    return this.http.post<Dossier & DossierSyncResult>(
+      `${this.apiUrl}/dossiers/${dossierId}/sync-from-template`,
+      {},
+      { headers: this.lockHeaders(expectedUpdatedAt) }
+    );
+  }
+
+  /** Admin-only — add a new document slot to this dossier's own frozen requirements. */
+  addDocumentSlot(dossierId: number, documentTypeId: number, obligatoire: boolean, etapeCode: string | null): Observable<DossierDocument> {
+    return this.http.post<DossierDocument>(`${this.apiUrl}/dossiers/${dossierId}/documents`, {
+      documentTypeId,
+      obligatoire,
+      etapeCode,
+    });
+  }
+
+  /** Admin-only — remove a document slot entirely. Blocked (422) server-side if a file is already attached. */
+  removeDocumentSlot(dossierId: number, documentId: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/dossiers/${dossierId}/documents/${documentId}`);
   }
 
   downloadInvoice(dossierId: number): Observable<Blob> {

@@ -11,6 +11,7 @@ export const serverRoutes: ServerRoute[] = [
   { path: 'vehicles/:id', renderMode: RenderMode.Server },
   { path: 'vehicles/:id/edit', renderMode: RenderMode.Server },
   { path: 'dossiers/:id', renderMode: RenderMode.Server },
+  { path: 'dossiers/:id/edit', renderMode: RenderMode.Server },
   { path: 'admin/document-types/:id/edit', renderMode: RenderMode.Server },
   { path: 'admin/marques/:id/edit', renderMode: RenderMode.Server },
   { path: 'admin/modeles/:id/edit', renderMode: RenderMode.Server },

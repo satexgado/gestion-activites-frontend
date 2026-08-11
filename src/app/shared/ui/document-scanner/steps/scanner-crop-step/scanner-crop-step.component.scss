@@ -24,6 +24,10 @@
   background: var(--color-sunken);
   touch-action: none;
   flex-shrink: 0;
+  // Belt-and-suspenders alongside the ResizeObserver-driven displayWidth() in the component (which
+  // caps at the container's real width) — covers the brief instant before the observer's first
+  // callback fires, so the stage never causes horizontal page scroll on a narrow viewport.
+  max-width: 100%;
 }
 
 .crop-step__display-canvas {

@@ -102,53 +102,69 @@
       }
     </p>
 
-    @if (authService.hasPermission(Permission.DossiersWrite)) {
-      <div class="header-actions">
-        @if (d.statut !== 'finalise' && d.statut !== 'annule' && d.statut !== 'rejete') {
-          <button
-            type="button"
-            class="btn btn--primary"
-            [disabled]="working() || writeBlocked() || missingRequiredDocuments().length > 0"
-            [title]="writeBlocked() ? 'Indisponible hors-ligne' : (missingRequiredDocuments().length > 0 ? 'Pièces obligatoires manquantes : ' + missingRequiredDocuments().join(', ') : null)"
-            (click)="advance()"
-          >
-            <i class="fas fa-arrow-right"></i> Étape suivante
-          </button>
-          <button
-            type="button"
-            class="btn btn--secondary"
-            [disabled]="working() || hasPendingAssign()"
-            [title]="hasPendingAssign() ? 'En attente de synchronisation' : (!networkStatus.online() ? 'Sera synchronisé à la reconnexion' : null)"
-            (click)="assignToMe()"
-          >
-            <i class="fas fa-user-check"></i> M'assigner
-            @if (hasPendingAssign()) {
-              <i class="fas fa-clock" title="En attente de synchronisation"></i>
-            }
-          </button>
-          <button type="button" class="btn btn--secondary" [disabled]="working() || writeBlocked()" [title]="writeBlocked() ? 'Indisponible hors-ligne' : null" (click)="cancelDossier()">
-            <i class="fas fa-ban"></i> Annuler
-          </button>
-          <button type="button" class="btn btn--danger" [disabled]="working() || writeBlocked()" [title]="writeBlocked() ? 'Indisponible hors-ligne' : null" (click)="rejectDossier()">
-            <i class="fas fa-times-circle"></i> Rejeter
-          </button>
-        }
-        <a
-          [routerLink]="writeBlocked() ? null : ['/dossiers', 'new']"
-          [queryParams]="{ clientId: d.clientId, vehicleId: d.vehicleId }"
-          class="btn btn--secondary"
-          [class.is-disabled]="writeBlocked()"
-          [attr.aria-disabled]="writeBlocked() || null"
-          [attr.tabindex]="writeBlocked() ? -1 : null"
-          [title]="writeBlocked() ? 'Indisponible hors-ligne' : null"
+    <div class="header-actions">
+      @if (authService.hasPermission(Permission.DossiersWrite) && d.statut !== 'finalise' && d.statut !== 'annule' && d.statut !== 'rejete') {
+        <button
+          type="button"
+          class="btn btn--primary"
+          [disabled]="working() || writeBlocked() || missingRequiredDocuments().length > 0"
+          [title]="writeBlocked() ? 'Indisponible hors-ligne' : (missingRequiredDocuments().length > 0 ? 'Pièces obligatoires manquantes : ' + missingRequiredDocuments().join(', ') : null)"
+          (click)="advance()"
         >
-          <i class="fas fa-plus"></i> Nouveau dossier pour ce client
-        </a>
-        <button type="button" class="btn btn--danger" [disabled]="writeBlocked()" [title]="writeBlocked() ? 'Indisponible hors-ligne' : null" (click)="deleteDossier()">
-          <i class="fas fa-trash"></i> Supprimer
+          <i class="fas fa-arrow-right"></i> Étape suivante
         </button>
-      </div>
-    }
+      }
+
+      @if (authService.isFullAccess) {
+        <a [routerLink]="['/dossiers', d.id, 'edit']" class="btn btn--secondary">
+          <i class="fas fa-edit"></i> Modifier le dossier
+        </a>
+      }
+
+      @if (authService.hasPermission(Permission.DossiersWrite)) {
+        <ds-dropdown-menu ariaLabel="Actions sur ce dossier">
+          @if (d.statut !== 'finalise' && d.statut !== 'annule' && d.statut !== 'rejete') {
+            <button
+              type="button"
+              class="ds-dropdown-menu__item"
+              [disabled]="working() || hasPendingAssign()"
+              [title]="hasPendingAssign() ? 'En attente de synchronisation' : (!networkStatus.online() ? 'Sera synchronisé à la reconnexion' : null)"
+              (click)="assignToMe()"
+            >
+              <i class="fas fa-user-check"></i> M'assigner
+              @if (hasPendingAssign()) {
+                <i class="fas fa-clock" title="En attente de synchronisation"></i>
+              }
+            </button>
+          }
+          <a
+            [routerLink]="writeBlocked() ? null : ['/dossiers', 'new']"
+            [queryParams]="{ clientId: d.clientId, vehicleId: d.vehicleId }"
+            class="ds-dropdown-menu__item"
+            [class.is-disabled]="writeBlocked()"
+            [attr.aria-disabled]="writeBlocked() || null"
+            [attr.tabindex]="writeBlocked() ? -1 : null"
+            [title]="writeBlocked() ? 'Indisponible hors-ligne' : null"
+          >
+            <i class="fas fa-plus"></i> Nouveau dossier pour ce client
+          </a>
+          @if (d.statut !== 'finalise' && d.statut !== 'annule' && d.statut !== 'rejete') {
+            <button type="button" class="ds-dropdown-menu__item" [disabled]="working() || writeBlocked()" [title]="writeBlocked() ? 'Indisponible hors-ligne' : null" (click)="cancelDossier()">
+              <i class="fas fa-ban"></i> Annuler
+            </button>
+          }
+          <div class="ds-dropdown-menu__divider"></div>
+          @if (d.statut !== 'finalise' && d.statut !== 'annule' && d.statut !== 'rejete') {
+            <button type="button" class="ds-dropdown-menu__item ds-dropdown-menu__item--danger" [disabled]="working() || writeBlocked()" [title]="writeBlocked() ? 'Indisponible hors-ligne' : null" (click)="rejectDossier()">
+              <i class="fas fa-times-circle"></i> Rejeter
+            </button>
+          }
+          <button type="button" class="ds-dropdown-menu__item ds-dropdown-menu__item--danger" [disabled]="writeBlocked()" [title]="writeBlocked() ? 'Indisponible hors-ligne' : null" (click)="deleteDossier()">
+            <i class="fas fa-trash"></i> Supprimer
+          </button>
+        </ds-dropdown-menu>
+      }
+    </div>
   </div>
 
   <div class="detail-layout">

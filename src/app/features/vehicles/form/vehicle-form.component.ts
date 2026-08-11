@@ -183,6 +183,30 @@ export class VehicleFormComponent implements OnInit {
     });
   }
 
+  /** Same fallback-label need as loadClientInitialOption, for the "Titulaire existant" select. */
+  private loadTitulaireInitialOption(titulaireId: number): void {
+    this.titulaireService.get(titulaireId).subscribe((titulaire) => {
+      this.titulaireInitialOption.set({ id: titulaire.id, label: titulaire.displayName });
+    });
+  }
+
+  /** Draft restore can't be a plain `form.patchValue()` (the default `FormDraftHandle.restore()`
+   * behavior) — clientId/titulaireId are raw ids, and the searchable selects need their id→label
+   * resolved via loadClientInitialOption/loadTitulaireInitialOption or they'd render the fallback
+   * "id as label" (a bare number) instead of the client/titulaire's actual name. */
+  protected restoreDraft(): void {
+    this.draft.restore((value) => {
+      const draftValue = value as { clientId?: number | null; titulaireId?: number | null } & Record<string, unknown>;
+      this.form.patchValue(draftValue);
+      if (draftValue.clientId) {
+        this.loadClientInitialOption(draftValue.clientId);
+      }
+      if (draftValue.titulaireId) {
+        this.loadTitulaireInitialOption(draftValue.titulaireId);
+      }
+    });
+  }
+
   protected toggleEstTitulaire(): void {
     vibrateTap();
     const estTitulaire = !this.form.controls.estTitulaire.value;

@@ -37,6 +37,7 @@ import { dossierStatusVariant, documentStatusVariant } from '../../../core/utils
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { DsOfflineBannerComponent } from '../../../design-system/ui/ds-offline-banner/ds-offline-banner.component';
+import { DsDropdownMenuComponent } from '../../../design-system/ui/ds-dropdown-menu/ds-dropdown-menu.component';
 import { FacturationCardComponent } from './facturation-card/facturation-card.component';
 import { OfflineReadCacheService } from '../../../core/services/offline-read-cache.service';
 import { NetworkStatusService } from '../../../core/services/network-status.service';
@@ -68,6 +69,7 @@ type DossierStep = DossierProcessTemplateSummary['etapes'][number];
     DsCardComponent,
     DsBadgeComponent,
     DsOfflineBannerComponent,
+    DsDropdownMenuComponent,
     FacturationCardComponent,
     FilePickerDrawerComponent,
     PreviewDrawerComponent,

@@ -10,7 +10,7 @@
   <app-draft-recovery-banner
     [visible]="draft.draftAvailable()"
     [savedAt]="draft.draftSavedAt()"
-    (restore)="draft.restore()"
+    (restore)="restoreDraft()"
     (discard)="draft.discard()"
   />
 

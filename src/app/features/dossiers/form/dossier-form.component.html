@@ -8,7 +8,7 @@
   <app-draft-recovery-banner
     [visible]="draft.draftAvailable()"
     [savedAt]="draft.draftSavedAt()"
-    (restore)="draft.restore()"
+    (restore)="restoreDraft()"
     (discard)="draft.discard()"
   />
   <form [formGroup]="form" (ngSubmit)="submit()" class="dossier-form-layout">

@@ -35,6 +35,13 @@ export const DOSSIERS_ROUTES: Routes = [
     pathMatch: 'full',
   },
   {
+    // Must stay before ':id' below — otherwise ':id' would capture the literal segment 'edit'.
+    path: ':id/edit',
+    loadComponent: () => import('./edit/dossier-edit.component').then((m) => m.DossierEditComponent),
+    canActivate: [permissionGuard],
+    data: { title: 'Modifier le dossier', permissions: [Permission.DossiersRead], requiresFullAccess: true },
+  },
+  {
     path: ':id',
     loadComponent: () => import('./detail/dossier-detail.component').then((m) => m.DossierDetailComponent),
     canActivate: [permissionGuard],

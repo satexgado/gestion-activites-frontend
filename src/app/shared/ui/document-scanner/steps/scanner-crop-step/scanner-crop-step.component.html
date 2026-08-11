@@ -1,16 +1,16 @@
 <div class="crop-step">
   <p class="crop-step__hint">Faites glisser les 4 coins pour cadrer le document.</p>
 
-  <div class="crop-step__layout">
+  <div class="crop-step__layout" #layout>
     <div
       class="crop-step__stage"
       #stage
-      [style.width.px]="displayWidth"
+      [style.width.px]="displayWidth()"
       [style.height.px]="displayHeight()"
     >
       <canvas #displayCanvas class="crop-step__display-canvas"></canvas>
 
-      <svg class="crop-step__outline" [attr.width]="displayWidth" [attr.height]="displayHeight()">
+      <svg class="crop-step__outline" [attr.width]="displayWidth()" [attr.height]="displayHeight()">
         <polygon
           [attr.points]="
             handlePositions().tl.x + ',' + handlePositions().tl.y + ' ' +

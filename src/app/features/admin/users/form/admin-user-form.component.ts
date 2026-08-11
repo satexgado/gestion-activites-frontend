@@ -145,6 +145,20 @@ export class AdminUserFormComponent implements OnInit {
     });
   }
 
+  /** Draft restore can't be a plain `form.patchValue()` (the default `FormDraftHandle.restore()`
+   * behavior) — clientId is a raw id, and the Client searchable select needs it resolved via
+   * loadClientInitialOption() or it'd render the fallback "id as label" (a bare number) instead
+   * of the client's actual name. Same fix as vehicle-form's restoreDraft(). */
+  protected restoreDraft(): void {
+    this.draft.restore((value) => {
+      const draftValue = value as { clientId?: number | null } & Record<string, unknown>;
+      this.form.patchValue(draftValue);
+      if (draftValue.clientId) {
+        this.loadClientInitialOption(draftValue.clientId);
+      }
+    });
+  }
+
   /**
    * Reached from client-detail's "Créer un compte portail" link
    * (/admin/users/new?role=client&clientId=X) — pre-fills the account's

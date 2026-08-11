@@ -1,4 +1,4 @@
-import { Component, ElementRef, computed, effect, input, output, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, computed, effect, inject, input, output, signal, viewChild } from '@angular/core';
 import { downscaleCanvas } from '../../utils/canvas.util';
 import { estimateOutputSize, warpPerspective } from '../../utils/perspective-transform.util';
 import { detectDocumentCorners } from '../../utils/edge-detection.util';
@@ -26,6 +26,10 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
 }
 
+/** Desktop-ideal width for the crop stage — shrinks below this via `displayWidth` when the
+ * container (mobile viewport) is narrower, see the responsive-audit fix in the constructor. */
+const MAX_DISPLAY_WIDTH = 420;
+
 @Component({
   selector: 'app-scanner-crop-step',
   standalone: true,
@@ -40,7 +44,17 @@ export class ScannerCropStepComponent {
   readonly cropConfirmed = output<{ corners: Corners; warpedCanvas: HTMLCanvasElement }>();
 
   protected readonly cornerKeys = CORNER_KEYS;
-  protected readonly displayWidth = 420;
+  private readonly destroyRef = inject(DestroyRef);
+  private resizeObserver: ResizeObserver | null = null;
+  private readonly availableWidth = signal<number | null>(null);
+  /** Caps at MAX_DISPLAY_WIDTH (the original fixed size) but shrinks to fit a narrower container
+   * (mobile) — without this, the stage's fixed width could exceed the viewport and force the
+   * whole page into horizontal scroll (found by the responsive audit on `/scanner`'s crop step
+   * and the file-upload modal at 375-480px). */
+  protected readonly displayWidth = computed(() => {
+    const available = this.availableWidth();
+    return available ? Math.min(MAX_DISPLAY_WIDTH, Math.floor(available)) : MAX_DISPLAY_WIDTH;
+  });
   private readonly proxyMaxDim = 280;
 
   protected readonly corners = signal<Corners>({
@@ -58,8 +72,9 @@ export class ScannerCropStepComponent {
   private readonly displayCanvasRef = viewChild<ElementRef<HTMLCanvasElement>>('displayCanvas');
   private readonly previewCanvasRef = viewChild<ElementRef<HTMLCanvasElement>>('previewCanvas');
   protected readonly stageRef = viewChild<ElementRef<HTMLDivElement>>('stage');
+  private readonly layoutRef = viewChild<ElementRef<HTMLDivElement>>('layout');
 
-  protected readonly displayScale = computed(() => this.displayWidth / this.sourceCanvas().width);
+  protected readonly displayScale = computed(() => this.displayWidth() / this.sourceCanvas().width);
   protected readonly displayHeight = computed(() => Math.round(this.sourceCanvas().height * this.displayScale()));
   protected readonly handlePositions = computed(() => {
     const scale = this.displayScale();
@@ -73,14 +88,29 @@ export class ScannerCropStepComponent {
   });
 
   constructor() {
+    // Tracks the stage's available width via its layout container (not the stage itself, which
+    // would create a feedback loop since displayWidth drives the stage's own width) — lets the
+    // crop canvas shrink to fit a narrow mobile viewport instead of forcing horizontal scroll.
+    effect(() => {
+      const layoutEl = this.layoutRef()?.nativeElement;
+      if (!layoutEl || this.resizeObserver) return;
+      this.resizeObserver = new ResizeObserver((entries) => {
+        const width = entries[0]?.contentRect.width;
+        if (width) this.availableWidth.set(width);
+      });
+      this.resizeObserver.observe(layoutEl);
+    });
+    this.destroyRef.onDestroy(() => this.resizeObserver?.disconnect());
+
     // Draws the source image into the display canvas whenever the page (or the view) changes.
     effect(() => {
       const source = this.sourceCanvas();
       const displayEl = this.displayCanvasRef()?.nativeElement;
       if (!displayEl) return;
-      displayEl.width = this.displayWidth;
+      const width = this.displayWidth();
+      displayEl.width = width;
       displayEl.height = this.displayHeight();
-      displayEl.getContext('2d')?.drawImage(source, 0, 0, this.displayWidth, this.displayHeight());
+      displayEl.getContext('2d')?.drawImage(source, 0, 0, width, this.displayHeight());
     });
 
     // Resets corners/proxy whenever a new page is loaded into this step. Uses only locally
@@ -110,7 +140,7 @@ export class ScannerCropStepComponent {
     if (!corner || !stageEl) return;
 
     const rect = stageEl.getBoundingClientRect();
-    const x = clamp(event.clientX - rect.left, 0, this.displayWidth);
+    const x = clamp(event.clientX - rect.left, 0, this.displayWidth());
     const y = clamp(event.clientY - rect.top, 0, this.displayHeight());
     const scale = this.displayScale();
     const sourcePoint: Point = { x: x / scale, y: y / scale };
