@@ -40,11 +40,31 @@
         </ds-badge>
       </dd>
     </div>
+
+    @if (authService.hasPermission(Permission.DossiersRead) && dossier().totalFrais !== undefined) {
+      <div class="info-list__row">
+        <dt class="text-xs">Frais du dossier</dt>
+        <dd class="text-sm">{{ formatFcfa(dossier().totalFrais!) }}</dd>
+      </div>
+    }
+
+    @if (authService.hasPermission(Permission.DossiersRead) && dossier().marge !== undefined && dossier().marge !== null) {
+      <div class="info-list__row">
+        <dt class="text-xs">Marge</dt>
+        <dd class="text-sm">{{ formatFcfa(dossier().marge!) }}</dd>
+      </div>
+    }
   </dl>
 
   <button type="button" class="btn btn--secondary facturation-card__confirm" (click)="openPaiementsDrawer()">
     <i class="fas fa-receipt"></i> Paiements
   </button>
+
+  @if (authService.hasPermission(Permission.DossiersRead)) {
+    <button type="button" class="btn btn--secondary facturation-card__confirm" (click)="openDepensesDrawer()">
+      <i class="fas fa-coins"></i> Dépenses
+    </button>
+  }
 
   @if (dossier().prix === null && authService.hasPermission(Permission.DossiersWrite)) {
     @if (!confirmFormOpen()) {
@@ -92,4 +112,8 @@
 
 <app-preview-drawer [open]="paiementsDrawerOpen()" title="Paiements" (closed)="closePaiementsDrawer()">
   <app-paiements-card [dossier]="dossier()" (dossierUpdated)="dossierUpdated.emit($event)" />
+</app-preview-drawer>
+
+<app-preview-drawer [open]="depensesDrawerOpen()" title="Dépenses" (closed)="closeDepensesDrawer()">
+  <app-depenses-card [dossier]="dossier()" (dossierUpdated)="dossierUpdated.emit($event)" />
 </app-preview-drawer>

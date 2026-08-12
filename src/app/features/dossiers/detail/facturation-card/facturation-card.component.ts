@@ -14,10 +14,19 @@ import { DsCardComponent } from '../../../../design-system/ui/ds-card/ds-card.co
 import { DsBadgeComponent } from '../../../../design-system/ui/ds-badge/ds-badge.component';
 import { PreviewDrawerComponent } from '../../../../shared/ui/preview-drawer/preview-drawer.component';
 import { PaiementsCardComponent } from '../paiements-card/paiements-card.component';
+import { DepensesCardComponent } from '../depenses-card/depenses-card.component';
 
 @Component({
   selector: 'app-facturation-card',
-  imports: [DatePipe, ReactiveFormsModule, DsCardComponent, DsBadgeComponent, PreviewDrawerComponent, PaiementsCardComponent],
+  imports: [
+    DatePipe,
+    ReactiveFormsModule,
+    DsCardComponent,
+    DsBadgeComponent,
+    PreviewDrawerComponent,
+    PaiementsCardComponent,
+    DepensesCardComponent,
+  ],
   templateUrl: './facturation-card.component.html',
   styleUrl: './facturation-card.component.scss',
 })
@@ -39,6 +48,7 @@ export class FacturationCardComponent {
   protected readonly confirming = signal(false);
   protected readonly downloadingInvoice = signal(false);
   protected readonly paiementsDrawerOpen = signal(false);
+  protected readonly depensesDrawerOpen = signal(false);
 
   protected readonly canDownloadInvoice = computed(
     () => this.dossier().statut === DossierStatus.Finalise && this.dossier().prix !== null
@@ -54,6 +64,14 @@ export class FacturationCardComponent {
 
   protected closePaiementsDrawer(): void {
     this.paiementsDrawerOpen.set(false);
+  }
+
+  protected openDepensesDrawer(): void {
+    this.depensesDrawerOpen.set(true);
+  }
+
+  protected closeDepensesDrawer(): void {
+    this.depensesDrawerOpen.set(false);
   }
 
   protected openConfirmForm(): void {

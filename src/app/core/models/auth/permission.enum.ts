@@ -12,6 +12,7 @@ export enum Permission {
   ProcessTemplatesManage = 'process-templates:manage',
   TarifsManage = 'tarifs:manage',
   PaiementsDelete = 'paiements:delete',
+  DepensesDelete = 'depenses:delete',
   PortalRead = 'portal:read',
   PortalUpload = 'portal:upload',
   PortalRequest = 'portal:request',

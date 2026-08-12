@@ -117,6 +117,18 @@
                   <span class="kpi-card__hint text-xs">enregistrés, tous propriétaires</span>
                 </ds-card>
               }
+              @case ('kpi-marge') {
+                <ds-card class="kpi-card">
+                  <div class="kpi-card__top">
+                    <span class="kpi-card__label text-sm">Marge ce mois-ci</span>
+                    <i class="fas fa-coins kpi-card__icon"></i>
+                  </div>
+                  <span class="kpi-card__value text-3xl">{{ formatFcfa(s.margeThisMonth) }}</span>
+                  <span class="kpi-card__hint text-xs">
+                    CA {{ formatFcfa(s.chiffreAffairesThisMonth) }} · Dépenses {{ formatFcfa(s.depensesThisMonth) }}
+                  </span>
+                </ds-card>
+              }
             }
           }
         </div>

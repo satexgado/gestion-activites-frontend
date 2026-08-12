@@ -4,6 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { Observable } from 'rxjs';
 import { AuthService } from './auth.service';
 import { User } from '../models/auth/user.model';
+import { Permission } from '../models/auth/permission.enum';
 import { environment } from '../../../environments/environment';
 
 /** Picker-facing grouping only (for "Widgets disponibles") — unrelated to `category` below, which is a layout hint. */
@@ -26,6 +27,10 @@ export interface DashboardWidgetMeta {
   description: string;
   /** Admin module's sole gate — see AuthService.isFullAccess. Omitted for widgets visible to everyone with dashboard access. */
   requiresFullAccess?: boolean;
+  /** Finer-grained gate than requiresFullAccess — same convention as the backend's own
+   * requiredPermissions[] on DimensionDefinition/MetricDefinition/ReportColumn. Checked via
+   * AuthService.hasPermission(), independent of (and can combine with) requiresFullAccess. */
+  requiredPermission?: Permission;
   /** Pre-selected on first load and after "Réinitialiser". Everything else is opt-in via "Widgets disponibles". */
   defaultEnabled?: boolean;
 }
@@ -101,6 +106,14 @@ export const DASHBOARD_WIDGET_CATALOG: DashboardWidgetMeta[] = [
     description: 'Compare le nombre de dossiers en cours géré par chaque agent.',
     requiresFullAccess: true,
   },
+  {
+    key: 'kpi-marge',
+    label: 'Marge ce mois-ci',
+    category: 'kpi',
+    group: 'indicateurs',
+    description: "Affiche la marge (chiffre d'affaires moins dépenses) réalisée ce mois-ci.",
+    requiredPermission: Permission.DossiersRead,
+  },
 ];
 
 /**
@@ -147,7 +160,10 @@ export class WorkspaceProfileService {
    * Full-access-only widgets (e.g. "Charge par agent") are excluded entirely for other roles, not just hidden. */
   defaultWidgetOrder(): string[] {
     return DASHBOARD_WIDGET_CATALOG.filter(
-      (w) => w.defaultEnabled && (!w.requiresFullAccess || this.authService.isFullAccess)
+      (w) =>
+        w.defaultEnabled &&
+        (!w.requiresFullAccess || this.authService.isFullAccess) &&
+        (!w.requiredPermission || this.authService.hasPermission(w.requiredPermission))
     ).map((w) => w.key);
   }
 

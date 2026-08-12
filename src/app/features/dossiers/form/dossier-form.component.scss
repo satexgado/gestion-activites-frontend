@@ -86,6 +86,7 @@
 .numbered-field {
   position: relative;
   padding-left: 28px;
+  margin-bottom: var(--space-5);
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -128,6 +129,7 @@
 
 // ---- Tarification (Bloc 2) ----
 .tarification-section {
+  margin-top: var(--space-5);
   padding: var(--space-4);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -168,6 +170,35 @@
 
 .input--loading {
   opacity: 0.6;
+}
+
+// ---- Frais initiaux (optional expense ledger, mirrors depenses-card) ----
+.frais-initiaux-section {
+  margin-top: var(--space-5);
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-sunken);
+}
+
+.frais-initiaux-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr auto;
+  gap: var(--space-4);
+  align-items: end;
+  margin-bottom: var(--space-4);
+
+  @media (max-width: 480px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.frais-initiaux-row__remove {
+  margin-bottom: 1px;
+}
+
+.frais-initiaux-section__add {
+  margin-top: var(--space-3);
 }
 
 // ---- Right card — process preview ----

@@ -51,4 +51,8 @@ export interface DashboardSummary {
   todaysActions: TodaysAction[];
   /** "Charge par agent" widget — null unless the current user has full access. */
   agentWorkload: AgentWorkload[] | null;
+  /** "Marge ce mois-ci" widget fields — null unless the current user has DossiersRead (same gate as DossierResource's own staff fields). */
+  chiffreAffairesThisMonth: number | null;
+  depensesThisMonth: number | null;
+  margeThisMonth: number | null;
 }

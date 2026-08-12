@@ -1,5 +1,6 @@
 import { BaseFilter } from '../common/base-filter.model';
 import { Paiement } from '../paiement/paiement.model';
+import { Depense } from '../depense/depense.model';
 
 export enum FinancialStatus {
   Paye = 'paye',
@@ -119,6 +120,10 @@ export interface Dossier {
   montantBase?: number | null;
   tarifSpecifique?: DossierTarifSpecifiqueSummary | null;
   paiements?: Paiement[];
+  /** Staff-only (DossiersRead) — always absent for the client-portal role, see DossierResource §3.6. */
+  totalFrais?: number;
+  marge?: number | null;
+  depenses?: Depense[];
 }
 
 export interface DossierFilter extends BaseFilter {

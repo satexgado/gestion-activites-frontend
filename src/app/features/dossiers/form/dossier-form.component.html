@@ -113,6 +113,43 @@
         </div>
       }
 
+      <div class="field frais-initiaux-section">
+        <div class="section-header section-header--compact">
+          <h3 class="text-base">Frais initiaux</h3>
+          <span class="text-xs">optionnel</span>
+        </div>
+
+        @for (row of fraisInitiaux.controls; track row; let i = $index) {
+          <div [formGroup]="row" class="frais-initiaux-row">
+            <div class="field frais-initiaux-row__libelle">
+              <label [for]="'fraisLibelle' + i">Libellé</label>
+              <ds-searchable-select
+                [id]="'fraisLibelle' + i"
+                placeholder="Timbre fiscal, coursier…"
+                formControlName="libelle"
+                [getSuggestions]="fraisSuggestions"
+                [suggestionsKey]="fraisSuggestionsKey()"
+                [allowFreeText]="true"
+              />
+            </div>
+            <div class="field frais-initiaux-row__montant">
+              <label [for]="'fraisMontant' + i">Montant</label>
+              <div class="input-suffix">
+                <input [id]="'fraisMontant' + i" type="number" min="0" step="1" class="input" formControlName="montant" />
+                <span class="input-suffix__unit">FCFA</span>
+              </div>
+            </div>
+            <button type="button" class="icon-btn icon-btn--danger frais-initiaux-row__remove" title="Retirer" aria-label="Retirer ce frais" (click)="removeFraisRow(i)">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+        }
+
+        <button type="button" class="btn btn--secondary frais-initiaux-section__add" (click)="addFraisRow()">
+          <i class="fas fa-plus"></i> Ajouter un frais
+        </button>
+      </div>
+
       <p class="text-xs info-card__hint">L'aperçu à droite se met à jour selon le modèle choisi.</p>
     </ds-card>
 

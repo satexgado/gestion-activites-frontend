@@ -10,6 +10,7 @@ import { EntityViewItem } from '../../core/models/entity-view-item.model';
 import { DOSSIER_STATUS_LABELS } from '../../core/config/route-data.types';
 import { dossierStatusVariant } from '../../core/utils/status-variant.util';
 import { FINANCIAL_STATUS_LABELS, financialStatusVariant } from '../../core/utils/financial-status.util';
+import { formatFcfa } from '../../core/utils/currency.util';
 import { DsCardComponent } from '../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../design-system/ui/ds-badge/ds-badge.component';
 import { AuthService } from '../../core/services/auth.service';
@@ -73,9 +74,14 @@ export class DashboardComponent implements OnInit {
 
   protected readonly summary = signal<DashboardSummary | null>(null);
   protected readonly loading = signal(true);
+  protected readonly formatFcfa = formatFcfa;
 
   protected readonly customizeOpen = signal(false);
-  protected readonly catalog = DASHBOARD_WIDGET_CATALOG.filter((w) => !w.requiresFullAccess || this.authService.isFullAccess);
+  protected readonly catalog = DASHBOARD_WIDGET_CATALOG.filter(
+    (w) =>
+      (!w.requiresFullAccess || this.authService.isFullAccess) &&
+      (!w.requiredPermission || this.authService.hasPermission(w.requiredPermission))
+  );
 
   protected readonly visibleWidgets = computed(() => this.workspaceProfile.effectiveWidgets());
 

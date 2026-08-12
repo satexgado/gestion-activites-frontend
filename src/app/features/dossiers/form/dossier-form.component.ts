@@ -1,11 +1,12 @@
 import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormControl, FormGroup, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable, forkJoin, of } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { map, tap } from 'rxjs/operators';
 import { DossierService } from '../data/dossier.service';
 import { DossierWorkflowService } from '../data/dossier-workflow.service';
+import { DepenseService } from '../data/depense.service';
 import { ClientService } from '../../clients/data/client.service';
 import { VehicleService } from '../../vehicles/data/vehicle.service';
 import { ProcessTemplateService } from '../../process-templates/data/process-template.service';
@@ -18,6 +19,7 @@ import { DocumentType } from '../../../core/models/document-type/document-type.m
 import { DossierType, ProcessTemplate } from '../../../core/models/process-template/process-template.model';
 import { TarifResolutionSpecifique } from '../../../core/models/tarif/tarif-resolution.model';
 import { Fichier } from '../../../core/models/fichier/fichier.model';
+import { DepenseSuggestionOption } from '../../../core/models/depense/depense.model';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
 import { formatFcfa } from '../../../core/utils/currency.util';
 import { clientDisplayName } from '../../../core/utils/client-display-name.util';
@@ -30,6 +32,8 @@ import {
 } from '../../../design-system/ui/ds-searchable-select/ds-searchable-select.component';
 import { DraftRecoveryBannerComponent, FilePickerDrawerComponent } from '../../../shared';
 import { FormDraftHandle, FormDraftService } from '../../../core/services/form-draft.service';
+
+type FraisRowGroup = FormGroup<{ libelle: FormControl<string>; montant: FormControl<number | null> }>;
 
 const DOSSIER_TYPE_LABELS: Record<DossierType, string> = {
   [DossierType.CarteGrise]: 'Carte grise',
@@ -63,6 +67,7 @@ export class DossierFormComponent implements OnInit {
   private readonly documentTypeService = inject(DocumentTypeService);
   private readonly tarifResolutionService = inject(TarifResolutionService);
   private readonly fichierService = inject(FichierService);
+  private readonly depenseService = inject(DepenseService);
   private readonly notifications = inject(NotificationService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -163,6 +168,60 @@ export class DossierFormComponent implements OnInit {
     processTemplateId: this.fb.control<number | null>(null, Validators.required),
     prix: this.fb.control<number | null>(null, [Validators.required, Validators.min(0)]),
   });
+
+  /** Optional "Frais initiaux" ledger — the dossier doesn't exist yet at validation time, so
+   * these rows are submitted as separate depenseService.create() calls after dossierService
+   * .createOne() succeeds (same forkJoin-chaining pattern as attachPreselectedFiles()). */
+  protected readonly fraisInitiaux = this.fb.array<FraisRowGroup>([]);
+
+  /** Composite key forces suggestions to re-fetch when either the process template or the
+   * client changes — mirrors the Vehicle-scoped-by-Client precedent. Deliberately a plain
+   * method (not `computed()`, which only tracks signal reads) — same pattern as
+   * `selectedVehicleTitulaire()` above for deriving from a plain FormControl value, called
+   * directly from the template on every change-detection pass. */
+  protected fraisSuggestionsKey(): string {
+    return `${this.form.controls.processTemplateId.value}:${this.form.controls.clientId.value}`;
+  }
+
+  private lastFraisSuggestions: DepenseSuggestionOption[] = [];
+
+  protected readonly fraisSuggestions = (): Observable<SearchableSelectSuggestions> => {
+    const processTemplateId = this.form.controls.processTemplateId.value;
+    const clientId = this.form.controls.clientId.value;
+    return this.depenseService.suggestions(processTemplateId, clientId).pipe(
+      tap((result) => {
+        this.lastFraisSuggestions = [...result.recents, ...result.frequents, ...result.teamRecents];
+      }),
+      map((result) => ({
+        recents: result.recents.map((o) => ({ id: o.id, label: o.label })),
+        frequents: result.frequents.map((o) => ({ id: o.id, label: o.label })),
+        teamRecents: result.teamRecents.map((o) => ({ id: o.id, label: o.label })),
+      }))
+    );
+  };
+
+  private buildFraisRow(): FraisRowGroup {
+    const row = this.fb.group({
+      libelle: this.fb.control('', Validators.required),
+      montant: this.fb.control<number | null>(null, [Validators.required, Validators.min(0.01)]),
+    });
+    row.controls.libelle.valueChanges.subscribe(() => {
+      const libelle = row.controls.libelle.value;
+      const match = this.lastFraisSuggestions.find((s) => s.label === libelle);
+      if (match && !row.controls.montant.dirty) {
+        row.controls.montant.setValue(match.montant);
+      }
+    });
+    return row;
+  }
+
+  protected addFraisRow(): void {
+    this.fraisInitiaux.push(this.buildFraisRow());
+  }
+
+  protected removeFraisRow(index: number): void {
+    this.fraisInitiaux.removeAt(index);
+  }
 
   ngOnInit(): void {
     this.draft = this.formDraftService.attach('dossier-form', this.form, this.destroyRef);
@@ -406,8 +465,9 @@ export class DossierFormComponent implements OnInit {
   }
 
   protected submit(): void {
-    if (this.form.invalid) {
+    if (this.form.invalid || this.fraisInitiaux.invalid) {
       this.form.markAllAsTouched();
+      this.fraisInitiaux.markAllAsTouched();
       return;
     }
 
@@ -422,7 +482,10 @@ export class DossierFormComponent implements OnInit {
       })
       .subscribe({
         next: (dossier) => {
-          this.attachPreselectedFiles(dossier.id, dossier.documents).subscribe({
+          forkJoin([
+            this.attachPreselectedFiles(dossier.id, dossier.documents),
+            this.submitFraisInitiaux(dossier.id),
+          ]).subscribe({
             next: () => {
               this.notifications.success('Dossier créé.');
               this.draft.clear();
@@ -431,7 +494,7 @@ export class DossierFormComponent implements OnInit {
             error: () => {
               this.saving.set(false);
               this.notifications.error(
-                'Dossier créé, mais certaines pièces jointes présélectionnées n\'ont pas pu être attachées.'
+                "Dossier créé, mais certaines pièces jointes ou dépenses initiales n'ont pas pu être enregistrées."
               );
               this.draft.clear();
               this.router.navigate(['/dossiers', dossier.id]);
@@ -440,6 +503,20 @@ export class DossierFormComponent implements OnInit {
         },
         error: () => this.saving.set(false),
       });
+  }
+
+  /** Same forkJoin-chaining pattern as attachPreselectedFiles() — the dossier doesn't exist
+   * yet at form-validation time, so each "Frais initiaux" row is submitted as its own
+   * depenseService.create() call right after the dossier itself is created. */
+  private submitFraisInitiaux(dossierId: number): Observable<unknown> {
+    const calls = this.fraisInitiaux.controls.map((row) =>
+      this.depenseService.create(dossierId, {
+        libelle: row.controls.libelle.value,
+        montant: row.controls.montant.value!,
+        dateDepense: new Date().toISOString().slice(0, 10),
+      })
+    );
+    return calls.length > 0 ? forkJoin(calls) : of(null);
   }
 
   /** Chains an attachDocument call per preselected slot — a pre-filled dossier is born with those pieces already provided, no upload involved (plan Bloc 3/8). */

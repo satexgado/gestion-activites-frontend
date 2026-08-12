@@ -122,7 +122,7 @@
       }
 
       @if (authService.hasPermission(Permission.DossiersWrite)) {
-        <ds-dropdown-menu ariaLabel="Actions sur ce dossier">
+        <ds-dropdown-menu ariaLabel="Actions sur ce dossier" align="start">
           @if (d.statut !== 'finalise' && d.statut !== 'annule' && d.statut !== 'rejete') {
             <button
               type="button"
