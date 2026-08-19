@@ -3,11 +3,13 @@
     <h1 class="text-3xl">Bonjour {{ firstName }} 👋</h1>
     <p class="text-base portal-greeting__sub">Voici la situation de vos véhicules et démarches.</p>
   </div>
-  <div class="portal-greeting__actions">
-    <a routerLink="/portal/demande" class="btn btn--primary" data-tour="new-request">
-      <i class="fas fa-plus"></i> Nouvelle demande
-    </a>
-  </div>
+  @if (authService.hasPermission(Permission.PortalRequest)) {
+    <div class="portal-greeting__actions">
+      <a routerLink="/portal/demande" class="btn btn--primary" data-tour="new-request">
+        <i class="fas fa-plus"></i> Nouvelle demande
+      </a>
+    </div>
+  }
 </div>
 
 @if (loading()) {

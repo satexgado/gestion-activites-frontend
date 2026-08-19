@@ -21,4 +21,10 @@ export class NotificationService {
   info(message: string, title = 'Information'): void {
     this.toastr.info(message, title);
   }
+
+  /** Persistent, clickable toast for prompts that need an explicit user action (e.g. "reload to update") rather than a fire-and-forget message. */
+  actionable(message: string, title: string, onAction: () => void): void {
+    const toast = this.toastr.info(message, title, { disableTimeOut: true, tapToDismiss: false });
+    toast.onTap.subscribe(onAction);
+  }
 }

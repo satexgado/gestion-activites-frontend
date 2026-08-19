@@ -14,6 +14,8 @@ import { PortalFichierService } from '../data/portal-fichier.service';
 import { PortalAgenceService, AgenceContact } from '../data/portal-agence.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
+import { AuthService } from '../../../core/services/auth.service';
+import { Permission } from '../../../core/models/auth/permission.enum';
 import { Dossier, DossierDocument, DossierEvent, DocumentStatus, DossierStatus } from '../../../core/models/dossier/dossier.model';
 import { Fichier } from '../../../core/models/fichier/fichier.model';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
@@ -55,7 +57,9 @@ export class DossierViewComponent implements OnInit {
   private readonly notifications = inject(NotificationService);
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly datePipe = inject(DatePipe);
+  protected readonly authService = inject(AuthService);
 
+  protected readonly Permission = Permission;
   protected readonly DocumentStatus = DocumentStatus;
   protected readonly DossierStatus = DossierStatus;
   protected readonly statusVariant = portalStatusVariant;

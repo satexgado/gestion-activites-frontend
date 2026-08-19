@@ -11,6 +11,8 @@ import { Fichier } from '../../../core/models/fichier/fichier.model';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { expiryStatus } from '../../../core/utils/expiry-status.util';
+import { AuthService } from '../../../core/services/auth.service';
+import { Permission } from '../../../core/models/auth/permission.enum';
 
 /**
  * One vehicle's header (name/plate/"Ses dossiers") + its 3 échéances
@@ -36,10 +38,12 @@ export class VehicleCardComponent {
   private readonly portalFichierService = inject(PortalFichierService);
   private readonly notifications = inject(NotificationService);
   private readonly router = inject(Router);
+  protected readonly authService = inject(AuthService);
 
   readonly vehicle = input.required<Vehicle>();
   readonly vehicleUpdated = output<Vehicle>();
 
+  protected readonly Permission = Permission;
   protected readonly expiryStatus = expiryStatus;
 
   /** Which échéance's inline form is currently open, at most one at a time. */

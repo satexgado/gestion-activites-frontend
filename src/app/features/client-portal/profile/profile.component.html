@@ -61,17 +61,33 @@
     <form [formGroup]="form" (ngSubmit)="save()" class="profile-form">
       <div class="field">
         <label for="profile-telephone">Téléphone</label>
-        <input id="profile-telephone" type="tel" class="input" formControlName="telephone" placeholder="—" />
+        <input
+          id="profile-telephone"
+          type="tel"
+          class="input"
+          formControlName="telephone"
+          placeholder="—"
+          [readonly]="!authService.hasPermission(Permission.PortalProfileWrite)"
+        />
       </div>
       <div class="field">
         <label for="profile-adresse">Adresse</label>
-        <input id="profile-adresse" type="text" class="input" formControlName="adresse" placeholder="—" />
+        <input
+          id="profile-adresse"
+          type="text"
+          class="input"
+          formControlName="adresse"
+          placeholder="—"
+          [readonly]="!authService.hasPermission(Permission.PortalProfileWrite)"
+        />
       </div>
-      <div class="profile-form__actions">
-        <button type="submit" class="btn btn--primary" [disabled]="saving()">
-          <i class="fas fa-check"></i> Enregistrer
-        </button>
-      </div>
+      @if (authService.hasPermission(Permission.PortalProfileWrite)) {
+        <div class="profile-form__actions">
+          <button type="submit" class="btn btn--primary" [disabled]="saving()">
+            <i class="fas fa-check"></i> Enregistrer
+          </button>
+        </div>
+      }
     </form>
   </ds-card>
 
@@ -85,10 +101,14 @@
         <span class="toggle-row__title">Recevoir les emails de notification</span>
         <span class="toggle-row__subtitle">Mises à jour de dossier, documents, paiements et rappels d'échéance</span>
       </div>
-      <div class="toggle-switch" (click)="toggleEmailNotifications()">
-        <input type="checkbox" [checked]="c.emailNotificationsEnabled" aria-label="Recevoir les emails de notification" readonly />
-        <span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span>
-      </div>
+      @if (authService.hasPermission(Permission.PortalProfileWrite)) {
+        <div class="toggle-switch" (click)="toggleEmailNotifications()">
+          <input type="checkbox" [checked]="c.emailNotificationsEnabled" aria-label="Recevoir les emails de notification" readonly />
+          <span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span>
+        </div>
+      } @else {
+        <span class="text-sm">{{ c.emailNotificationsEnabled ? 'Activé' : 'Désactivé' }}</span>
+      }
     </div>
   </ds-card>
 } @else {

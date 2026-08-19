@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { PortalDossierService } from '../data/portal-dossier.service';
 import { PortalVehicleService } from '../data/portal-vehicle.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { Permission } from '../../../core/models/auth/permission.enum';
 import { NotificationService } from '../../../core/services/notification.service';
 import { Dossier, DossierDocument, DossierStatus } from '../../../core/models/dossier/dossier.model';
 import { Vehicle } from '../../../core/models/vehicle/vehicle.model';
@@ -48,10 +49,11 @@ interface UpcomingEcheance {
 export class OverviewComponent implements OnInit {
   private readonly portalDossierService = inject(PortalDossierService);
   private readonly portalVehicleService = inject(PortalVehicleService);
-  private readonly authService = inject(AuthService);
+  protected readonly authService = inject(AuthService);
   private readonly notifications = inject(NotificationService);
   protected readonly router = inject(Router);
 
+  protected readonly Permission = Permission;
   protected readonly rows = signal<OverviewDossierRow[]>([]);
   protected readonly meta = signal<PaginationMeta | null>(null);
   protected readonly vehicles = signal<Vehicle[]>([]);

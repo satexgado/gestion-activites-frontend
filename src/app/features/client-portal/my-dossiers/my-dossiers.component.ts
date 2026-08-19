@@ -13,6 +13,8 @@ import { downloadBlob } from '../../../core/utils/download-blob.util';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { PORTAL_STATUS_META } from '../portal-status.util';
+import { AuthService } from '../../../core/services/auth.service';
+import { Permission } from '../../../core/models/auth/permission.enum';
 
 interface PortalDossierRow extends Dossier {
   processLabel: string;
@@ -47,7 +49,9 @@ export class MyDossiersComponent implements OnInit {
   private readonly notifications = inject(NotificationService);
   protected readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  protected readonly authService = inject(AuthService);
 
+  protected readonly Permission = Permission;
   protected readonly rows = signal<PortalDossierRow[]>([]);
   protected readonly meta = signal<PaginationMeta | null>(null);
   protected readonly loading = signal(true);

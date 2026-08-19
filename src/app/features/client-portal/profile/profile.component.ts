@@ -9,6 +9,8 @@ import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.compo
 import { DsAvatarComponent } from '../../../design-system/ui/ds-avatar/ds-avatar.component';
 import { EmptyStateComponent } from '../../../shared';
 import { ProfileNotificationsListComponent } from '../../profile/notifications-list/profile-notifications-list.component';
+import { AuthService } from '../../../core/services/auth.service';
+import { Permission } from '../../../core/models/auth/permission.enum';
 
 @Component({
   selector: 'app-portal-profile',
@@ -20,7 +22,9 @@ export class ProfileComponent implements OnInit {
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly portalProfileService = inject(PortalProfileService);
   private readonly notifications = inject(NotificationService);
+  protected readonly authService = inject(AuthService);
 
+  protected readonly Permission = Permission;
   protected readonly client = signal<Client | null>(null);
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);

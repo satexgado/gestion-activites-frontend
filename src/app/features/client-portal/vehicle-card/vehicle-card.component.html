@@ -28,10 +28,12 @@
 
       <div class="echeance-row__actions">
         @if (echeance.source === 'dossier') {
-          <button type="button" class="btn btn--secondary btn--sm" (click)="renewEcheance(echeance)">
-            <i class="fas fa-redo"></i> Renouveler
-          </button>
-        } @else {
+          @if (authService.hasPermission(Permission.PortalRequest)) {
+            <button type="button" class="btn btn--secondary btn--sm" (click)="renewEcheance(echeance)">
+              <i class="fas fa-redo"></i> Renouveler
+            </button>
+          }
+        } @else if (authService.hasPermission(Permission.PortalUpload)) {
           <button type="button" class="btn btn--secondary btn--sm" (click)="toggleSlot(echeance)">
             <i class="fas fa-plus"></i> {{ echeance.dateExpiration ? 'Mettre à jour' : 'Ajouter un document' }}
           </button>
@@ -39,7 +41,7 @@
       </div>
     </div>
 
-    @if (isSlotOpen(echeance)) {
+    @if (isSlotOpen(echeance) && authService.hasPermission(Permission.PortalUpload)) {
       <div class="echeance-form">
         <app-file-upload [formControl]="fileControlFor(echeance)" accept=".pdf,.jpg,.jpeg,.png" [maxSizeMo]="25" />
         <button type="button" class="btn btn--secondary" (click)="openPicker(echeance)">

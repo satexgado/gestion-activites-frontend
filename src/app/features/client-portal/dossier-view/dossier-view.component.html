@@ -55,7 +55,10 @@
       </p>
     </div>
 
-    @if (d.statut === DossierStatus.EnAttenteAdmin || d.statut === DossierStatus.Finalise) {
+    @if (
+      authService.hasPermission(Permission.PortalRequest) &&
+      (d.statut === DossierStatus.EnAttenteAdmin || d.statut === DossierStatus.Finalise)
+    ) {
       <div class="dossier-hero__actions">
         @if (d.statut === DossierStatus.EnAttenteAdmin) {
           <button type="button" class="btn btn--secondary" [disabled]="working()" (click)="cancelDossier()">
@@ -136,7 +139,10 @@
             </div>
           }
 
-          @if (doc.statut === DocumentStatus.Manquant || doc.statut === DocumentStatus.Rejete) {
+          @if (
+            authService.hasPermission(Permission.PortalUpload) &&
+            (doc.statut === DocumentStatus.Manquant || doc.statut === DocumentStatus.Rejete)
+          ) {
             <div class="portal-doc-upload">
               <app-file-upload [formControl]="fileControlFor(doc.id)" label="Choisir un fichier" [maxSizeMo]="25" />
               <button type="button" class="btn btn--secondary" [disabled]="working()" (click)="openPicker(doc)">

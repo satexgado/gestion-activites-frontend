@@ -5,6 +5,7 @@ import { SharedModule } from './shared/shared-module';
 import { ConfirmDialogComponent } from './shared/ui/confirm-dialog/confirm-dialog.component';
 import { UndoToastComponent } from './shared/ui/undo-toast/undo-toast.component';
 import { ThemeService } from './core/services/theme.service';
+import { AppUpdateService } from './core/services/app-update.service';
 
 @Component({
   selector: 'app-root',
@@ -20,6 +21,8 @@ import { ThemeService } from './core/services/theme.service';
 export class App {
   protected readonly title = signal('gestion-activites-frontend');
   protected readonly themeService = inject(ThemeService);
+  // Injected only to activate it once, globally — see AppUpdateService's own doc comment.
+  private readonly appUpdateService = inject(AppUpdateService);
 
   constructor(private router: Router) {}
 

@@ -16,7 +16,6 @@
       "updateMode": "lazy",
       "resources": {
         "files": [
-          "/icons/**",
           "/launcher_icons/**",
           "/media/**",
           "/*.(svg|cur|jpg|jpeg|png|apng|webp|avif|gif|otf|ttf|woff|woff2)",
@@ -30,10 +29,10 @@
     {
       "name": "reference-data",
       "urls": [
-        "http://localhost:8000/api/process-templates*",
-        "http://localhost:8000/api/process-templates/**",
-        "http://localhost:8000/api/document-types*",
-        "http://localhost:8000/api/document-types/**"
+        "/api/process-templates*",
+        "/api/process-templates/**",
+        "/api/document-types*",
+        "/api/document-types/**"
       ],
       "cacheConfig": {
         "strategy": "freshness",
@@ -44,7 +43,7 @@
     },
     {
       "name": "tarifs-base",
-      "urls": ["http://localhost:8000/api/tarifs-base*", "http://localhost:8000/api/tarifs-base/**"],
+      "urls": ["/api/tarifs-base*", "/api/tarifs-base/**"],
       "cacheConfig": {
         "strategy": "freshness",
         "maxSize": 20,
