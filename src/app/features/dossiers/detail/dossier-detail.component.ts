@@ -136,8 +136,19 @@ export class DossierDetailComponent implements OnInit, OnDestroy {
     return !!dossier && this.queue.pendingForDossier(dossier.id).some((a) => a.type === 'assignToMe');
   });
 
-  /** Actions excluded from Bloc 4's queue (advance/cancel/reject/delete/upload/browse-library) — genuinely blocked, not deferred, whenever offline right now. */
+  /** Actions excluded from Bloc 4's queue (advance/cancel/reject/delete/upload/browse-library/set-expiration) — genuinely blocked, not deferred, whenever offline right now. */
   protected readonly writeBlocked = computed(() => this.offlineMode() || !this.networkStatus.online());
+
+  /** Id of the document whose inline "date d'expiration" form is currently open (next to Détacher). */
+  protected readonly openExpirationSlot = signal<number | null>(null);
+
+  protected isExpirationSlotOpen(documentId: number): boolean {
+    return this.openExpirationSlot() === documentId;
+  }
+
+  protected toggleExpirationSlot(documentId: number): void {
+    this.openExpirationSlot.update((current) => (current === documentId ? null : documentId));
+  }
 
   protected readonly fileControls = new Map<number, FormControl<FileUploadValue | null>>();
   /** Optional expiry date typed by staff before validating a document (widget "Rappel de renouvellement"). */
@@ -716,6 +727,32 @@ export class DossierDetailComponent implements OnInit, OnDestroy {
         } else {
           this.notifications.error('Impossible de traiter cette pièce.');
         }
+      },
+    });
+  }
+
+  /** Staff's optional follow-up to auto-validation on upload/attach — deliberately NOT
+   *  offline-queueable (simpler than a 5th Bloc 4 action type; blocked the same way
+   *  "Choisir un fichier existant"/"Ajouter une pièce" already are). */
+  protected saveDocumentExpiration(doc: DossierDocument): void {
+    if (this.blockIfOffline()) {
+      return;
+    }
+    const dossier = this.dossier();
+    if (!dossier) {
+      return;
+    }
+    const dateExpiration = this.expirationControlFor(doc.id).value || null;
+    this.working.set(true);
+    this.workflowService.updateDocumentExpiration(dossier.id, doc.id, dateExpiration).subscribe({
+      next: () => {
+        this.notifications.success("Date d'expiration enregistrée.");
+        this.openExpirationSlot.set(null);
+        this.load(dossier.id);
+      },
+      error: () => {
+        this.working.set(false);
+        this.notifications.error("Impossible d'enregistrer la date d'expiration.");
       },
     });
   }

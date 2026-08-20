@@ -140,4 +140,14 @@ export class DossierWorkflowService {
       { statut, commentaire, dateExpiration: dateExpiration || null }
     );
   }
+
+  /** Sets/clears the expiration date on an already-populated document — staff's optional follow-up
+   *  after upload()/attach() now auto-validate. Deliberately separate from validateDocument(), which
+   *  would otherwise re-fire validation side effects (event, notification) for a plain date edit. */
+  updateDocumentExpiration(dossierId: number, documentId: number, dateExpiration: string | null): Observable<DossierDocument> {
+    return this.http.patch<DossierDocument>(
+      `${this.apiUrl}/dossiers/${dossierId}/documents/${documentId}/expiration`,
+      { dateExpiration }
+    );
+  }
 }

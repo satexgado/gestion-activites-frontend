@@ -262,6 +262,39 @@
                       >
                         <i class="fas fa-unlink"></i> Détacher
                       </button>
+
+                      @if (doc.statut === DocumentStatus.Valide) {
+                        @if (!isExpirationSlotOpen(doc.id)) {
+                          <button
+                            type="button"
+                            class="btn btn--secondary"
+                            [disabled]="working()"
+                            (click)="toggleExpirationSlot(doc.id)"
+                          >
+                            <i class="far fa-calendar-alt"></i>
+                            {{ doc.dateExpiration ? "Modifier l'expiration" : "Ajouter une date d'expiration" }}
+                          </button>
+                        } @else {
+                          <input
+                            type="date"
+                            class="input document-row__expiration-input"
+                            [formControl]="expirationControlFor(doc.id)"
+                            aria-label="Date d'expiration du document (optionnel)"
+                          />
+                          <button
+                            type="button"
+                            class="btn btn--secondary"
+                            [disabled]="working() || writeBlocked()"
+                            [title]="writeBlocked() ? 'Indisponible hors-ligne' : null"
+                            (click)="saveDocumentExpiration(doc)"
+                          >
+                            <i class="fas fa-check"></i> Enregistrer
+                          </button>
+                          <button type="button" class="btn btn--ghost" (click)="toggleExpirationSlot(doc.id)">
+                            Annuler
+                          </button>
+                        }
+                      }
                     </div>
                   }
 

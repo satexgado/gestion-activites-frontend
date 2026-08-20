@@ -16,9 +16,13 @@ const STORE_NAME = 'actions';
 type ReplayOutcome = 'success' | 'conflict' | 'network-error';
 
 /**
- * Bloc 4 PWA — queue for the 5 write actions confirmed safe to defer while
+ * Bloc 4 PWA — queue for the 4 write actions confirmed safe to defer while
  * offline (validate/reject a document, detach/attach a library file,
- * self-assign a dossier). Persisted in IndexedDB (not just in memory, unlike
+ * self-assign a dossier). Setting a document's expiration date is deliberately
+ * NOT in this list — it's simply blocked offline (see dossier-detail's
+ * blockIfOffline()), not queued, since it's a new/secondary action and adding
+ * a 5th type+payload+conflict rule wasn't worth it for this case.
+ * Persisted in IndexedDB (not just in memory, unlike
  * OfflineReadCacheService) since a queued action must survive a reload —
  * losing it would silently discard work the user believes is pending.
  *
