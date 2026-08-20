@@ -21,6 +21,13 @@ ds-card.section-card {
   letter-spacing: -0.01em;
 }
 
+.checklist-card__header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-shrink: 0;
+}
+
 .checklist-card__done-note {
   color: var(--color-success-text);
   font-weight: var(--font-weight-semibold);

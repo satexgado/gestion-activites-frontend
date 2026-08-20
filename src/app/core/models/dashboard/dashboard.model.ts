@@ -27,8 +27,10 @@ export interface DashboardSummary {
   totalDossiers: number;
   /** Dossiers not in a final state (finalisé/annulé) — same definition as the `/dossiers` list's `status=active` filter. */
   activeDossiers: number;
-  /** % change in dossiers created this month vs. last month. Null when there's no prior-month data to compare against. */
-  dossiersTrendPercent: number | null;
+  /** True month-over-month trend of activeDossiers itself (reconstructed from created_at/date_cloture) — not a creation-volume proxy. Null when there's no month-ago baseline. */
+  activeDossiersTrendPercent: number | null;
+  dossiersCreatedThisMonth: number;
+  dossiersFinalisedThisMonth: number;
   totalClients: number;
   newClientsThisMonth: number;
   totalVehicles: number;

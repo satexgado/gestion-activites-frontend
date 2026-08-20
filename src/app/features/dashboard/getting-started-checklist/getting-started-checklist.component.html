@@ -2,11 +2,16 @@
   <ds-card class="section-card checklist-card">
     <div class="section-card__header">
       <h2 class="text-xl section-card__title">Bien démarrer</h2>
-      @if (allDone()) {
-        <span class="text-sm checklist-card__done-note"><i class="fas fa-check-circle"></i> Tout est fait !</span>
-      } @else {
-        <span class="text-sm checklist-card__progress-count">{{ doneCount() }}/{{ totalCount() }} terminées</span>
-      }
+      <div class="checklist-card__header-actions">
+        @if (allDone()) {
+          <span class="text-sm checklist-card__done-note"><i class="fas fa-check-circle"></i> Tout est fait !</span>
+        } @else {
+          <span class="text-sm checklist-card__progress-count">{{ doneCount() }}/{{ totalCount() }} terminées</span>
+        }
+        <button type="button" class="icon-btn" (click)="dismiss()" aria-label="Fermer le guide de démarrage">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
     </div>
 
     @if (!allDone()) {

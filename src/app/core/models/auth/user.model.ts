@@ -16,5 +16,7 @@ export interface User {
   /** Per-user dashboard widget layout (see WorkspaceProfileService). Null until the user customizes it at least once. */
   workspacePreferences: {
     dashboardLayout: { widgets: string[] } | null;
+    /** True once the user has explicitly closed the "Bien démarrer" onboarding checklist — see GettingStartedChecklistComponent. */
+    gettingStartedChecklistDismissed?: boolean;
   } | null;
 }

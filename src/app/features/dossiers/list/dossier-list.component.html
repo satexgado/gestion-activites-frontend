@@ -168,7 +168,7 @@
                 </td>
                 <td><ds-badge [variant]="statusVariant(dossier.statut)">{{ statusLabel(dossier.statut) }}</ds-badge></td>
                 <td class="text-sm">{{ dossier.processTemplateLabel }}</td>
-                <td class="text-sm">{{ dossier.etapeCourante }}</td>
+                <td class="text-sm">{{ dossier.etapeLabel }}</td>
                 <td class="text-sm">{{ dossier.dateCreation | date: 'd MMM y' }}</td>
                 <td class="actions-col">
                   <button type="button" class="icon-btn" title="Aperçu rapide" aria-label="Aperçu rapide" (click)="openDossierPreview(dossier)">
@@ -273,7 +273,7 @@
       </div>
       <div class="info-list__row">
         <dt class="text-xs">Étape courante</dt>
-        <dd class="text-sm">{{ d.etapeCourante || '—' }}</dd>
+        <dd class="text-sm">{{ d.etapeLabel || '—' }}</dd>
       </div>
       <div class="info-list__row">
         <dt class="text-xs">Créé le</dt>

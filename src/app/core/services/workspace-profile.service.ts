@@ -131,6 +131,7 @@ export class WorkspaceProfileService {
   private readonly prefs = computed(() => this.currentUser()?.workspacePreferences ?? null);
 
   readonly dashboardLayout = computed(() => this.prefs()?.dashboardLayout ?? null);
+  readonly gettingStartedChecklistDismissed = computed(() => this.prefs()?.gettingStartedChecklistDismissed ?? false);
 
   /**
    * Set synchronously by updateWidgets()/resetDashboardLayout() before their PATCH is even
@@ -169,21 +170,31 @@ export class WorkspaceProfileService {
 
   updateWidgets(widgets: string[]): Observable<User> {
     this.optimisticWidgets.set(widgets);
-    return this.enqueuePatch({ widgets });
+    return this.enqueuePatch({ dashboardLayout: { widgets } });
   }
 
   resetDashboardLayout(): Observable<User> {
     this.optimisticWidgets.set(this.defaultWidgetOrder());
-    return this.enqueuePatch(null);
+    return this.enqueuePatch({ dashboardLayout: null });
   }
 
-  /** Queues a PATCH behind whatever's already in flight — see requestChain above. */
-  private enqueuePatch(dashboardLayout: { widgets: string[] } | null): Observable<User> {
+  /** Persists closing the "Bien démarrer" checklist — see GettingStartedChecklistComponent. */
+  dismissGettingStartedChecklist(): Observable<User> {
+    return this.enqueuePatch({ gettingStartedChecklistDismissed: true });
+  }
+
+  /** Queues a PATCH behind whatever's already in flight — see requestChain above. Payload is a
+   * partial of the workspace_preferences keys being updated; unlisted keys are left untouched
+   * server-side (see AuthController::updateWorkspacePreferences' merge-not-replace logic). */
+  private enqueuePatch(payload: {
+    dashboardLayout?: { widgets: string[] } | null;
+    gettingStartedChecklistDismissed?: boolean;
+  }): Observable<User> {
     return new Observable<User>((subscriber) => {
       this.requestChain = this.requestChain.then(
         () =>
           new Promise<void>((resolveTurn) => {
-            this.http.patch<User>(`${this.apiUrl}/user/workspace-preferences`, { dashboardLayout }).subscribe({
+            this.http.patch<User>(`${this.apiUrl}/user/workspace-preferences`, payload).subscribe({
               next: (user) => {
                 this.authService.setCurrentUser(user);
                 this.optimisticWidgets.set(null);

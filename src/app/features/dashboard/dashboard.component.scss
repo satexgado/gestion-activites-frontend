@@ -132,6 +132,12 @@ ds-card.kpi-card {
   color: var(--color-text-tertiary);
 }
 
+.kpi-card__hint-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
 // ---- Section cards ----
 ds-card.section-card {
   display: block;

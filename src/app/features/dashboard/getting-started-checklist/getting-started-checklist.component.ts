@@ -2,6 +2,7 @@ import { Component, OnDestroy, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DashboardSummary } from '../../../core/models/dashboard/dashboard.model';
 import { ChecklistVisibilityService } from '../../../core/services/checklist-visibility.service';
+import { WorkspaceProfileService } from '../../../core/services/workspace-profile.service';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 
 interface ChecklistItem {
@@ -25,6 +26,7 @@ interface ChecklistItem {
 })
 export class GettingStartedChecklistComponent implements OnDestroy {
   private readonly checklistVisibility = inject(ChecklistVisibilityService);
+  private readonly workspaceProfile = inject(WorkspaceProfileService);
 
   readonly summary = input.required<DashboardSummary>();
 
@@ -46,11 +48,19 @@ export class GettingStartedChecklistComponent implements OnDestroy {
   });
 
   protected readonly allDone = computed(() => this.items().every((item) => item.done));
-  protected readonly visible = computed(() => !this.allDone() || this.checklistVisibility.forceShow());
+  /** Auto-hide at 8/8 (allDone) and manual dismiss (persisted per account) are independent —
+   * both are overridden by the Help Center's temporary "reopen for this session" (forceShow). */
+  protected readonly visible = computed(
+    () => (!this.allDone() && !this.workspaceProfile.gettingStartedChecklistDismissed()) || this.checklistVisibility.forceShow()
+  );
 
   protected readonly doneCount = computed(() => this.items().filter((item) => item.done).length);
   protected readonly totalCount = computed(() => this.items().length);
   protected readonly progressPercent = computed(() => Math.round((this.doneCount() / this.totalCount()) * 100));
+
+  protected dismiss(): void {
+    this.workspaceProfile.dismissGettingStartedChecklist().subscribe();
+  }
 
   ngOnDestroy(): void {
     this.checklistVisibility.reset();

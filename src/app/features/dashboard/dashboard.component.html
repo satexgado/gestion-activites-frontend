@@ -82,15 +82,19 @@
                     <i class="fas fa-folder-open kpi-card__icon"></i>
                   </div>
                   <span class="kpi-card__value text-3xl">{{ s.activeDossiers }}</span>
-                  @if (s.dossiersTrendPercent !== null) {
-                    <div class="kpi-card__trend text-xs" [class.kpi-card__trend--down]="s.dossiersTrendPercent < 0">
-                      <i class="fas" [class.fa-arrow-up]="s.dossiersTrendPercent >= 0" [class.fa-arrow-down]="s.dossiersTrendPercent < 0"></i>
-                      {{ s.dossiersTrendPercent >= 0 ? '+' : '' }}{{ s.dossiersTrendPercent }}%
-                      <span class="kpi-card__trend-context">vs. mois dernier</span>
-                    </div>
-                  } @else {
-                    <span class="kpi-card__hint text-xs">Pas encore de comparaison disponible</span>
-                  }
+                  <div class="kpi-card__hint-stack">
+                    @if (s.activeDossiersTrendPercent !== null) {
+                      <span class="kpi-card__hint text-xs">
+                        {{ s.activeDossiersTrendPercent >= 0 ? '+' : '' }}{{ s.activeDossiersTrendPercent }}% vs. il y a 1 mois
+                      </span>
+                    } @else {
+                      <span class="kpi-card__hint text-xs">Pas encore de comparaison disponible</span>
+                    }
+                    <span class="kpi-card__hint text-xs">
+                      {{ s.dossiersCreatedThisMonth }} créé{{ s.dossiersCreatedThisMonth > 1 ? 's' : '' }} ·
+                      {{ s.dossiersFinalisedThisMonth }} finalisé{{ s.dossiersFinalisedThisMonth > 1 ? 's' : '' }} ce mois-ci
+                    </span>
+                  </div>
                 </ds-card>
               }
               @case ('kpi-clients') {

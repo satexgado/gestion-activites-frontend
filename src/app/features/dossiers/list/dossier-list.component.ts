@@ -31,6 +31,7 @@ interface DossierRow extends Dossier {
   clientName: string;
   vehicleLabel: string;
   processTemplateLabel: string;
+  etapeLabel: string;
 }
 
 /** Bloc 3 PWA — money fields never enter the offline snapshot, even though this list's template never renders them either. */
@@ -270,6 +271,7 @@ export class DossierListComponent implements OnInit, OnDestroy {
               clientName: d.client?.displayName ?? `Client #${d.clientId}`,
               vehicleLabel: d.vehicle ? `${d.vehicle.marque} ${d.vehicle.modele}` : `Véhicule #${d.vehicleId}`,
               processTemplateLabel: d.processTemplate?.label ?? `Modèle #${d.processTemplateId}`,
+              etapeLabel: d.processTemplate?.etapes?.find((e) => e.code === d.etapeCourante)?.label ?? d.etapeCourante,
             })
           )
           .filter((r) => !this.undoToast.isPending(`dossiers:${r.id}`));
