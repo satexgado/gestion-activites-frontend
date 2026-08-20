@@ -1,7 +1,8 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { PreviewDrawerComponent } from '../../../shared';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { PreviewDrawerComponent, ImageLightboxComponent, EmptyStateComponent } from '../../../shared';
 import { PortalFichierService } from '../data/portal-fichier.service';
 import { PortalVehicleService } from '../data/portal-vehicle.service';
 import { Fichier, FichierFilter } from '../../../core/models/fichier/fichier.model';
@@ -12,8 +13,8 @@ import { formatBytes } from '../../../core/utils/file-size.util';
 import { downloadBlob } from '../../../core/utils/download-blob.util';
 import { documentStatusVariant } from '../../../core/utils/status-variant.util';
 import { DOCUMENT_STATUS_LABELS } from '../../../core/config/route-data.types';
+import { filePreviewKind } from '../../../core/utils/file-preview-kind.util';
 import { NotificationService } from '../../../core/services/notification.service';
-import { EmptyStateComponent } from '../../../shared';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent, DsBadgeVariant } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/ds-pagination.component';
@@ -39,14 +40,16 @@ import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/d
     DsBadgeComponent,
     DsPaginationComponent,
     PreviewDrawerComponent,
+    ImageLightboxComponent,
   ],
   templateUrl: './portal-documents.component.html',
   styleUrl: './portal-documents.component.scss',
 })
-export class PortalDocumentsComponent implements OnInit {
+export class PortalDocumentsComponent implements OnInit, OnDestroy {
   private readonly portalFichierService = inject(PortalFichierService);
   private readonly portalVehicleService = inject(PortalVehicleService);
   private readonly notifications = inject(NotificationService);
+  private readonly sanitizer = inject(DomSanitizer);
 
   protected readonly rows = signal<Fichier[]>([]);
   protected readonly meta = signal<PaginationMeta | null>(null);
@@ -58,6 +61,26 @@ export class PortalDocumentsComponent implements OnInit {
   protected readonly previewFichier = signal<Fichier | null>(null);
   protected readonly formatBytes = formatBytes;
   protected readonly DocumentStatus = DocumentStatus;
+
+  // Aperçu image/PDF — même motif que FichierListComponent/DossierDetailComponent : blob objet
+  // chargé à part des métadonnées (déjà présentes sur la ligne portail, voir Fichier.usages),
+  // révoqué à la fermeture/destruction pour ne pas fuiter de mémoire.
+  protected readonly previewKind = computed(() => filePreviewKind(this.previewFichier()?.mimeType));
+  protected readonly previewMediaLoading = signal(false);
+  protected readonly previewMediaUrl = signal<string | SafeResourceUrl | null>(null);
+  private previewMediaObjectUrl: string | null = null;
+
+  /** Lightbox trigger — reuses the blob URL already held in previewMediaUrl; no second fetch. */
+  protected readonly lightboxOpen = signal(false);
+  protected readonly lightboxSrc = signal<string | null>(null);
+
+  protected openLightbox(): void {
+    const url = this.previewMediaUrl();
+    if (typeof url === 'string') {
+      this.lightboxSrc.set(url);
+      this.lightboxOpen.set(true);
+    }
+  }
 
   private filter: FichierFilter = { page: 1, per_page: 15 };
 
@@ -146,10 +169,39 @@ export class PortalDocumentsComponent implements OnInit {
 
   protected openPreview(fichier: Fichier): void {
     this.previewFichier.set(fichier);
+    this.revokePreviewMediaUrl();
+    if (this.previewKind() !== null) {
+      this.previewMediaLoading.set(true);
+      this.portalFichierService.fetchBlob(fichier.id).subscribe({
+        next: (blob) => {
+          const objectUrl = URL.createObjectURL(blob);
+          this.previewMediaObjectUrl = objectUrl;
+          this.previewMediaUrl.set(
+            this.previewKind() === 'pdf' ? this.sanitizer.bypassSecurityTrustResourceUrl(objectUrl) : objectUrl
+          );
+          this.previewMediaLoading.set(false);
+        },
+        error: () => this.previewMediaLoading.set(false),
+      });
+    }
   }
 
   protected closePreview(): void {
     this.previewFichier.set(null);
+    this.revokePreviewMediaUrl();
+  }
+
+  private revokePreviewMediaUrl(): void {
+    if (this.previewMediaObjectUrl) {
+      URL.revokeObjectURL(this.previewMediaObjectUrl);
+      this.previewMediaObjectUrl = null;
+    }
+    this.previewMediaUrl.set(null);
+    this.previewMediaLoading.set(false);
+  }
+
+  ngOnDestroy(): void {
+    this.revokePreviewMediaUrl();
   }
 
   protected toggleMenu(fichier: Fichier): void {

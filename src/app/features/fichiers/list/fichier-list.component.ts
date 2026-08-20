@@ -5,7 +5,7 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { EmptyStateComponent, PreviewDrawerComponent } from '../../../shared';
+import { EmptyStateComponent, PreviewDrawerComponent, ImageLightboxComponent } from '../../../shared';
 import { FichierService } from '../data/fichier.service';
 import { ClientService } from '../../clients/data/client.service';
 import { DocumentTypeService } from '../../document-types/data/document-type.service';
@@ -16,6 +16,7 @@ import { formatBytes } from '../../../core/utils/file-size.util';
 import { clientDisplayName } from '../../../core/utils/client-display-name.util';
 import { downloadBlob } from '../../../core/utils/download-blob.util';
 import { fileIcon } from '../../../core/utils/file-icon.util';
+import { filePreviewKind } from '../../../core/utils/file-preview-kind.util';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { UndoToastService } from '../../../shared/ui/undo-toast/undo-toast.service';
@@ -47,6 +48,7 @@ interface DeleteBlockedUsage {
     ReactiveFormsModule,
     EmptyStateComponent,
     PreviewDrawerComponent,
+    ImageLightboxComponent,
     DsCardComponent,
     DsBadgeComponent,
     DsPaginationComponent,
@@ -120,13 +122,19 @@ export class FichierListComponent implements OnInit, OnDestroy {
   protected readonly previewMediaLoading = signal(false);
   protected readonly previewMediaUrl = signal<string | SafeResourceUrl | null>(null);
   private previewMediaObjectUrl: string | null = null;
-  protected readonly previewKind = computed<'image' | 'pdf' | null>(() => {
-    const mime = this.previewFichier()?.mimeType;
-    if (!mime) return null;
-    if (mime.startsWith('image/')) return 'image';
-    if (mime === 'application/pdf') return 'pdf';
-    return null;
-  });
+  protected readonly previewKind = computed(() => filePreviewKind(this.previewFichier()?.mimeType));
+
+  /** Lightbox trigger — reuses the blob URL already held in previewMediaUrl; no second fetch. */
+  protected readonly lightboxOpen = signal(false);
+  protected readonly lightboxSrc = signal<string | null>(null);
+
+  protected openLightbox(): void {
+    const url = this.previewMediaUrl();
+    if (typeof url === 'string') {
+      this.lightboxSrc.set(url);
+      this.lightboxOpen.set(true);
+    }
+  }
 
   ngOnInit(): void {
     this.load(true);

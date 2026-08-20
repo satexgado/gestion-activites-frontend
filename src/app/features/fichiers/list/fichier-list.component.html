@@ -205,12 +205,27 @@
     </div>
 
     @if (previewKind(); as kind) {
-      <div class="fichier-preview__media" [class.fichier-preview__media--pdf]="kind === 'pdf'">
+      <div
+        class="fichier-preview__media"
+        [class.fichier-preview__media--pdf]="kind === 'pdf'"
+        [class.fichier-preview__media--zoomable]="kind === 'image'"
+      >
         @if (previewMediaLoading()) {
           <div class="preview-spinner"><i class="fas fa-circle-notch fa-spin"></i></div>
         } @else if (previewMediaUrl(); as url) {
           @if (kind === 'image') {
-            <img [src]="url" [alt]="f.nomOriginal" class="fichier-preview__image" />
+            <img
+              [src]="url"
+              [alt]="f.nomOriginal"
+              class="fichier-preview__image"
+              role="button"
+              tabindex="0"
+              aria-label="Agrandir l'image"
+              (click)="openLightbox()"
+              (keydown.enter)="openLightbox()"
+              (keydown.space)="openLightbox()"
+            />
+            <span class="fichier-preview__zoom-hint" aria-hidden="true"><i class="fas fa-search-plus"></i></span>
           } @else {
             <iframe [src]="url" class="fichier-preview__pdf" title="Aperçu PDF"></iframe>
           }
@@ -302,3 +317,10 @@
     </div>
   }
 </app-preview-drawer>
+
+<app-image-lightbox
+  [open]="lightboxOpen()"
+  [src]="lightboxSrc()"
+  [alt]="previewFichier()?.nomOriginal ?? 'Aperçu du document'"
+  (closed)="lightboxOpen.set(false)"
+/>

@@ -11,6 +11,7 @@ import {
   HelpTooltipComponent,
   FilePickerDrawerComponent,
   PreviewDrawerComponent,
+  ImageLightboxComponent,
   UserLinkComponent,
   RefreshToastComponent,
 } from '../../../shared';
@@ -48,6 +49,7 @@ import { ScrollMemoryService } from '../../../core/services/scroll-memory.servic
 import { formatBytes } from '../../../core/utils/file-size.util';
 import { downloadBlob } from '../../../core/utils/download-blob.util';
 import { fileIcon } from '../../../core/utils/file-icon.util';
+import { filePreviewKind } from '../../../core/utils/file-preview-kind.util';
 
 interface DossierDetailSnapshot {
   dossier: OfflineDossier;
@@ -73,6 +75,7 @@ type DossierStep = DossierProcessTemplateSummary['etapes'][number];
     FacturationCardComponent,
     FilePickerDrawerComponent,
     PreviewDrawerComponent,
+    ImageLightboxComponent,
     DsProcessStepperComponent,
     UserLinkComponent,
     RefreshToastComponent,
@@ -172,13 +175,20 @@ export class DossierDetailComponent implements OnInit, OnDestroy {
   protected readonly filePreviewMediaLoading = signal(false);
   protected readonly filePreviewMediaUrl = signal<string | SafeResourceUrl | null>(null);
   private filePreviewObjectUrl: string | null = null;
-  protected readonly filePreviewKind = computed<'image' | 'pdf' | null>(() => {
-    const mime = this.filePreviewFichier()?.mimeType;
-    if (!mime) return null;
-    if (mime.startsWith('image/')) return 'image';
-    if (mime === 'application/pdf') return 'pdf';
-    return null;
-  });
+  protected readonly filePreviewKind = computed(() => filePreviewKind(this.filePreviewFichier()?.mimeType));
+
+  /** Lightbox trigger — reuses the blob URL already held in filePreviewMediaUrl for the
+   * in-drawer <img>; no second fetch. Only ever set when filePreviewKind() === 'image'. */
+  protected readonly lightboxOpen = signal(false);
+  protected readonly lightboxSrc = signal<string | null>(null);
+
+  protected openLightbox(): void {
+    const url = this.filePreviewMediaUrl();
+    if (typeof url === 'string') {
+      this.lightboxSrc.set(url);
+      this.lightboxOpen.set(true);
+    }
+  }
 
   /** Admin-only "Aller à cette étape" selector — null means "not yet touched", falls back to defaultEtapeCode(). */
   protected readonly selectedEtapeCode = signal<string | null>(null);

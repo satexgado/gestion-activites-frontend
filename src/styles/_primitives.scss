@@ -1131,6 +1131,7 @@ ds-card.section-card {
 }
 
 .fichier-preview__media {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1143,6 +1144,25 @@ ds-card.section-card {
   &.fichier-preview__media--pdf {
     min-height: 400px;
   }
+
+  &.fichier-preview__media--zoomable .fichier-preview__image {
+    cursor: zoom-in;
+  }
+}
+
+.fichier-preview__zoom-hint {
+  position: absolute;
+  bottom: var(--space-2);
+  right: var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  background: var(--color-backdrop);
+  color: #fff;
+  pointer-events: none;
 }
 
 .fichier-preview__image {
