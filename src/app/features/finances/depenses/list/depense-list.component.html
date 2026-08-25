@@ -7,9 +7,6 @@
     </p>
   </div>
   <div class="page-header__actions">
-    <button type="button" class="btn btn--secondary">
-      <i class="fas fa-file-export"></i> Exporter
-    </button>
     @if (authService.hasPermission(Permission.DossiersWrite)) {
       <button type="button" class="btn btn--primary" (click)="openForm()">
         <i class="fas fa-plus"></i> Enregistrer une dépense
@@ -156,8 +153,41 @@
 
 <div class="depenses-layout">
   <ds-card class="depenses-main">
-    @if (!loading() && rows().length === 0) {
-      <p class="text-sm depenses-empty">Aucune dépense sur cette période.</p>
+    @if (loading()) {
+      <div class="day-group">
+        <div class="day-group__header">
+          <span class="skeleton skeleton--text skeleton--depense-daylabel"></span>
+          <span class="skeleton skeleton--text skeleton--depense-daytotal"></span>
+        </div>
+        <ul class="day-group__items">
+          @for (i of skeletonRows; track i) {
+            <li class="depense-row">
+              <span class="depense-row__icon"><i class="fas fa-receipt"></i></span>
+              <div class="depense-row__body">
+                <span class="skeleton skeleton--text skeleton--depense-label"></span>
+                <span class="skeleton skeleton--text skeleton--depense-subtext"></span>
+              </div>
+              <span class="skeleton skeleton--text skeleton--depense-amount"></span>
+            </li>
+          }
+        </ul>
+      </div>
+    } @else if (rows().length === 0) {
+      @if (activeFilterCount() > 0 || search()) {
+        <app-empty-state
+          icon="fas fa-receipt"
+          title="Aucun résultat"
+          message="Aucune dépense ne correspond à ces filtres. Essayez de les modifier ou de les réinitialiser."
+        />
+      } @else {
+        <app-empty-state
+          icon="fas fa-receipt"
+          title="Aucune dépense"
+          message="Enregistrez la première dépense pour suivre les frais engagés sur les dossiers."
+          actionLabel="+ Enregistrer une dépense"
+          (action)="openForm()"
+        />
+      }
     } @else {
       @for (group of groupedByDay(); track group.label) {
         <div class="day-group">
@@ -251,7 +281,7 @@
     <div class="field">
       <ds-searchable-select
         id="libelle"
-        label="Poste"
+        label="Libellé"
         formControlName="libelle"
         [required]="true"
         placeholder="Timbre fiscal, coursier…"

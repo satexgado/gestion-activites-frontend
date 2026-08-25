@@ -9,42 +9,6 @@
   }
 }
 
-// ---- Two-column persistent layout — same convention as the old dossiers/analyses
-// module this page absorbs (kept identical so the existing @media print block in
-// _primitives.scss, which targets these exact class names, keeps working unchanged). ----
-.analytics-layout {
-  display: grid;
-  grid-template-columns: 380px 1fr;
-  gap: var(--space-5);
-  align-items: start;
-
-  // Raised from 900px: with the app sidebar open (260px, visible above 768px), the fixed
-  // 380px params panel left only ~300px for the result column at common laptop widths
-  // (~1024px), forcing the chart toolbar (~330px min) and KPI band (~436px min) to wrap.
-  // 1200px keeps a stacked layout until there's enough room for both to sit on one line.
-  @media (max-width: 1200px) {
-    grid-template-columns: 1fr;
-  }
-}
-
-ds-card.analytics-panel {
-  display: block;
-}
-
-.analytics-panel__settings-btn {
-  width: 100%;
-  justify-content: center;
-}
-
-.analytics-panel__footer {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  margin-top: var(--space-4);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--color-border);
-}
-
 // Communicates a binary on/off state (show the table facet or not) — clearer than a
 // button whose own label text used to flip between "Ajouter"/"Retirer".
 .table-facet-toggle {
@@ -96,12 +60,6 @@ ds-card.analytics-panel {
 
 .toggle-switch--on .toggle-switch__thumb {
   transform: translateX(16px);
-}
-
-// Save action reads as a distinct, separate affordance from the toggle above it —
-// not visually grouped as "two buttons of equal weight" like before.
-.analytics-panel__save {
-  align-self: flex-start;
 }
 
 .analytics-result {
@@ -263,6 +221,8 @@ ds-card.analytics-card {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
   margin-bottom: var(--space-3);
 }
 
@@ -270,6 +230,33 @@ ds-card.analytics-card {
   margin: 0;
   font-weight: var(--font-weight-bold);
   color: var(--color-text-primary);
+}
+
+.reports-section-header__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+// No named breakpoint token near 720px (_breakpoints.scss only has sm/md/lg) — a literal
+// media query here matches the existing local precedent in chart-renderer.component.scss
+// (its own max-width:640px literal, not routed through the bp.until() mixin).
+@media (max-width: 720px) {
+  .reports-section-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .reports-section-header__actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .reports-section-header__actions .btn,
+  .reports-section-header__actions .table-facet-toggle {
+    width: 100%;
+  }
 }
 
 .report-cards-grid--skeleton {

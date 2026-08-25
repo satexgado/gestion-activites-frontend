@@ -7,12 +7,9 @@
     </p>
   </div>
   <div class="page-header__actions">
-    <button type="button" class="btn btn--secondary">
-      <i class="fas fa-file-export"></i> Exporter
-    </button>
     @if (authService.hasPermission(Permission.DossiersWrite)) {
       <button type="button" class="btn btn--primary" (click)="openNouveauFrais()">
-        <i class="fas fa-plus"></i> Nouveau Frais de dossier
+        <i class="fas fa-plus"></i> Enregistrer un paiement
       </button>
     }
   </div>
@@ -140,6 +137,21 @@
   </div>
 </div>
 
+@if (!loading() && rows().length === 0) {
+  @if (activeFilterCount() > 0 || search()) {
+    <app-empty-state
+      icon="fas fa-file-invoice-dollar"
+      title="Aucun résultat"
+      message="Aucun dossier ne correspond à ces filtres. Essayez de les modifier ou de les réinitialiser."
+    />
+  } @else {
+    <app-empty-state
+      icon="fas fa-file-invoice-dollar"
+      title="Aucun dossier facturé"
+      message="Les dossiers facturés apparaîtront ici une fois un prix défini."
+    />
+  }
+} @else {
 <ds-card class="table-card">
   <!-- Desktop table -->
   <div class="frais-table">
@@ -234,7 +246,8 @@
     <ds-pagination [meta]="m" itemLabel="dossiers" (pageChange)="onPageChange($event)" />
   }
 </ds-card>
+}
 
-<app-modal-shell [open]="nouveauFraisOpen()" title="Nouveau Frais de dossier" (closed)="nouveauFraisOpen.set(false)">
+<app-modal-shell [open]="nouveauFraisOpen()" title="Enregistrer un paiement" (closed)="nouveauFraisOpen.set(false)">
   <app-nouveau-frais-form (recorded)="onPaiementRecorded()" (cancelled)="nouveauFraisOpen.set(false)" />
 </app-modal-shell>

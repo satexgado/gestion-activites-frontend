@@ -14,6 +14,7 @@ import { AppRouteData } from '../../config/route-data.types';
 import { GlobalSearchComponent } from '../global-search/global-search.component';
 import { NotificationsBellComponent } from '../notifications-bell/notifications-bell.component';
 import { SidebarNavItemComponent } from './sidebar-nav-item/sidebar-nav-item.component';
+import { SidebarRailFlyoutCoordinatorService } from './sidebar-nav-item/sidebar-rail-flyout-coordinator.service';
 import { OnboardingTourComponent } from '../../../shared/ui/onboarding-tour/onboarding-tour.component';
 import { BACKOFFICE_ONBOARDING_STEPS } from '../../config/onboarding-steps';
 import { environment } from '../../../../environments/environment';
@@ -40,6 +41,7 @@ import { environment } from '../../../../environments/environment';
   ],
   templateUrl: './backoffice-shell.component.html',
   styleUrl: './backoffice-shell.component.scss',
+  providers: [SidebarRailFlyoutCoordinatorService],
 })
 export class BackofficeShellComponent {
   protected readonly authService = inject(AuthService);

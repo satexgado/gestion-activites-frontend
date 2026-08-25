@@ -64,12 +64,14 @@
     }
   </div>
 
-  <button type="button" class="btn btn--secondary" title="Exporter en Excel les titulaires affichés" (click)="onExportExcel()">
-    <i class="fas fa-file-export"></i> Exporter en Excel
-  </button>
-  <button type="button" class="btn btn--secondary" title="Exporter tous les titulaires, sans filtre" (click)="onExportAll()">
-    <i class="fas fa-file-excel"></i> Exporter tout
-  </button>
+  <ds-dropdown-menu ariaLabel="Exporter" variant="labeled" label="Exporter">
+    <button type="button" class="ds-dropdown-menu__item" (click)="onExportExcel()">
+      <i class="fas fa-file-export"></i> Excel — résultats affichés
+    </button>
+    <button type="button" class="ds-dropdown-menu__item" (click)="onExportAll()">
+      <i class="fas fa-file-excel"></i> Excel — tous les titulaires
+    </button>
+  </ds-dropdown-menu>
 </div>
 
 <ds-card class="list-card">

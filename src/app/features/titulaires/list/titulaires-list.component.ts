@@ -16,10 +16,20 @@ import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.compo
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { DsAvatarComponent } from '../../../design-system/ui/ds-avatar/ds-avatar.component';
 import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/ds-pagination.component';
+import { DsDropdownMenuComponent } from '../../../design-system/ui/ds-dropdown-menu/ds-dropdown-menu.component';
 
 @Component({
   selector: 'app-titulaires-list',
-  imports: [RouterLink, EmptyStateComponent, PreviewDrawerComponent, DsCardComponent, DsBadgeComponent, DsAvatarComponent, DsPaginationComponent],
+  imports: [
+    RouterLink,
+    EmptyStateComponent,
+    PreviewDrawerComponent,
+    DsCardComponent,
+    DsBadgeComponent,
+    DsAvatarComponent,
+    DsPaginationComponent,
+    DsDropdownMenuComponent,
+  ],
   templateUrl: './titulaires-list.component.html',
   styleUrl: './titulaires-list.component.scss',
 })

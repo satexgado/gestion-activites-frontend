@@ -19,6 +19,7 @@ import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.compo
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/ds-pagination.component';
 import { DsOfflineBannerComponent } from '../../../design-system/ui/ds-offline-banner/ds-offline-banner.component';
+import { DsDropdownMenuComponent } from '../../../design-system/ui/ds-dropdown-menu/ds-dropdown-menu.component';
 import { ImportExportService } from '../../admin/import-export/data/import-export.service';
 import { downloadBlob } from '../../../core/utils/download-blob.util';
 import { OfflineReadCacheService } from '../../../core/services/offline-read-cache.service';
@@ -42,7 +43,17 @@ interface DossierListSnapshot {
 
 @Component({
   selector: 'app-dossier-list',
-  imports: [RouterLink, DatePipe, EmptyStateComponent, PreviewDrawerComponent, DsCardComponent, DsBadgeComponent, DsPaginationComponent, DsOfflineBannerComponent],
+  imports: [
+    RouterLink,
+    DatePipe,
+    EmptyStateComponent,
+    PreviewDrawerComponent,
+    DsCardComponent,
+    DsBadgeComponent,
+    DsPaginationComponent,
+    DsOfflineBannerComponent,
+    DsDropdownMenuComponent,
+  ],
   templateUrl: './dossier-list.component.html',
   styleUrl: './dossier-list.component.scss',
 })

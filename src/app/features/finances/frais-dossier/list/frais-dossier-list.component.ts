@@ -5,6 +5,7 @@ import { DsCardComponent } from '../../../../design-system/ui/ds-card/ds-card.co
 import { DsBadgeComponent } from '../../../../design-system/ui/ds-badge/ds-badge.component';
 import { DsPaginationComponent } from '../../../../design-system/ui/ds-pagination/ds-pagination.component';
 import { ModalShellComponent } from '../../../../shared/ui/modal-shell/modal-shell.component';
+import { EmptyStateComponent } from '../../../../shared';
 import { DossierService } from '../../../dossiers/data/dossier.service';
 import { Dossier, DossierFilter } from '../../../../core/models/dossier/dossier.model';
 import { PaginationMeta } from '../../../../core/models/common/pagination.model';
@@ -41,6 +42,7 @@ const STATUS_FILTERS: { value: DisplayFinancialStatus | ''; label: string }[] = 
     DsPaginationComponent,
     ModalShellComponent,
     NouveauFraisFormComponent,
+    EmptyStateComponent,
   ],
   templateUrl: './frais-dossier-list.component.html',
   styleUrl: './frais-dossier-list.component.scss',

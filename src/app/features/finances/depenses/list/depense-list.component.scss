@@ -218,11 +218,6 @@ ds-card.sidebar-card {
   display: block;
 }
 
-.depenses-empty {
-  color: var(--color-text-tertiary);
-  padding: var(--space-4) 0;
-}
-
 .day-group {
   & + & {
     margin-top: var(--space-4);
@@ -290,6 +285,30 @@ ds-card.sidebar-card {
 }
 
 .depense-row__amount {
+  flex-shrink: 0;
+}
+
+// ---- Loading skeleton — same idiom as dossier-list.component.scss: reuse the real .day-group/
+// .depense-row layout, only the leaf content swaps for a .skeleton bar. ----
+.skeleton--depense-daylabel {
+  width: 90px;
+}
+
+.skeleton--depense-daytotal {
+  width: 70px;
+}
+
+.skeleton--depense-label {
+  width: 140px;
+}
+
+.skeleton--depense-subtext {
+  width: 200px;
+  margin-top: 4px;
+}
+
+.skeleton--depense-amount {
+  width: 70px;
   flex-shrink: 0;
 }
 

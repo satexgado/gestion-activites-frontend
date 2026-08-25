@@ -5,6 +5,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/ro
 import { filter } from 'rxjs/operators';
 import { NavItem } from '../../../config/nav-items';
 import { DsBadgeComponent } from '../../../../design-system/ui/ds-badge/ds-badge.component';
+import { SidebarRailFlyoutCoordinatorService } from './sidebar-rail-flyout-coordinator.service';
 
 /**
  * One top-level sidebar row: a plain link when item.children is empty,
@@ -31,6 +32,7 @@ export class SidebarNavItemComponent {
   private readonly router = inject(Router);
   private readonly elementRef: ElementRef<HTMLElement> = inject(ElementRef);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly flyoutCoordinator = inject(SidebarRailFlyoutCoordinatorService);
 
   protected readonly panelId = `sidebar-nav-item-panel-${SidebarNavItemComponent.nextId++}`;
 
@@ -87,9 +89,22 @@ export class SidebarNavItemComponent {
       }
     });
 
+    // Rail-mode mutual exclusion: if hovering/clicking a DIFFERENT item opens its flyout before
+    // this one's own close-delay timer has run (sweeping the pointer down the rail, or a window
+    // resize that drags the pointer across several icons), force this panel closed immediately
+    // instead of letting two floating panels render on top of each other.
+    effect(() => {
+      const activeRoute = this.flyoutCoordinator.current();
+      if (this.railMode() && this.open() && activeRoute !== null && activeRoute !== this.item().route) {
+        this.open.set(false);
+        this.clearCloseTimer();
+      }
+    });
+
     this.destroyRef.onDestroy(() => {
       this.clearCloseTimer();
       document.removeEventListener('scroll', this.onDocumentScroll, true);
+      this.flyoutCoordinator.release(this.item().route);
     });
     document.addEventListener('scroll', this.onDocumentScroll, true);
   }
@@ -99,6 +114,7 @@ export class SidebarNavItemComponent {
     if (this.open() && this.railMode()) {
       this.open.set(false);
       this.clearCloseTimer();
+      this.flyoutCoordinator.release(this.item().route);
     }
   }
 
@@ -108,6 +124,7 @@ export class SidebarNavItemComponent {
     if (this.open() && this.railMode()) {
       this.open.set(false);
       this.clearCloseTimer();
+      this.flyoutCoordinator.release(this.item().route);
     }
   };
 
@@ -116,6 +133,7 @@ export class SidebarNavItemComponent {
     if (this.open() && !this.isMobile()) {
       this.open.set(false);
       this.clearCloseTimer();
+      this.flyoutCoordinator.release(this.item().route);
       this.triggerRef()?.nativeElement.focus();
     }
   }
@@ -143,6 +161,9 @@ export class SidebarNavItemComponent {
     if (next && this.railMode()) {
       this.clearCloseTimer();
       this.updateFlyoutPosition();
+      this.flyoutCoordinator.request(this.item().route);
+    } else if (!next) {
+      this.flyoutCoordinator.release(this.item().route);
     }
   }
 
@@ -153,17 +174,24 @@ export class SidebarNavItemComponent {
     this.clearCloseTimer();
     if (!this.open()) this.updateFlyoutPosition();
     this.open.set(true);
+    this.flyoutCoordinator.request(this.item().route);
   }
 
   protected onFlyoutMouseLeave(): void {
     if (!this.railMode()) return;
     this.clearCloseTimer();
-    this.closeTimer = setTimeout(() => this.open.set(false), SidebarNavItemComponent.CLOSE_DELAY_MS);
+    this.closeTimer = setTimeout(() => {
+      this.open.set(false);
+      this.flyoutCoordinator.release(this.item().route);
+    }, SidebarNavItemComponent.CLOSE_DELAY_MS);
   }
 
   protected onChildClick(): void {
     this.closeMobileMenu.emit();
-    if (this.railMode()) this.open.set(false);
+    if (this.railMode()) {
+      this.open.set(false);
+      this.flyoutCoordinator.release(this.item().route);
+    }
   }
 
   private clearCloseTimer(): void {

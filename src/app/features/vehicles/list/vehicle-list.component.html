@@ -74,24 +74,14 @@
     }
   </div>
 
-  <button
-    type="button"
-    class="btn btn--secondary"
-    [disabled]="offlineMode()"
-    [title]="offlineMode() ? 'Indisponible hors-ligne' : 'Exporter en Excel les véhicules affichés'"
-    (click)="onExportExcel()"
-  >
-    <i class="fas fa-file-export"></i> Exporter en Excel
-  </button>
-  <button
-    type="button"
-    class="btn btn--secondary"
-    [disabled]="offlineMode()"
-    [title]="offlineMode() ? 'Indisponible hors-ligne' : 'Exporter tous les véhicules, sans filtre'"
-    (click)="onExportAll()"
-  >
-    <i class="fas fa-file-excel"></i> Exporter tout
-  </button>
+  <ds-dropdown-menu ariaLabel="Exporter" variant="labeled" label="Exporter" [disabled]="offlineMode()">
+    <button type="button" class="ds-dropdown-menu__item" (click)="onExportExcel()">
+      <i class="fas fa-file-export"></i> Excel — résultats affichés
+    </button>
+    <button type="button" class="ds-dropdown-menu__item" (click)="onExportAll()">
+      <i class="fas fa-file-excel"></i> Excel — tous les véhicules
+    </button>
+  </ds-dropdown-menu>
 </div>
 
 @if (!loading() && rows().length === 0) {

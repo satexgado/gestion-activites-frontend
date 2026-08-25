@@ -27,7 +27,7 @@
     <select id="sort-field" [value]="sortField() ?? ''" (change)="onSortFieldChange($any($event.target).value)" aria-label="Trier par">
       <option value="">Trier par…</option>
       <option value="reference">Référence</option>
-      <option value="dateCreation">Créé le</option>
+      <option value="created_at">Créé le</option>
     </select>
     @if (sortField()) {
       <button
@@ -83,24 +83,14 @@
     }
   </div>
 
-  <button
-    type="button"
-    class="btn btn--secondary"
-    [disabled]="offlineMode()"
-    [title]="offlineMode() ? 'Indisponible hors-ligne' : 'Exporter en Excel les dossiers affichés'"
-    (click)="onExportExcel()"
-  >
-    <i class="fas fa-file-export"></i> Exporter en Excel
-  </button>
-  <button
-    type="button"
-    class="btn btn--secondary"
-    [disabled]="offlineMode()"
-    [title]="offlineMode() ? 'Indisponible hors-ligne' : 'Exporter tous les dossiers, sans filtre'"
-    (click)="onExportAll()"
-  >
-    <i class="fas fa-file-excel"></i> Exporter tout
-  </button>
+  <ds-dropdown-menu ariaLabel="Exporter" variant="labeled" label="Exporter" [disabled]="offlineMode()">
+    <button type="button" class="ds-dropdown-menu__item" (click)="onExportExcel()">
+      <i class="fas fa-file-export"></i> Excel — résultats affichés
+    </button>
+    <button type="button" class="ds-dropdown-menu__item" (click)="onExportAll()">
+      <i class="fas fa-file-excel"></i> Excel — tous les dossiers
+    </button>
+  </ds-dropdown-menu>
 </div>
 
 <ds-card class="list-card">

@@ -7,6 +7,7 @@ import { DsCardComponent } from '../../../../design-system/ui/ds-card/ds-card.co
 import { DsAvatarComponent } from '../../../../design-system/ui/ds-avatar/ds-avatar.component';
 import { DsPaginationComponent } from '../../../../design-system/ui/ds-pagination/ds-pagination.component';
 import { ModalShellComponent } from '../../../../shared/ui/modal-shell/modal-shell.component';
+import { EmptyStateComponent } from '../../../../shared';
 import {
   DsSearchableSelectComponent,
   SearchableSelectOption,
@@ -41,6 +42,7 @@ interface DepenseDayGroup {
     DsPaginationComponent,
     ModalShellComponent,
     DsSearchableSelectComponent,
+    EmptyStateComponent,
   ],
   templateUrl: './depense-list.component.html',
   styleUrl: './depense-list.component.scss',
@@ -70,6 +72,8 @@ export class DepenseListComponent implements OnInit {
   /** Same reasoning as agentOptions, for the Poste de dépense filter. */
   protected readonly libelleOptions = signal<string[]>([]);
   protected readonly loading = signal(true);
+  /** Placeholder rows for the loading skeleton — same pattern as dossier-list's skeletonRows. */
+  protected readonly skeletonRows = Array.from({ length: 3 }, (_, i) => i);
 
   protected readonly search = signal('');
   protected readonly sortField = signal<string | null>(null);
