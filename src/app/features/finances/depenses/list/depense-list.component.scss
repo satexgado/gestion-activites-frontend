@@ -213,7 +213,20 @@ ds-card.kpi-card {
   align-items: start;
 }
 
-ds-card.depenses-main,
+ds-card.depenses-main {
+  display: block;
+  // Grid items default to min-width:auto — without this, an unbreakable line
+  // (.depense-row__subtext's white-space:nowrap) can force the whole grid track wider than the
+  // viewport instead of shrinking to the available space and letting its own ellipsis kick in.
+  min-width: 0;
+}
+
+.depenses-sidebar {
+  // Shares the same 1fr track as .depenses-main below 768px — without this it inherits the same
+  // blowout even though its own content never needed the extra width.
+  min-width: 0;
+}
+
 ds-card.sidebar-card {
   display: block;
 }
