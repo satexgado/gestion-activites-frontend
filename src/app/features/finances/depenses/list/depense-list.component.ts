@@ -96,7 +96,7 @@ export class DepenseListComponent implements OnInit {
   protected readonly years = computed<number[]>(() => {
     const current = new Date().getFullYear();
     const years: number[] = [];
-    for (let y = current + 1; y >= current - 5; y--) {
+    for (let y = current + 1; y >= current - 10; y--) {
       years.push(y);
     }
     return years;

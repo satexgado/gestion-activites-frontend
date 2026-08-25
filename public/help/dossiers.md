@@ -23,3 +23,5 @@ Le détail d'un dossier regroupe tout ce qui concerne une démarche en cours pou
 - Faire avancer un dossier à l'étape suivante ne saute pas d'étape : chaque étape du modèle de processus doit être franchie dans l'ordre.
 - Un dossier annulé ne peut plus être modifié ni ravancé — en cas d'erreur, mieux vaut vérifier avant de confirmer l'annulation.
 - Le bouton "Télécharger la facture" n'apparaît que si le dossier est à la fois finalisé et a un prix défini — si l'un des deux manque, confirmez d'abord le prix ou finalisez le dossier.
+- Le sous-menu « Finalisés » de la sidebar montre la même liste de dossiers, simplement filtrée
+  sur le statut « Finalisé » — ce n'est pas un écran différent.

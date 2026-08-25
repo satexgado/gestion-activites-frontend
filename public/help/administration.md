@@ -4,6 +4,8 @@ Le module Administration regroupe les réglages qui définissent comment l'appli
 
 ## Actions principales
 
+- **Bibliothèque de fichiers** : consulter tous les fichiers déposés dans l'application,
+  indépendamment du dossier ou véhicule auquel ils sont rattachés.
 - **Types de documents** : définir la liste des pièces jointes qui peuvent être demandées dans un dossier (carte grise, pièce d'identité…).
 - **Modèles de processus** : définir les étapes qu'un dossier doit suivre selon le type de démarche, et les documents requis à chaque étape.
 - **Utilisateurs** : créer des comptes pour les membres de l'équipe et leur attribuer un rôle.

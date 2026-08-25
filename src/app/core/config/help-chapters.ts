@@ -6,7 +6,7 @@ export interface HelpChapter {
   id: string;
   title: string;
   icon: string;
-  /** Filename under src/assets/help/. */
+  /** Filename under public/help/. */
   mdFile: string;
   /** "Aller à cet écran" target — omitted for chapters with no single matching screen. */
   route?: string;
@@ -41,6 +41,14 @@ export const HELP_CHAPTERS: HelpChapter[] = [
     permissions: [Permission.VehiclesRead],
   },
   {
+    id: 'titulaires',
+    title: 'Titulaires',
+    icon: 'fas fa-id-card',
+    mdFile: 'titulaires.md',
+    route: '/titulaires',
+    permissions: [Permission.VehiclesRead],
+  },
+  {
     id: 'dossiers',
     title: "Détail d'un dossier",
     icon: 'fas fa-folder-open',
@@ -57,12 +65,52 @@ export const HELP_CHAPTERS: HelpChapter[] = [
     permissions: [Permission.TarifsManage],
   },
   {
+    id: 'frais-dossier',
+    title: 'Frais de dossier',
+    icon: 'fas fa-file-invoice-dollar',
+    mdFile: 'frais-dossier.md',
+    route: '/finances/frais-dossier',
+    permissions: [Permission.DossiersRead],
+  },
+  {
+    id: 'depenses',
+    title: 'Dépenses',
+    icon: 'fas fa-receipt',
+    mdFile: 'depenses.md',
+    route: '/finances/depenses',
+    permissions: [Permission.DossiersRead],
+  },
+  {
+    id: 'scanner',
+    title: 'Scanner de documents',
+    icon: 'fas fa-camera',
+    mdFile: 'scanner.md',
+    route: '/scanner',
+    // No gate here — same "visible to any authenticated agent" as its nav-items.ts entry.
+  },
+  {
     id: 'administration',
     title: 'Administration',
     icon: 'fas fa-cog',
     mdFile: 'administration.md',
     route: '/admin/document-types',
     roles: [AppUserRole.Admin],
+  },
+  {
+    id: 'marques',
+    title: 'Marques',
+    icon: 'fas fa-car',
+    mdFile: 'marques.md',
+    route: '/admin/marques',
+    permissions: [Permission.VehicleReferenceManage],
+  },
+  {
+    id: 'modeles',
+    title: 'Modèles (véhicule)',
+    icon: 'fas fa-car-side',
+    mdFile: 'modeles.md',
+    route: '/admin/modeles',
+    permissions: [Permission.VehicleReferenceManage],
   },
   {
     id: 'import-export',

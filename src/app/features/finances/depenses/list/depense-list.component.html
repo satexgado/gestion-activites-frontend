@@ -178,6 +178,7 @@
           icon="fas fa-receipt"
           title="Aucun résultat"
           message="Aucune dépense ne correspond à ces filtres. Essayez de les modifier ou de les réinitialiser."
+          helpChapter="depenses"
         />
       } @else {
         <app-empty-state
@@ -185,6 +186,7 @@
           title="Aucune dépense"
           message="Enregistrez la première dépense pour suivre les frais engagés sur les dossiers."
           actionLabel="+ Enregistrer une dépense"
+          helpChapter="depenses"
           (action)="openForm()"
         />
       }
