@@ -48,7 +48,7 @@
     </ds-card>
     <ds-card class="kpi-card">
       <div class="kpi-card__top">
-        <span class="kpi-card__label text-sm">Poste principal</span>
+        <span class="kpi-card__label text-sm">Libellé principal</span>
         <i class="fas fa-tag kpi-card__icon"></i>
       </div>
       @if (s.postePrincipal; as p) {
@@ -68,7 +68,7 @@
       #searchInput
       type="search"
       class="toolbar__input"
-      placeholder="Rechercher une référence, un client, un véhicule, un poste…"
+      placeholder="Rechercher une référence, un client, un véhicule, un libellé…"
       aria-label="Rechercher une dépense"
       [value]="search()"
       (input)="onSearch(searchInput.value)"
@@ -115,7 +115,7 @@
         </div>
 
         <div class="filters__field">
-          <label for="filter-poste">Poste de dépense</label>
+          <label for="filter-poste">Libellé de dépense</label>
           <select id="filter-poste" (change)="onLibelleFilterChange($any($event.target).value)">
             <option value="" [selected]="libelleFilter() === ''">Tous</option>
             @for (libelle of libelleOptions(); track libelle) {
