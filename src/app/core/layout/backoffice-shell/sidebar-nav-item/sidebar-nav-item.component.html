@@ -1,0 +1,85 @@
+@if (!item().children?.length) {
+  <a
+    #trigger
+    [routerLink]="item().route"
+    routerLinkActive="active"
+    [routerLinkActiveOptions]="{ exact: item().route === '/dashboard' || item().route === '/dossiers' }"
+    (click)="closeMobileMenu.emit()"
+    (mouseenter)="onFlyoutMouseEnter()"
+    (mouseleave)="onFlyoutMouseLeave()"
+    [title]="item().label"
+  >
+    <i class="sidebar__icon" [class]="item().icon"></i>
+    @if (!collapsed() || isMobile()) {
+      <span>{{ item().label }}</span>
+    }
+  </a>
+} @else {
+  <button
+    #trigger
+    type="button"
+    class="sidebar__group-label"
+    [class.active-group]="isActiveGroup()"
+    [attr.aria-expanded]="open()"
+    [attr.aria-controls]="panelId"
+    [attr.data-tour]="item().route === '/admin' ? 'admin-nav' : null"
+    [title]="item().label"
+    (click)="onTriggerClick()"
+    (mouseenter)="onFlyoutMouseEnter()"
+    (mouseleave)="onFlyoutMouseLeave()"
+  >
+    <i class="sidebar__icon" [class]="item().icon"></i>
+    @if (!collapsed() || isMobile()) {
+      <span>{{ item().label }}</span>
+    }
+    @if (!railMode()) {
+      <i class="fas fa-chevron-down sidebar-nav-item__chevron" [class.sidebar-nav-item__chevron--open]="open()"></i>
+    }
+  </button>
+
+  @if (!railMode() && open()) {
+    <ul class="sidebar__sublist" [id]="panelId" role="group" [attr.aria-label]="item().label + ' — sous-menu'">
+      @for (child of visibleChildren(); track child.route) {
+        <li><ng-container [ngTemplateOutlet]="childLink" [ngTemplateOutletContext]="{ $implicit: child }" /></li>
+      }
+    </ul>
+  }
+}
+
+@if (railMode() && open()) {
+  <div
+    class="sidebar-nav-item__flyout"
+    role="group"
+    [id]="panelId"
+    [attr.aria-label]="item().label"
+    [style.top.px]="flyoutPosition()?.top"
+    [style.left.px]="flyoutPosition()?.left"
+    (mouseenter)="onFlyoutMouseEnter()"
+    (mouseleave)="onFlyoutMouseLeave()"
+  >
+    <span class="sidebar-nav-item__flyout-title">{{ item().label }}</span>
+    @if (item().children?.length) {
+      <ul>
+        @for (child of visibleChildren(); track child.route) {
+          <li><ng-container [ngTemplateOutlet]="childLink" [ngTemplateOutletContext]="{ $implicit: child }" /></li>
+        }
+      </ul>
+    }
+  </div>
+}
+
+<ng-template #childLink let-child>
+  <a
+    class="sidebar-nav-item__sublink"
+    [routerLink]="child.route"
+    routerLinkActive="active"
+    (click)="onChildClick()"
+    [title]="child.label"
+  >
+    <i class="sidebar__icon" [class]="child.icon"></i>
+    <span>{{ child.label }}</span>
+    @if (child.badge) {
+      <ds-badge [variant]="child.badge.variant ?? 'neutral'">{{ child.badge.label }}</ds-badge>
+    }
+  </a>
+</ng-template>

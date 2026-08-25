@@ -90,7 +90,7 @@
         }
       </app-preview-drawer>
 
-      @if (hasSubmitted() && !isPriorityReport()) {
+      @if (hasSubmitted() && !isPriorityReport() && !isProfitabilityReport()) {
         <div class="analytics-panel__footer">
           <label class="table-facet-toggle">
             <span class="table-facet-toggle__label"><i class="fas fa-table"></i> Afficher aussi en tableau</span>
@@ -134,6 +134,67 @@
           </div>
           <app-data-table [columns]="priorityColumns" [rows]="priorityRows()" [loading]="loading()" />
         </ds-card>
+      } @else if (isProfitabilityReport()) {
+        <ds-card class="analytics-card profitability-card">
+          <div class="profitability-card__heading">
+            <h2 class="text-xl">{{ chartTitle() }}</h2>
+            <div class="profitability-card__heading-actions">
+              @if (authService.isFullAccess) {
+                <label class="profitability-card__threshold">
+                  Seuil de rentabilité minimum
+                  <input
+                    type="number"
+                    min="0"
+                    max="100"
+                    [value]="profitabilityThreshold()"
+                    (change)="onThresholdChange($any($event.target).value)"
+                  />
+                  %
+                </label>
+              }
+              <app-export-menu [progress]="exportProgress()" (exportRequested)="onExportRequested($event)" />
+            </div>
+          </div>
+
+          <div class="profitability-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Démarche</th>
+                  <th class="num">Dossiers</th>
+                  <th class="num">Prix moyen</th>
+                  <th class="num">Frais moyens</th>
+                  <th class="num">Marge moyenne</th>
+                  <th class="num">Marge %</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of profitabilityRows(); track row.processTemplateId) {
+                  <tr [class.profitability-row--below-threshold]="row.margePercent < profitabilityThreshold()">
+                    <td>{{ row.processTemplateLabel }}</td>
+                    <td class="num">{{ row.nbDossiers }}</td>
+                    <td class="num mono">{{ formatFcfa(row.prixMoyen) }}</td>
+                    <td class="num mono">{{ formatFcfa(row.fraisMoyen) }}</td>
+                    <td class="num mono">{{ formatFcfa(row.margeMoyenne) }}</td>
+                    <td class="num mono">
+                      @if (row.margePercent < profitabilityThreshold()) {
+                        <ds-badge variant="danger">{{ row.margePercent }}%</ds-badge>
+                      } @else {
+                        {{ row.margePercent }}%
+                      }
+                    </td>
+                    <td>
+                      <button type="button" class="btn btn--secondary profitability-table__action" (click)="openProfitabilityDrillDown(row)">
+                        Voir les dossiers
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </ds-card>
       } @else if (isEmptyResult()) {
         <ds-card class="analytics-card">
           <app-empty-state
@@ -163,4 +224,27 @@
       }
     </div>
   </div>
+
+  <app-preview-drawer
+    [open]="profitabilityDrillDownOpen()"
+    [title]="'Dossiers — ' + profitabilityDrillDownLabel()"
+    (closed)="closeProfitabilityDrillDown()"
+  >
+    @if (profitabilityDrillDownLoading()) {
+      <p class="text-sm">Chargement…</p>
+    } @else {
+      <ul class="profitability-drilldown-list">
+        @for (d of profitabilityDrillDownDossiers(); track d.id) {
+          <li class="profitability-drilldown-item">
+            <span class="mono text-sm">{{ d.reference }}</span>
+            <span class="profitability-drilldown-item__grid">
+              <span>Prix <strong>{{ d.prix !== null ? formatFcfa(d.prix) : '—' }}</strong></span>
+              <span>Frais <strong>{{ formatFcfa(d.totalFrais ?? 0) }}</strong></span>
+              <span>Marge <strong>{{ d.prix !== null ? formatFcfa(d.marge) : '—' }}</strong></span>
+            </span>
+          </li>
+        }
+      </ul>
+    }
+  </app-preview-drawer>
 }

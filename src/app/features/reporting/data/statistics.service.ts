@@ -41,4 +41,19 @@ export class StatisticsService {
   overdueDossiers(): Observable<Dossier[]> {
     return this.http.get<Dossier[]>(`${this.apiUrl}/reporting/overdue-dossiers`);
   }
+
+  /** Backs the "Rentabilité par démarche" default report — same sentinel-metric, bypass-analyze() pattern as the two above. */
+  profitabilityByTemplate(): Observable<{ rows: ProfitabilityRow[]; thresholdPercent: number }> {
+    return this.http.get<{ rows: ProfitabilityRow[]; thresholdPercent: number }>(`${this.apiUrl}/reporting/profitability-by-template`);
+  }
+}
+
+export interface ProfitabilityRow {
+  processTemplateId: number;
+  processTemplateLabel: string;
+  nbDossiers: number;
+  prixMoyen: number;
+  fraisMoyen: number;
+  margeMoyenne: number;
+  margePercent: number;
 }

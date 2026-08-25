@@ -1,6 +1,6 @@
 import { Component, HostListener, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet, ActivatedRoute } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterOutlet, ActivatedRoute } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { AuthService } from '../../services/auth.service';
 import { ThemeService } from '../../services/theme.service';
@@ -13,6 +13,7 @@ import { canSeeNavItem } from '../../utils/nav-visibility.util';
 import { AppRouteData } from '../../config/route-data.types';
 import { GlobalSearchComponent } from '../global-search/global-search.component';
 import { NotificationsBellComponent } from '../notifications-bell/notifications-bell.component';
+import { SidebarNavItemComponent } from './sidebar-nav-item/sidebar-nav-item.component';
 import { OnboardingTourComponent } from '../../../shared/ui/onboarding-tour/onboarding-tour.component';
 import { BACKOFFICE_ONBOARDING_STEPS } from '../../config/onboarding-steps';
 import { environment } from '../../../../environments/environment';
@@ -30,12 +31,12 @@ import { environment } from '../../../../environments/environment';
   imports: [
     RouterOutlet,
     RouterLink,
-    RouterLinkActive,
     GlobalSearchComponent,
     NotificationsBellComponent,
     OnboardingTourComponent,
     DsOfflineBadgeComponent,
     DsSyncQueueBadgeComponent,
+    SidebarNavItemComponent,
   ],
   templateUrl: './backoffice-shell.component.html',
   styleUrl: './backoffice-shell.component.scss',

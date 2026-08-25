@@ -1,10 +1,11 @@
 import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, interval, switchMap, takeWhile } from 'rxjs';
 import { ChartBuilderComponent, ChartRendererComponent, EmptyStateComponent, DataTableComponent, TableColumn, PreviewDrawerComponent } from '../../../shared';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
-import { DsBadgeVariant } from '../../../design-system/ui/ds-badge/ds-badge.component';
+import { DsBadgeComponent, DsBadgeVariant } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { vibrateTap } from '../../../core/utils/haptics.util';
 import {
   ChartFilterTypeConfig,
@@ -26,8 +27,12 @@ import { DeferredDeleteService } from '../../../core/services/deferred-delete.se
 import { downloadBlob } from '../../../core/utils/download-blob.util';
 import { ProcessTemplateService } from '../../process-templates/data/process-template.service';
 import { ClientService } from '../../clients/data/client.service';
-import { StatisticsService } from '../data/statistics.service';
+import { StatisticsService, ProfitabilityRow } from '../data/statistics.service';
 import { SavedReportsService } from '../data/saved-reports.service';
+import { AuthService } from '../../../core/services/auth.service';
+import { AppSettingService } from '../../../core/services/app-setting.service';
+import { DossierService } from '../../dossiers/data/dossier.service';
+import { formatFcfa } from '../../../core/utils/currency.util';
 import { ReportExportService } from '../data/report-export.service';
 import {
   ExportFormat,
@@ -62,6 +67,8 @@ const METRICS: ChartOption[] = [
   { value: 'dossiers_montant_restant_du', label: 'Montant restant dû' },
   { value: 'dossiers_depenses', label: 'Dépenses' },
   { value: 'dossiers_marge', label: 'Marge (CA - dépenses)' },
+  { value: 'dossiers_cout_moyen', label: 'Coût moyen par dossier' },
+  { value: 'depenses_montant', label: 'Montant des dépenses' },
   { value: 'vehicles_count', label: 'Nombre de véhicules' },
   { value: 'vehicles_tiers_count', label: 'Nombre de véhicules gérés pour un tiers' },
   { value: 'clients_count', label: 'Nombre de clients' },
@@ -76,6 +83,8 @@ const ENTITY_BY_METRIC: Record<string, ReportEntity> = {
   dossiers_montant_restant_du: 'dossiers',
   dossiers_depenses: 'dossiers',
   dossiers_marge: 'dossiers',
+  dossiers_cout_moyen: 'dossiers',
+  depenses_montant: 'depenses',
   vehicles_count: 'vehicles',
   vehicles_tiers_count: 'vehicles',
   clients_count: 'clients',
@@ -84,6 +93,7 @@ const ENTITY_BY_METRIC: Record<string, ReportEntity> = {
 
 const PRIORITY_METRIC = 'dossiers_en_retard';
 const OVERDUE_PAYMENT_METRIC = 'dossiers_en_retard_paiement';
+const PROFITABILITY_METRIC = 'dossiers_rentabilite_demarche';
 
 interface PriorityRow {
   id: number;
@@ -107,6 +117,7 @@ interface PriorityRow {
     ChartRendererComponent,
     EmptyStateComponent,
     DsCardComponent,
+    DsBadgeComponent,
     DataTableComponent,
     DefaultReportsSectionComponent,
     MyReportsSectionComponent,
@@ -129,7 +140,12 @@ export class StatisticsPageComponent implements OnInit {
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly deferredDelete = inject(DeferredDeleteService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute);
   private readonly datePipe = inject(DatePipe);
+  private readonly dossierService = inject(DossierService);
+  private readonly appSettingService = inject(AppSettingService);
+  protected readonly authService = inject(AuthService);
+  protected readonly formatFcfa = formatFcfa;
 
   private readonly chartRenderer = viewChild(ChartRendererComponent);
 
@@ -149,7 +165,12 @@ export class StatisticsPageComponent implements OnInit {
   protected readonly loading = signal(false);
 
   protected readonly isEmptyResult = computed(
-    () => this.hasSubmitted() && !this.loading() && !this.isPriorityReport() && this.series().every((s) => s.points.length === 0)
+    () =>
+      this.hasSubmitted() &&
+      !this.loading() &&
+      !this.isPriorityReport() &&
+      !this.isProfitabilityReport() &&
+      this.series().every((s) => s.points.length === 0)
   );
 
   protected readonly chartSubtitle = computed(() => {
@@ -170,6 +191,14 @@ export class StatisticsPageComponent implements OnInit {
     { key: 'vehicle', label: 'Véhicule' },
     { key: 'createdAt', label: 'Créé le' },
   ];
+
+  protected readonly isProfitabilityReport = signal(false);
+  protected readonly profitabilityRows = signal<ProfitabilityRow[]>([]);
+  protected readonly profitabilityThreshold = signal(20);
+  protected readonly profitabilityDrillDownOpen = signal(false);
+  protected readonly profitabilityDrillDownLabel = signal('');
+  protected readonly profitabilityDrillDownDossiers = signal<Dossier[]>([]);
+  protected readonly profitabilityDrillDownLoading = signal(false);
 
   protected readonly showTableFacet = signal(false);
   protected readonly tableEntity = signal<ReportEntity | null>(null);
@@ -226,6 +255,7 @@ export class StatisticsPageComponent implements OnInit {
       { value: 'marque', label: 'Marque' },
       { value: 'type', label: 'Type' },
       { value: 'titulaire_id', label: 'Titulaire' },
+      { value: 'libelle', label: 'Libellé' },
     ]);
 
     this.filterTypes.set([
@@ -244,7 +274,10 @@ export class StatisticsPageComponent implements OnInit {
   private loadReportLists(): void {
     this.reportsLoading.set(true);
     this.savedReportsService.listDefault().subscribe({
-      next: (reports) => this.defaultReports.set(reports),
+      next: (reports) => {
+        this.defaultReports.set(reports);
+        this.runReportFromQueryParam(reports);
+      },
       error: () => this.notifications.error('Impossible de charger les rapports par défaut.'),
     });
     this.savedReportsService.listMine().subscribe({
@@ -254,6 +287,16 @@ export class StatisticsPageComponent implements OnInit {
       },
       error: () => this.reportsLoading.set(false),
     });
+  }
+
+  /** "Marge par démarche" dashboard widget links here as /statistiques?metric=... — auto-runs
+   * the matching default report once the list has loaded, so the click lands on the full
+   * report instead of an empty picker. */
+  private runReportFromQueryParam(reports: SavedReport[]): void {
+    const metric = this.route.snapshot.queryParamMap.get('metric');
+    if (!metric) return;
+    const report = reports.find((r) => r.metric === metric);
+    if (report) this.onRunReport(report);
   }
 
   protected onSubmitted(formData: ChartFormData): void {
@@ -302,7 +345,13 @@ export class StatisticsPageComponent implements OnInit {
       return;
     }
 
+    if (report.metric === PROFITABILITY_METRIC) {
+      this.loadProfitabilityReport();
+      return;
+    }
+
     this.isPriorityReport.set(false);
+    this.isProfitabilityReport.set(false);
     this.tableEntity.set(ENTITY_BY_METRIC[report.metric] ?? null);
     this.showTableFacet.set(!!report.columns?.length);
     this.loading.set(true);
@@ -336,6 +385,7 @@ export class StatisticsPageComponent implements OnInit {
   /** Shared by both table-only sentinel reports (Dossiers en retard / Tranches en retard) — same PriorityRow shape either way. */
   private loadPriorityReport(fetch: () => Observable<Dossier[]>, errorMessage: string): void {
     this.isPriorityReport.set(true);
+    this.isProfitabilityReport.set(false);
     this.showTableFacet.set(false);
     this.series.set([]);
     this.loading.set(true);
@@ -360,6 +410,64 @@ export class StatisticsPageComponent implements OnInit {
       vehicle: d.vehicle?.immatriculation ?? `${d.vehicle?.marque ?? ''} ${d.vehicle?.modele ?? ''}`.trim(),
       createdAt: this.datePipe.transform(d.dateCreation, 'd MMM y') ?? d.dateCreation,
     };
+  }
+
+  /** "Rentabilité par démarche" — bypasses analyze(), same sentinel-metric pattern as loadPriorityReport(). */
+  private loadProfitabilityReport(): void {
+    this.isPriorityReport.set(false);
+    this.isProfitabilityReport.set(true);
+    this.showTableFacet.set(false);
+    this.series.set([]);
+    this.loading.set(true);
+    this.statisticsService.profitabilityByTemplate().subscribe({
+      next: ({ rows, thresholdPercent }) => {
+        this.profitabilityRows.set(rows);
+        this.profitabilityThreshold.set(thresholdPercent);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.notifications.error('Impossible de charger le rapport de rentabilité.');
+        this.loading.set(false);
+      },
+    });
+  }
+
+  /** isFullAccess-only — the threshold's red-highlight display itself is visible to any
+   * DOSSIERS_READ role (baked into profitabilityByTemplate()'s response), only editing is admin-only. */
+  protected onThresholdChange(value: string): void {
+    const percent = Number(value);
+    if (Number.isNaN(percent)) return;
+
+    this.appSettingService.update('finance.profitability_threshold_percent', percent).subscribe({
+      next: () => {
+        this.profitabilityThreshold.set(percent);
+        this.notifications.success('Seuil de rentabilité mis à jour.');
+      },
+      error: () => this.notifications.error('Impossible de mettre à jour le seuil.'),
+    });
+  }
+
+  protected openProfitabilityDrillDown(row: ProfitabilityRow): void {
+    this.profitabilityDrillDownLabel.set(row.processTemplateLabel);
+    this.profitabilityDrillDownOpen.set(true);
+    this.profitabilityDrillDownLoading.set(true);
+    this.dossierService.list({ process_template_id: row.processTemplateId, per_page: 100 }).subscribe({
+      next: (res) => {
+        // ProfitabilityByTemplateQuery only averages dossiers with a set prix (whereNotNull) —
+        // filter here too so the drawer's dossier count matches the row's nbDossiers exactly,
+        // rather than also listing not-yet-priced dossiers that never entered the average.
+        this.profitabilityDrillDownDossiers.set(res.data.filter((d) => d.prix !== null));
+        this.profitabilityDrillDownLoading.set(false);
+      },
+      error: () => {
+        this.notifications.error('Impossible de charger les dossiers de cette démarche.');
+        this.profitabilityDrillDownLoading.set(false);
+      },
+    });
+  }
+
+  protected closeProfitabilityDrillDown(): void {
+    this.profitabilityDrillDownOpen.set(false);
   }
 
   /** Same DOSSIER_STATUS_LABELS + variant mapping resolveLabels() uses for chart labels, and report-table.component.ts uses for its own statut column — keeps every statut display in this module consistent. */
@@ -447,6 +555,11 @@ export class StatisticsPageComponent implements OnInit {
   }
 
   protected onExportRequested(format: ExportFormat): void {
+    if (this.isProfitabilityReport()) {
+      this.runExport({ kind: 'profitability', name: this.exportName() }, format);
+      return;
+    }
+
     const tableConfig = this.showTableFacet() ? this.currentTableConfig() : null;
 
     if (tableConfig) {
@@ -454,6 +567,10 @@ export class StatisticsPageComponent implements OnInit {
       return;
     }
 
+    // Sentinel reports (priority/overdue) set activeDimension to '' — !'' is true, so this
+    // guard would wrongly block them too, but they never render an export menu at all
+    // (isPriorityReport() branch has none), so onExportRequested() is simply never reachable
+    // for them. isProfitabilityReport() is handled above, before this check, for that reason.
     if (!this.activeMetric || !this.activeDimension) {
       return;
     }

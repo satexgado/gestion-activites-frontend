@@ -1,5 +1,6 @@
 import { UserRole } from '../models/auth/user-role.enum';
 import { Permission } from '../models/auth/permission.enum';
+import type { DsBadgeVariant } from '../../design-system/ui/ds-badge/ds-badge.component';
 
 /** Sidebar / portal navigation item definition. */
 export interface NavItem {
@@ -11,6 +12,8 @@ export interface NavItem {
   /** Admin module's sole gate — see AuthService.isFullAccess / permissionGuard. */
   requiresFullAccess?: boolean;
   children?: NavItem[];
+  /** Optional badge shown next to a sub-link's label (accordion sublist and rail flyout). Not set on any current entry — pure plumbing for future use. */
+  badge?: { label: string; variant?: DsBadgeVariant };
 }
 
 export const BACKOFFICE_NAV_ITEMS: NavItem[] = [
@@ -57,6 +60,32 @@ export const BACKOFFICE_NAV_ITEMS: NavItem[] = [
     permissions: [Permission.ClientsRead, Permission.VehiclesRead, Permission.DossiersRead],
   },
   {
+    label: 'Finances',
+    route: '/finances',
+    icon: 'fas fa-coins',
+    // No gate here — same "at least one visible child" fallthrough as 'Administration' below.
+    children: [
+      {
+        label: 'Frais de dossier',
+        route: '/finances/frais-dossier',
+        icon: 'fas fa-file-invoice-dollar',
+        permissions: [Permission.DossiersRead],
+      },
+      {
+        label: 'Dépenses',
+        route: '/finances/depenses',
+        icon: 'fas fa-receipt',
+        permissions: [Permission.DossiersRead],
+      },
+      {
+        label: 'Tarifs',
+        route: '/admin/tarifs',
+        icon: 'fas fa-tags',
+        permissions: [Permission.TarifsManage],
+      },
+    ],
+  },
+  {
     label: 'Scanner de documents',
     route: '/scanner',
     icon: 'fas fa-camera',
@@ -101,12 +130,6 @@ export const BACKOFFICE_NAV_ITEMS: NavItem[] = [
         route: '/admin/process-templates',
         icon: 'fas fa-project-diagram',
         permissions: [Permission.ProcessTemplatesManage],
-      },
-      {
-        label: 'Tarifs',
-        route: '/admin/tarifs',
-        icon: 'fas fa-tags',
-        permissions: [Permission.TarifsManage],
       },
       {
         label: 'Utilisateurs',

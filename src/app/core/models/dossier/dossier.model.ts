@@ -133,4 +133,13 @@ export interface DossierFilter extends BaseFilter {
   vehicle_id?: number;
   assignee_id?: number;
   titulaire_id?: number;
+  process_template_id?: number;
+  /** ISO date bounds (YYYY-MM-DD) on the dossier's created_at — Frais de dossier screen's month/year selector. */
+  date_from?: string;
+  date_to?: string;
+  /** Comma-joined FinancialStatus values, plus the frontend-only 'prix_non_defini' sentinel — see financial-status.util.ts. Opt-in: DossierController only applies this filter when present. */
+  financial_status?: string;
+  /** Independent categorical filters (whereMonth/whereYear on created_at) — NOT a range, coexist with date_from/date_to. */
+  month?: number;
+  year?: number;
 }

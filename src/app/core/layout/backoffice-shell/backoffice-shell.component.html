@@ -16,39 +16,13 @@
       <ul>
         @for (item of navItems(); track item.route) {
           <li>
-            @if (item.children?.length) {
-              <span class="sidebar__group-label" [title]="item.label" data-tour="admin-nav">
-                <i class="sidebar__icon" [class]="item.icon"></i>
-                @if (!collapsed() || isMobile()) {
-                  <span>{{ item.label }}</span>
-                }
-              </span>
-              @if (!collapsed() || isMobile()) {
-                <ul class="sidebar__sublist">
-                  @for (child of visibleChildren(item); track child.route) {
-                    <li>
-                      <a [routerLink]="child.route" routerLinkActive="active" (click)="closeMobileMenu()" [title]="child.label">
-                        <i class="sidebar__icon" [class]="child.icon"></i>
-                        <span>{{ child.label }}</span>
-                      </a>
-                    </li>
-                  }
-                </ul>
-              }
-            } @else {
-              <a
-                [routerLink]="item.route"
-                routerLinkActive="active"
-                [routerLinkActiveOptions]="{ exact: item.route === '/dashboard' || item.route === '/dossiers' }"
-                (click)="closeMobileMenu()"
-                [title]="item.label"
-              >
-                <i class="sidebar__icon" [class]="item.icon"></i>
-                @if (!collapsed() || isMobile()) {
-                  <span>{{ item.label }}</span>
-                }
-              </a>
-            }
+            <app-sidebar-nav-item
+              [item]="item"
+              [visibleChildren]="visibleChildren(item)"
+              [collapsed]="collapsed()"
+              [isMobile]="isMobile()"
+              (closeMobileMenu)="closeMobileMenu()"
+            />
           </li>
         }
       </ul>

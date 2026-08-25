@@ -16,6 +16,8 @@ export { HelpTooltipComponent } from './ui/help-tooltip/help-tooltip.component';
 export { OnboardingTourComponent } from './ui/onboarding-tour/onboarding-tour.component';
 export { SparklineComponent } from './ui/sparkline/sparkline.component';
 export type { SparklinePoint } from './ui/sparkline/sparkline.component';
+export { MoneySparklineComponent } from './ui/money-sparkline/money-sparkline.component';
+export type { MoneySparklinePoint } from './ui/money-sparkline/money-sparkline.component';
 export { DraftRecoveryBannerComponent } from './ui/draft-recovery-banner/draft-recovery-banner.component';
 export { UndoToastComponent } from './ui/undo-toast/undo-toast.component';
 export { UndoToastService } from './ui/undo-toast/undo-toast.service';

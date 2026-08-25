@@ -1,0 +1,229 @@
+import { Component, ElementRef, HostListener, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { DatePipe, DecimalPipe } from '@angular/common';
+import { ActivatedRoute, Router } from '@angular/router';
+import { DsCardComponent } from '../../../../design-system/ui/ds-card/ds-card.component';
+import { DsBadgeComponent } from '../../../../design-system/ui/ds-badge/ds-badge.component';
+import { DsPaginationComponent } from '../../../../design-system/ui/ds-pagination/ds-pagination.component';
+import { ModalShellComponent } from '../../../../shared/ui/modal-shell/modal-shell.component';
+import { DossierService } from '../../../dossiers/data/dossier.service';
+import { Dossier, DossierFilter } from '../../../../core/models/dossier/dossier.model';
+import { PaginationMeta } from '../../../../core/models/common/pagination.model';
+import { FinanceService, FraisDossierSummary } from '../data/finance.service';
+import { formatFcfa } from '../../../../core/utils/currency.util';
+import { AuthService } from '../../../../core/services/auth.service';
+import { Permission } from '../../../../core/models/auth/permission.enum';
+import { MONTHS } from '../../../../core/config/months';
+import {
+  DisplayFinancialStatus,
+  displayFinancialStatus,
+  displayFinancialStatusLabel,
+  financialStatusVariant,
+  PRIX_NON_DEFINI,
+} from '../../../../core/utils/financial-status.util';
+import { FinancialStatus } from '../../../../core/models/dossier/dossier.model';
+import { NouveauFraisFormComponent } from '../nouveau-frais/nouveau-frais-form.component';
+
+const STATUS_FILTERS: { value: DisplayFinancialStatus | ''; label: string }[] = [
+  { value: '', label: 'Tous' },
+  { value: FinancialStatus.Paye, label: 'Payé' },
+  { value: FinancialStatus.PartiellementPaye, label: 'Partiel' },
+  { value: FinancialStatus.Impaye, label: 'Impayé' },
+  { value: PRIX_NON_DEFINI, label: 'Prix à définir' },
+];
+
+@Component({
+  selector: 'app-frais-dossier-list',
+  imports: [
+    DatePipe,
+    DecimalPipe,
+    DsCardComponent,
+    DsBadgeComponent,
+    DsPaginationComponent,
+    ModalShellComponent,
+    NouveauFraisFormComponent,
+  ],
+  templateUrl: './frais-dossier-list.component.html',
+  styleUrl: './frais-dossier-list.component.scss',
+})
+export class FraisDossierListComponent implements OnInit {
+  private readonly dossierService = inject(DossierService);
+  private readonly financeService = inject(FinanceService);
+  protected readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  protected readonly authService = inject(AuthService);
+  protected readonly Permission = Permission;
+
+  @ViewChild('filtersRef') private readonly filtersRef?: ElementRef<HTMLElement>;
+
+  protected readonly rows = signal<Dossier[]>([]);
+  protected readonly meta = signal<PaginationMeta | null>(null);
+  protected readonly summary = signal<FraisDossierSummary | null>(null);
+  protected readonly loading = signal(true);
+
+  protected readonly search = signal('');
+  protected readonly sortField = signal<string | null>(null);
+  protected readonly sortDirection = signal<'asc' | 'desc'>('asc');
+
+  protected readonly filtersOpen = signal(false);
+  /** Seeded from the ?financial_status= query param (Balance âgée widget click-through) — the
+   * comma-joined value is sent straight through to the backend, which already accepts it as-is. */
+  protected readonly statusFilter = signal<DisplayFinancialStatus | ''>(
+    (this.route.snapshot.queryParamMap.get('financial_status') as DisplayFinancialStatus | null) ?? ''
+  );
+  protected readonly monthFilter = signal<number | ''>('');
+  protected readonly yearFilter = signal<number | ''>('');
+  /** Deliberately excludes the Balance âgée deep-link (date_from/date_to below) — that's not a
+   * panel selection, it never shows in the panel and clearing the panel must never touch it. */
+  protected readonly activeFilterCount = computed(
+    () => (this.statusFilter() ? 1 : 0) + (this.monthFilter() ? 1 : 0) + (this.yearFilter() ? 1 : 0)
+  );
+
+  protected readonly page = signal(1);
+  /** Balance âgée widget click-through — a precise, non-month-aligned day range. Independent of
+   * the Mois/Année filters above (which the panel never reflects for this case), and unaffected
+   * by clearFilters(). */
+  private dateFrom: string | undefined = this.route.snapshot.queryParamMap.get('date_from') ?? undefined;
+  private dateTo: string | undefined = this.route.snapshot.queryParamMap.get('date_to') ?? undefined;
+
+  protected readonly statusFilters = STATUS_FILTERS;
+  protected readonly months = MONTHS;
+  protected readonly years = computed<number[]>(() => {
+    const current = new Date().getFullYear();
+    const years: number[] = [];
+    for (let y = current + 1; y >= current - 5; y--) {
+      years.push(y);
+    }
+    return years;
+  });
+  protected readonly formatFcfa = formatFcfa;
+  protected readonly displayFinancialStatus = displayFinancialStatus;
+  protected readonly displayFinancialStatusLabel = displayFinancialStatusLabel;
+  protected readonly financialStatusVariant = financialStatusVariant;
+
+  protected readonly nouveauFraisOpen = signal(false);
+
+  /** Pied de tableau — total sur la page affichée (pas sur l'ensemble filtré, cohérent avec le
+   * mockup qui affiche un total correspondant aux lignes visibles). */
+  protected readonly totals = computed(() => {
+    const rows = this.rows();
+    return {
+      prix: rows.reduce((sum, d) => sum + (d.prix ?? 0), 0),
+      totalPaye: rows.reduce((sum, d) => sum + d.totalPaye, 0),
+      resteDue: rows.reduce((sum, d) => sum + d.resteDue, 0),
+      totalFrais: rows.reduce((sum, d) => sum + (d.totalFrais ?? 0), 0),
+      marge: rows.reduce((sum, d) => sum + (d.marge ?? 0), 0),
+    };
+  });
+
+  ngOnInit(): void {
+    this.load();
+  }
+
+  protected onSearch(value: string): void {
+    this.search.set(value);
+    this.page.set(1);
+    this.load();
+  }
+
+  protected onSortFieldChange(field: string): void {
+    this.sortField.set(field || null);
+    this.sortDirection.set('asc');
+    this.page.set(1);
+    this.load();
+  }
+
+  protected toggleSortDirection(): void {
+    this.sortDirection.set(this.sortDirection() === 'asc' ? 'desc' : 'asc');
+    this.load();
+  }
+
+  protected toggleFiltersPanel(): void {
+    this.filtersOpen.update((v) => !v);
+  }
+
+  protected onStatusFilterChange(value: string): void {
+    this.statusFilter.set(value as DisplayFinancialStatus | '');
+    this.page.set(1);
+    this.load();
+  }
+
+  protected onMonthFilterChange(value: string): void {
+    this.monthFilter.set(value ? Number(value) : '');
+    this.page.set(1);
+    this.load();
+  }
+
+  protected onYearFilterChange(value: string): void {
+    this.yearFilter.set(value ? Number(value) : '');
+    this.page.set(1);
+    this.load();
+  }
+
+  protected clearFilters(): void {
+    this.statusFilter.set('');
+    this.monthFilter.set('');
+    this.yearFilter.set('');
+    this.page.set(1);
+    this.load();
+  }
+
+  @HostListener('document:click', ['$event.target'])
+  protected onDocumentClick(target: EventTarget | null): void {
+    if (this.filtersOpen() && target instanceof Node && !this.filtersRef?.nativeElement.contains(target)) {
+      this.filtersOpen.set(false);
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  protected onEscape(): void {
+    this.filtersOpen.set(false);
+  }
+
+  protected onPageChange(page: number): void {
+    this.page.set(page);
+    this.load();
+  }
+
+  protected openNouveauFrais(): void {
+    this.nouveauFraisOpen.set(true);
+  }
+
+  protected onPaiementRecorded(): void {
+    this.nouveauFraisOpen.set(false);
+    this.load();
+  }
+
+  private buildFilter(): DossierFilter {
+    const filter: DossierFilter = {
+      page: this.page(),
+      per_page: 20,
+      sort: this.sortField() ?? 'created_at',
+      direction: this.sortField() ? this.sortDirection() : 'desc',
+    };
+    if (this.search()) filter.search = this.search();
+    if (this.dateFrom) filter.date_from = this.dateFrom;
+    if (this.dateTo) filter.date_to = this.dateTo;
+    if (this.statusFilter()) filter.financial_status = this.statusFilter();
+    if (this.monthFilter()) filter.month = this.monthFilter() as number;
+    if (this.yearFilter()) filter.year = this.yearFilter() as number;
+    return filter;
+  }
+
+  private load(): void {
+    this.loading.set(true);
+    const filter = this.buildFilter();
+
+    this.dossierService.list(filter).subscribe({
+      next: (res) => {
+        this.rows.set(res.data);
+        this.meta.set(res.meta);
+        this.loading.set(false);
+      },
+      error: () => this.loading.set(false),
+    });
+
+    // KPI tiles deliberately ignore financial_status (they describe the whole filtered
+    // population, not a tautological subset of themselves) — the backend already ignores it too.
+    this.financeService.summary(filter).subscribe((res) => this.summary.set(res));
+  }
+}

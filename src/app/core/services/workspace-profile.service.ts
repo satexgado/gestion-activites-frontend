@@ -8,12 +8,13 @@ import { Permission } from '../models/auth/permission.enum';
 import { environment } from '../../../environments/environment';
 
 /** Picker-facing grouping only (for "Widgets disponibles") — unrelated to `category` below, which is a layout hint. */
-export type DashboardWidgetGroup = 'indicateurs' | 'suivi-dossiers' | 'autres';
+export type DashboardWidgetGroup = 'indicateurs' | 'suivi-dossiers' | 'autres' | 'finances';
 
 export const DASHBOARD_WIDGET_GROUP_LABELS: Record<DashboardWidgetGroup, string> = {
   indicateurs: 'Indicateurs clés',
   'suivi-dossiers': 'Suivi des dossiers',
   autres: 'Autres',
+  finances: 'Finances',
 };
 
 export interface DashboardWidgetMeta {
@@ -112,6 +113,78 @@ export const DASHBOARD_WIDGET_CATALOG: DashboardWidgetMeta[] = [
     category: 'kpi',
     group: 'indicateurs',
     description: "Affiche la marge (chiffre d'affaires moins dépenses) réalisée ce mois-ci.",
+    requiredPermission: Permission.DossiersRead,
+  },
+  {
+    key: 'depensesParAgent',
+    label: 'Dépenses par agent',
+    category: 'section',
+    group: 'finances',
+    description: 'Compare le total des dépenses enregistrées par chaque agent.',
+    requiredPermission: Permission.DossiersRead,
+  },
+  {
+    key: 'agedBalance',
+    label: 'Balance âgée',
+    category: 'section',
+    group: 'finances',
+    description: "Répartit le restant dû en tranches d'ancienneté (0-15 / 15-30 / 30-60 / +60 jours).",
+    requiredPermission: Permission.DossiersRead,
+  },
+  {
+    key: 'topClients',
+    label: 'Top 5 clients par encours',
+    category: 'section',
+    group: 'finances',
+    description: 'Les 5 clients avec le plus de restant dû, du plus ancien au plus récent.',
+    requiredPermission: Permission.DossiersRead,
+  },
+  {
+    key: 'margeParDemarche',
+    label: 'Marge par démarche',
+    category: 'section',
+    group: 'finances',
+    description: "Compare la marge moyenne de chaque type de démarche — en rouge sous le seuil de rentabilité paramétrable.",
+    requiredPermission: Permission.DossiersRead,
+  },
+  {
+    key: 'depensesHorsNormes',
+    label: 'Dépenses hors normes',
+    category: 'section',
+    group: 'finances',
+    description: 'Écritures dont le montant dépasse de plus de 50% la moyenne du même libellé — signal de saisie potentiellement erronée.',
+    requiredPermission: Permission.DossiersRead,
+  },
+  {
+    key: 'encaisseVsFacture',
+    label: 'Encaissé vs facturé',
+    category: 'section',
+    group: 'finances',
+    description: "Deux courbes sur 14 jours pour visualiser l'écart qui se creuse éventuellement entre facturé et encaissé.",
+    requiredPermission: Permission.DossiersRead,
+  },
+  {
+    key: 'factureSparkline',
+    label: 'Facturé (14 jours)',
+    category: 'section',
+    group: 'finances',
+    description: 'Montant facturé par jour sur les 14 derniers jours.',
+    requiredPermission: Permission.DossiersRead,
+  },
+  {
+    key: 'encaisseSparkline',
+    label: 'Encaissé (14 jours)',
+    category: 'section',
+    group: 'finances',
+    description: 'Montant encaissé par jour sur les 14 derniers jours.',
+    requiredPermission: Permission.DossiersRead,
+  },
+  {
+    key: 'depenseSparkline',
+    label: 'Dépensé (14 jours)',
+    category: 'section',
+    group: 'finances',
+    description: 'Montant dépensé par jour sur les 14 derniers jours.',
     requiredPermission: Permission.DossiersRead,
   },
 ];

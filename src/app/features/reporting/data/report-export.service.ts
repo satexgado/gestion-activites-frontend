@@ -7,6 +7,7 @@ import {
   AsyncExportResponse,
   ChartExportPayload,
   ExportFormat,
+  ProfitabilityExportPayload,
   TableExportPayload,
 } from '../../../core/models/reporting/reporting.model';
 
@@ -24,7 +25,7 @@ export class ReportExportService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = `${environment.apiUrl}/reporting`;
 
-  export(payload: ChartExportPayload | TableExportPayload, format: ExportFormat): Observable<ExportResult> {
+  export(payload: ChartExportPayload | TableExportPayload | ProfitabilityExportPayload, format: ExportFormat): Observable<ExportResult> {
     return this.http.post(`${this.apiUrl}/export/${format}`, payload, { observe: 'response', responseType: 'blob' }).pipe(
       switchMap((response) => {
         if (response.status === 202) {

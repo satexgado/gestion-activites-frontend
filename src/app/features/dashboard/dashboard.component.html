@@ -294,6 +294,152 @@
             }
             </ds-card>
           }
+          @case ('depensesParAgent') {
+            <ds-card class="section-card">
+              <h2 class="text-xl section-card__title">Dépenses par agent</h2>
+              @if (agentDepenses().length) {
+                <ul class="status-legend agent-workload">
+                  @for (agent of agentDepenses(); track agent.agentId) {
+                    <li class="status-legend__item agent-workload__item">
+                      <ds-avatar [name]="agent.agentName" initials="double" variant="auto" size="sm" />
+                      <span class="text-sm agent-workload__name">{{ agent.agentName }}</span>
+                      <span class="text-xs">{{ agent.count }} écriture{{ agent.count > 1 ? 's' : '' }}</span>
+                      <span class="mono text-sm status-legend__count">{{ formatFcfa(agent.montant) }}</span>
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="text-sm section-card__empty">Aucune dépense enregistrée.</p>
+              }
+            </ds-card>
+          }
+          @case ('agedBalance') {
+            <ds-card class="section-card">
+              <h2 class="text-xl section-card__title">Balance âgée</h2>
+              @if (agedBalance().length) {
+                <ul class="status-legend agent-workload">
+                  @for (t of agedBalance(); track t.tranche) {
+                    <li class="status-legend__item agent-workload__item aged-balance__item" (click)="openBalanceAgeeTranche(t.tranche)">
+                      <span class="text-sm agent-workload__name">{{ t.tranche }} j</span>
+                      <span class="agent-workload__bar-track">
+                        <span
+                          class="agent-workload__bar"
+                          [style.width.%]="agedBalance()[0] ? (t.montant / maxAmount(agedBalance())) * 100 : 0"
+                        ></span>
+                      </span>
+                      <span class="mono text-sm status-legend__count">{{ formatFcfa(t.montant) }}</span>
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="text-sm section-card__empty">Aucun restant dû.</p>
+              }
+            </ds-card>
+          }
+          @case ('topClients') {
+            <ds-card class="section-card">
+              <h2 class="text-xl section-card__title">Top 5 clients par encours</h2>
+              @if (topClients().length) {
+                <ul class="priority-list">
+                  @for (c of topClients(); track c.clientId) {
+                    <li>
+                      <a class="priority-item" [routerLink]="['/clients', c.clientId]">
+                        <div class="priority-item__main">
+                          <span class="text-base priority-item__title">{{ c.clientName }}</span>
+                          @if (c.since) {
+                            <span class="text-sm priority-item__ref">depuis {{ daysSince(c.since) }}j</span>
+                          }
+                        </div>
+                        <span class="mono text-sm">{{ formatFcfa(c.resteDu) }}</span>
+                      </a>
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="text-sm section-card__empty">Aucun encours client.</p>
+              }
+            </ds-card>
+          }
+          @case ('margeParDemarche') {
+            <ds-card class="section-card">
+              <h2 class="text-xl section-card__title">Marge par démarche</h2>
+              @if (margeParDemarche().length) {
+                <ul class="status-legend agent-workload">
+                  @for (row of margeParDemarche(); track row.processTemplateId) {
+                    <li class="status-legend__item agent-workload__item aged-balance__item" (click)="openMargeParDemarcheReport()">
+                      <span class="text-sm agent-workload__name">{{ row.processTemplateLabel }}</span>
+                      <span class="agent-workload__bar-track">
+                        <span
+                          class="agent-workload__bar"
+                          [class.agent-workload__bar--danger]="row.margePercent < margeParDemarcheThreshold()"
+                          [style.width.%]="row.margePercent"
+                        ></span>
+                      </span>
+                      <ds-badge [variant]="marginBadgeVariant(row.margePercent, margeParDemarcheThreshold())">{{ row.margePercent }}%</ds-badge>
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="text-sm section-card__empty">Aucune donnée de marge disponible.</p>
+              }
+            </ds-card>
+          }
+          @case ('depensesHorsNormes') {
+            <ds-card class="section-card">
+              <h2 class="text-xl section-card__title">Dépenses hors normes</h2>
+              @if (outlierDepenses().length) {
+                <ul class="priority-list">
+                  @for (o of outlierDepenses(); track o.id) {
+                    <li>
+                      <a class="priority-item" [routerLink]="['/dossiers', o.dossierId]">
+                        <div class="priority-item__main">
+                          <span class="text-base priority-item__title">{{ o.libelle }}</span>
+                          <span class="text-sm priority-item__ref">
+                            {{ o.dossierReference }} · moyenne {{ formatFcfa(o.moyenneLibelle) }}
+                          </span>
+                        </div>
+                        <span class="mono text-sm">{{ formatFcfa(o.montant) }}</span>
+                      </a>
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="text-sm section-card__empty">Aucune dépense hors normes détectée.</p>
+              }
+            </ds-card>
+          }
+          @case ('encaisseVsFacture') {
+            <ds-card class="section-card">
+              <span class="text-xs dossier-volume__label">Encaissé vs facturé — 14 derniers jours</span>
+              @if (financesDaily(); as fd) {
+                <app-money-sparkline [points]="fd.facture" [pointsSecondary]="fd.encaisse" primaryLabel="Facturé" secondaryLabel="Encaissé" />
+              }
+            </ds-card>
+          }
+          @case ('factureSparkline') {
+            <ds-card class="section-card">
+              <span class="text-xs dossier-volume__label">Facturé — 14 derniers jours</span>
+              @if (financesDaily(); as fd) {
+                <app-money-sparkline [points]="fd.facture" primaryLabel="Facturé" />
+              }
+            </ds-card>
+          }
+          @case ('encaisseSparkline') {
+            <ds-card class="section-card">
+              <span class="text-xs dossier-volume__label">Encaissé — 14 derniers jours</span>
+              @if (financesDaily(); as fd) {
+                <app-money-sparkline [points]="fd.encaisse" primaryLabel="Encaissé" />
+              }
+            </ds-card>
+          }
+          @case ('depenseSparkline') {
+            <ds-card class="section-card">
+              <span class="text-xs dossier-volume__label">Dépensé — 14 derniers jours</span>
+              @if (financesDaily(); as fd) {
+                <app-money-sparkline [points]="fd.depense" primaryLabel="Dépensé" />
+              }
+            </ds-card>
+          }
         }
       }
     } @empty {

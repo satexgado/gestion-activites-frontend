@@ -90,71 +90,11 @@
   li {
     margin: 2px var(--space-2);
   }
-
-  a,
-  .sidebar__group-label {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    padding: 10px var(--space-3);
-    border-radius: var(--radius-md);
-    color: var(--color-on-navy-muted);
-    text-decoration: none;
-    font-weight: var(--font-weight-medium);
-    font-size: var(--text-sm);
-    white-space: nowrap;
-    cursor: pointer;
-
-    span {
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    &:hover {
-      background: rgba(255, 255, 255, 0.06);
-      color: var(--color-on-navy);
-    }
-
-    &.active {
-      background: var(--color-navy-active-bg);
-      color: var(--color-on-navy);
-      font-weight: var(--font-weight-semibold);
-    }
-
-    &:focus-visible {
-      outline: none;
-      box-shadow: 0 0 0 2px var(--focus-ring-on-navy);
-    }
-  }
-
-  .sidebar__group-label {
-    color: var(--color-on-navy-subtle);
-    font-size: var(--text-xs);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    cursor: default;
-
-    &:hover {
-      background: transparent;
-      color: var(--color-on-navy-subtle);
-    }
-  }
 }
 
-.sidebar__icon {
-  width: 18px;
-  flex-shrink: 0;
-  text-align: center;
-  font-size: var(--text-base);
-}
-
-.sidebar__sublist {
-  margin-top: 2px;
-
-  li {
-    margin: 2px var(--space-2) 2px calc(var(--space-2) + 10px);
-  }
-}
+// .sidebar__group-label / a / .sidebar__icon / .sidebar__sublist row styling now lives in
+// sidebar-nav-item.component.scss — this component's own encapsulated template no longer renders
+// any of those elements directly, so those rules moved with them.
 
 .sidebar__footer {
   border-top: 1px solid var(--color-navy-line);

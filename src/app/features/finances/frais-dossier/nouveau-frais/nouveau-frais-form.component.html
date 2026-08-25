@@ -1,0 +1,58 @@
+<form class="nouveau-frais-form" [formGroup]="form" (ngSubmit)="submit()">
+  <div class="field">
+    <ds-searchable-select
+      id="dossierId"
+      label="Dossier"
+      formControlName="dossierId"
+      [required]="true"
+      placeholder="Rechercher une référence, un client…"
+      [search]="dossierSearch"
+      [errorMessage]="form.controls.dossierId.invalid && form.controls.dossierId.touched ? 'Dossier requis.' : null"
+    />
+  </div>
+
+  @if (loadingDossier()) {
+    <p class="text-sm nouveau-frais-form__loading">Chargement du dossier…</p>
+  } @else if (selectedDossier(); as d) {
+    <dl class="nouveau-frais-form__preview">
+      <div>
+        <dt class="text-xs">Prix</dt>
+        <dd class="mono text-sm">{{ d.prix !== null ? formatFcfa(d.prix) : '—' }}</dd>
+      </div>
+      <div>
+        <dt class="text-xs">Payé</dt>
+        <dd class="mono text-sm">{{ formatFcfa(d.totalPaye) }}</dd>
+      </div>
+      <div>
+        <dt class="text-xs">Restant</dt>
+        <dd class="mono text-sm">{{ d.resteDue > 0 ? formatFcfa(d.resteDue) : '—' }}</dd>
+      </div>
+    </dl>
+  }
+
+  <div class="field">
+    <label for="montant">Montant</label>
+    <input id="montant" type="number" step="0.01" min="0.01" formControlName="montant" class="input" />
+  </div>
+
+  <div class="field">
+    <label for="datePaiement">Date</label>
+    <input id="datePaiement" type="date" formControlName="datePaiement" class="input" />
+  </div>
+
+  <div class="field">
+    <label for="note">Note (facultatif)</label>
+    <textarea id="note" formControlName="note" class="input" rows="2"></textarea>
+  </div>
+
+  <div class="nouveau-frais-form__actions">
+    <button type="button" class="btn btn--secondary" (click)="cancel()">Annuler</button>
+    <button type="submit" class="btn btn--primary" [disabled]="submitting()">
+      @if (submitting()) {
+        <i class="fas fa-spinner fa-spin"></i> Enregistrement…
+      } @else {
+        Enregistrer le paiement
+      }
+    </button>
+  </div>
+</form>

@@ -3,7 +3,43 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { DashboardSummary } from '../../../core/models/dashboard/dashboard.model';
-import { SparklinePoint } from '../../../shared';
+import { SparklinePoint, MoneySparklinePoint } from '../../../shared';
+
+export interface AgentDepenseRow {
+  agentId: number;
+  agentName: string;
+  montant: number;
+  count: number;
+}
+
+export interface AgedBalanceTranche {
+  tranche: string;
+  montant: number;
+  count: number;
+}
+
+export interface TopClientRow {
+  clientId: number;
+  clientName: string;
+  resteDu: number;
+  since: string | null;
+}
+
+export interface OutlierDepenseRow {
+  id: number;
+  libelle: string;
+  montant: number;
+  moyenneLibelle: number;
+  dossierId: number;
+  dossierReference: string | null;
+  dateDepense: string;
+}
+
+export interface FinancesDailySums {
+  facture: MoneySparklinePoint[];
+  encaisse: MoneySparklinePoint[];
+  depense: MoneySparklinePoint[];
+}
 
 /** Single aggregate endpoint, not a REST collection — doesn't fit BaseApiService's resourcePath shape. */
 @Injectable({ providedIn: 'root' })
@@ -20,5 +56,36 @@ export class DashboardService {
     return this.http
       .get<{ data: SparklinePoint[] }>(`${this.apiUrl}/dashboard/dossiers-daily-counts`)
       .pipe(map((response) => response.data));
+  }
+
+  /** "Dépenses par agent" widget. */
+  depensesByAgent(): Observable<AgentDepenseRow[]> {
+    return this.http
+      .get<{ data: AgentDepenseRow[] }>(`${this.apiUrl}/dashboard/depenses-by-agent`)
+      .pipe(map((response) => response.data));
+  }
+
+  /** "Balance âgée" widget. */
+  balanceAgee(): Observable<AgedBalanceTranche[]> {
+    return this.http
+      .get<{ data: AgedBalanceTranche[] }>(`${this.apiUrl}/dashboard/balance-agee`)
+      .pipe(map((response) => response.data));
+  }
+
+  /** "Top 5 clients par encours" widget. */
+  topClients(): Observable<TopClientRow[]> {
+    return this.http.get<{ data: TopClientRow[] }>(`${this.apiUrl}/dashboard/top-clients`).pipe(map((response) => response.data));
+  }
+
+  /** "Dépenses hors normes" widget. */
+  outlierDepenses(): Observable<OutlierDepenseRow[]> {
+    return this.http
+      .get<{ data: OutlierDepenseRow[] }>(`${this.apiUrl}/dashboard/outlier-depenses`)
+      .pipe(map((response) => response.data));
+  }
+
+  /** Combined daily series (widgets 6-9: Encaissé vs facturé + the 3 individual sparklines) — one fetch serves all four. */
+  financesDailySums(): Observable<FinancesDailySums> {
+    return this.http.get<FinancesDailySums>(`${this.apiUrl}/dashboard/finances-daily`);
   }
 }

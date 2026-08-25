@@ -1,6 +1,6 @@
 import { ChartFormDataset, ChartType } from '../common/chart.model';
 
-export type ReportEntity = 'clients' | 'vehicles' | 'dossiers';
+export type ReportEntity = 'clients' | 'vehicles' | 'dossiers' | 'depenses';
 
 /** Backed by StatisticsController::analyze() — same payload shape ChartBuilderComponent already emits, plus `metric` now actually used server-side. */
 export interface StatisticsAnalyzeRequest {
@@ -98,6 +98,12 @@ export interface TableExportPayload {
   name?: string;
 }
 
+/** "Rentabilité par démarche" — bespoke 3rd export kind (see ReportExportController::exportProfitability()), no metric/dimension/datasets needed since ProfitabilityByTemplateQuery is re-executed server-side unconditionally. */
+export interface ProfitabilityExportPayload {
+  kind: 'profitability';
+  name?: string;
+}
+
 export interface AsyncExportResponse {
   async: true;
   exportLogId: number;
@@ -129,5 +135,12 @@ export const REPORT_COLUMNS_BY_ENTITY: Record<ReportEntity, { key: string; label
     { key: 'process_template', label: 'Procédure' },
     { key: 'created_at', label: 'Date de création' },
     { key: 'delai_traitement', label: 'Délai de traitement (jours)' },
+  ],
+  depenses: [
+    { key: 'libelle', label: 'Libellé' },
+    { key: 'montant', label: 'Montant' },
+    { key: 'date_depense', label: 'Date' },
+    { key: 'dossier', label: 'Dossier' },
+    { key: 'agent', label: 'Agent' },
   ],
 };

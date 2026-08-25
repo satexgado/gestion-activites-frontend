@@ -1,0 +1,45 @@
+.nouveau-frais-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+
+  label {
+    font-size: var(--text-xs);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-tertiary);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+}
+
+.nouveau-frais-form__loading {
+  color: var(--color-text-tertiary);
+}
+
+.nouveau-frais-form__preview {
+  display: flex;
+  gap: var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-sunken);
+  border-radius: var(--radius-md);
+  margin: 0;
+
+  dt {
+    color: var(--color-text-tertiary);
+    font-size: var(--text-xs);
+    margin-bottom: 2px;
+  }
+}
+
+.nouveau-frais-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}

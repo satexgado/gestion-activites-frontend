@@ -60,6 +60,16 @@ export const routes: Routes = [
         loadChildren: () => import('./features/reporting/reporting.routes').then((m) => m.REPORTING_ROUTES),
       },
       {
+        path: 'finances/frais-dossier',
+        loadChildren: () =>
+          import('./features/finances/frais-dossier/frais-dossier.routes').then((m) => m.FRAIS_DOSSIER_ROUTES),
+      },
+      {
+        path: 'finances/depenses',
+        loadChildren: () =>
+          import('./features/finances/depenses/depenses.routes').then((m) => m.DEPENSES_ROUTES),
+      },
+      {
         path: 'scanner',
         loadChildren: () => import('./features/scanner/scanner.routes').then((m) => m.SCANNER_ROUTES),
       },

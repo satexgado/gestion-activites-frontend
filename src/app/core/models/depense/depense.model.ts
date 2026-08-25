@@ -5,6 +5,10 @@ export interface Depense {
   dateDepense: string;
   libelle: string;
   createdAt: string;
+  /** Present only when eager-loaded server-side (standalone "Dépenses" list) — absent on the
+   * nested dossier.depenses[] usage, see DepenseResource's whenLoaded(). */
+  dossier?: { id: number; reference: string; client: { id: number; displayName: string } | null };
+  createdBy?: { id: number; name: string } | null;
 }
 
 export interface DepensePayload {

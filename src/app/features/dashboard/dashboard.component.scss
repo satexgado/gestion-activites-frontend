@@ -255,6 +255,21 @@ ds-card.section-card {
   border-radius: var(--radius-full);
 }
 
+.agent-workload__bar--danger {
+  background: var(--color-danger);
+}
+
+// "Balance âgée"/"Marge par démarche" reuse .agent-workload__item's row layout but their
+// rows navigate somewhere on click (unlike the plain agentWorkload/depensesParAgent rows).
+.aged-balance__item {
+  cursor: pointer;
+  border-radius: var(--radius-md);
+
+  &:hover {
+    background: var(--color-sunken);
+  }
+}
+
 // ---- Dossier-volume sparkline label — same style as the activity-log's own (component-scoped, not shared) ----
 .dossier-volume__label {
   display: block;

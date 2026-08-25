@@ -2,6 +2,7 @@ import { Component, computed, input } from '@angular/core';
 
 export type DsAvatarSize = 'sm' | 'md' | 'lg';
 export type DsAvatarVariant = 'accent' | 'auto' | 'danger';
+export type DsAvatarInitials = 'single' | 'double';
 
 /** Fixed palette reusing existing semantic color pairs — avoids inventing new tokens. */
 const AUTO_PALETTE_SIZE = 5;
@@ -20,8 +21,18 @@ export class DsAvatarComponent {
   readonly name = input.required<string>();
   readonly size = input<DsAvatarSize>('md');
   readonly variant = input<DsAvatarVariant>('accent');
+  /** Additive, opt-in — defaults to 'single' so all existing call sites render exactly as
+   * before. 'double' derives first-name+last-name initials (e.g. "Aminata Koffi" → "AK"),
+   * for contexts with more room and a stronger need to disambiguate people at a glance. */
+  readonly initials = input<DsAvatarInitials>('single');
 
-  protected readonly initial = computed(() => this.name().trim().charAt(0).toUpperCase() || '?');
+  protected readonly initial = computed(() => {
+    const parts = this.name().trim().split(/\s+/).filter(Boolean);
+    if (this.initials() === 'double' && parts.length > 1) {
+      return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
+    }
+    return (parts[0]?.charAt(0) ?? '').toUpperCase() || '?';
+  });
 
   protected readonly colorClass = computed(() => {
     if (this.variant() === 'auto') return 'ds-avatar--palette-' + this.paletteIndex();

@@ -3,7 +3,15 @@ import { HttpClient } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
 import { forkJoin } from 'rxjs';
-import { DashboardService } from './data/dashboard.service';
+import {
+  DashboardService,
+  AgentDepenseRow,
+  AgedBalanceTranche,
+  TopClientRow,
+  OutlierDepenseRow,
+  FinancesDailySums,
+} from './data/dashboard.service';
+import { Router } from '@angular/router';
 import { DashboardSummary } from '../../core/models/dashboard/dashboard.model';
 import { Dossier, FinancialStatus } from '../../core/models/dossier/dossier.model';
 import { EntityViewItem } from '../../core/models/entity-view-item.model';
@@ -13,6 +21,7 @@ import { FINANCIAL_STATUS_LABELS, financialStatusVariant } from '../../core/util
 import { formatFcfa } from '../../core/utils/currency.util';
 import { DsCardComponent } from '../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../design-system/ui/ds-badge/ds-badge.component';
+import { DsAvatarComponent } from '../../design-system/ui/ds-avatar/ds-avatar.component';
 import { AuthService } from '../../core/services/auth.service';
 import {
   DASHBOARD_WIDGET_CATALOG,
@@ -24,8 +33,15 @@ import { GettingStartedChecklistComponent } from './getting-started-checklist/ge
 import { DashboardReportWidgetComponent } from './dashboard-report-widget/dashboard-report-widget.component';
 import { DsAccordionComponent } from '../../design-system/ui/ds-accordion/ds-accordion.component';
 import { SavedReportsService } from '../reporting/data/saved-reports.service';
+import { StatisticsService, ProfitabilityRow } from '../reporting/data/statistics.service';
 import { DEFAULT_REPORT_CATEGORY_LABELS, SavedReport } from '../../core/models/reporting/reporting.model';
-import { PreviewDrawerComponent, SparklineComponent, SparklinePoint, HelpTooltipComponent } from '../../shared';
+import {
+  PreviewDrawerComponent,
+  SparklineComponent,
+  SparklinePoint,
+  HelpTooltipComponent,
+  MoneySparklineComponent,
+} from '../../shared';
 import { environment } from '../../../environments/environment';
 
 type WidgetGroup = { type: 'kpi-row'; keys: string[] } | { type: 'section'; key: string };
@@ -51,11 +67,13 @@ const UNCATEGORIZED_REPORTS_LABEL = 'Mes rapports';
     RouterLink,
     DsCardComponent,
     DsBadgeComponent,
+    DsAvatarComponent,
     GettingStartedChecklistComponent,
     DashboardReportWidgetComponent,
     DsAccordionComponent,
     PreviewDrawerComponent,
     SparklineComponent,
+    MoneySparklineComponent,
     HelpTooltipComponent,
     CdkDropList,
     CdkDrag,
@@ -69,8 +87,10 @@ export class DashboardComponent implements OnInit {
   protected readonly workspaceProfile = inject(WorkspaceProfileService);
   private readonly dashboardService = inject(DashboardService);
   private readonly savedReportsService = inject(SavedReportsService);
+  private readonly statisticsService = inject(StatisticsService);
   private readonly http = inject(HttpClient);
   private readonly apiUrl = environment.apiUrl;
+  private readonly router = inject(Router);
 
   protected readonly summary = signal<DashboardSummary | null>(null);
   protected readonly loading = signal(true);
@@ -133,6 +153,21 @@ export class DashboardComponent implements OnInit {
   protected readonly recentItems = signal<EntityViewItem[]>([]);
   private dossierVolumeFetched = false;
   private recentItemsFetched = false;
+
+  /** Bloc-7 finance widgets — same lazy-fetch-once-visible pattern as dossierVolume/recentItems above. */
+  protected readonly agentDepenses = signal<AgentDepenseRow[]>([]);
+  protected readonly agedBalance = signal<AgedBalanceTranche[]>([]);
+  protected readonly topClients = signal<TopClientRow[]>([]);
+  protected readonly outlierDepenses = signal<OutlierDepenseRow[]>([]);
+  protected readonly financesDaily = signal<FinancesDailySums | null>(null);
+  private agentDepensesFetched = false;
+  private agedBalanceFetched = false;
+  private topClientsFetched = false;
+  private outlierDepensesFetched = false;
+  private financesDailyFetched = false;
+  protected readonly margeParDemarche = signal<ProfitabilityRow[]>([]);
+  protected readonly margeParDemarcheThreshold = signal(20);
+  private margeParDemarcheFetched = false;
 
   /** Groups consecutive same-category widgets (without ever changing their relative order) so
    * a lone KPI card can stretch to fill its row instead of leaving an empty CSS grid cell next
@@ -197,6 +232,12 @@ export class DashboardComponent implements OnInit {
     this.workspaceProfile.updateWidgets([...this.visibleWidgets(), key]).subscribe();
     this.fetchDossierVolumeIfNeeded(key);
     this.fetchRecentItemsIfNeeded(key);
+    this.fetchAgentDepensesIfNeeded(key);
+    this.fetchAgedBalanceIfNeeded(key);
+    this.fetchTopClientsIfNeeded(key);
+    this.fetchOutlierDepensesIfNeeded(key);
+    this.fetchFinancesDailyIfNeeded(key);
+    this.fetchMargeParDemarcheIfNeeded(key);
   }
 
   protected removeWidget(key: string): void {
@@ -214,6 +255,12 @@ export class DashboardComponent implements OnInit {
     });
     this.fetchDossierVolumeIfNeeded();
     this.fetchRecentItemsIfNeeded();
+    this.fetchAgentDepensesIfNeeded();
+    this.fetchAgedBalanceIfNeeded();
+    this.fetchTopClientsIfNeeded();
+    this.fetchOutlierDepensesIfNeeded();
+    this.fetchFinancesDailyIfNeeded();
+    this.fetchMargeParDemarcheIfNeeded();
 
     forkJoin([this.savedReportsService.listDefault(), this.savedReportsService.listMine()]).subscribe(([defaults, mine]) => {
       this.availableReports.set([...defaults, ...mine]);
@@ -238,6 +285,97 @@ export class DashboardComponent implements OnInit {
     this.http
       .get<{ items: EntityViewItem[] }>(`${this.apiUrl}/command-palette/recent-items`)
       .subscribe((response) => this.recentItems.set(response.items));
+  }
+
+  private fetchAgentDepensesIfNeeded(justAddedKey?: string): void {
+    if (this.agentDepensesFetched || (justAddedKey ?? this.visibleWidgets().find((k) => k === 'depensesParAgent')) !== 'depensesParAgent') {
+      return;
+    }
+    this.agentDepensesFetched = true;
+    this.dashboardService.depensesByAgent().subscribe((rows) => this.agentDepenses.set(rows));
+  }
+
+  private fetchAgedBalanceIfNeeded(justAddedKey?: string): void {
+    if (this.agedBalanceFetched || (justAddedKey ?? this.visibleWidgets().find((k) => k === 'agedBalance')) !== 'agedBalance') {
+      return;
+    }
+    this.agedBalanceFetched = true;
+    this.dashboardService.balanceAgee().subscribe((rows) => this.agedBalance.set(rows));
+  }
+
+  private fetchTopClientsIfNeeded(justAddedKey?: string): void {
+    if (this.topClientsFetched || (justAddedKey ?? this.visibleWidgets().find((k) => k === 'topClients')) !== 'topClients') {
+      return;
+    }
+    this.topClientsFetched = true;
+    this.dashboardService.topClients().subscribe((rows) => this.topClients.set(rows));
+  }
+
+  private fetchOutlierDepensesIfNeeded(justAddedKey?: string): void {
+    if (
+      this.outlierDepensesFetched ||
+      (justAddedKey ?? this.visibleWidgets().find((k) => k === 'depensesHorsNormes')) !== 'depensesHorsNormes'
+    ) {
+      return;
+    }
+    this.outlierDepensesFetched = true;
+    this.dashboardService.outlierDepenses().subscribe((rows) => this.outlierDepenses.set(rows));
+  }
+
+  /** Serves widgets 6-9 (Encaissé vs facturé + the 3 individual sparklines) from one fetch — triggers the first time ANY of the four becomes visible. */
+  private fetchFinancesDailyIfNeeded(justAddedKey?: string): void {
+    const financesDailyKeys = ['encaisseVsFacture', 'factureSparkline', 'encaisseSparkline', 'depenseSparkline'];
+    const triggerKey = justAddedKey ?? this.visibleWidgets().find((k) => financesDailyKeys.includes(k));
+    if (this.financesDailyFetched || !triggerKey || !financesDailyKeys.includes(triggerKey)) {
+      return;
+    }
+    this.financesDailyFetched = true;
+    this.dashboardService.financesDailySums().subscribe((sums) => this.financesDaily.set(sums));
+  }
+
+  /** "Balance âgée" widget — clicking a tranche opens Frais de dossier filtered to that age
+   * window (created_at bounds) and to dossiers with a balance still due. */
+  protected openBalanceAgeeTranche(tranche: string): void {
+    const now = new Date();
+    const daysAgo = (n: number) => {
+      const d = new Date(now);
+      d.setDate(d.getDate() - n);
+      return d.toISOString().slice(0, 10);
+    };
+    const bounds: Record<string, { date_from?: string; date_to?: string }> = {
+      '0-15': { date_from: daysAgo(15), date_to: daysAgo(0) },
+      '15-30': { date_from: daysAgo(30), date_to: daysAgo(15) },
+      '30-60': { date_from: daysAgo(60), date_to: daysAgo(30) },
+      '60+': { date_to: daysAgo(60) },
+    };
+    this.router.navigate(['/finances/frais-dossier'], {
+      queryParams: { ...bounds[tranche], financial_status: 'partiellement_paye,impaye' },
+    });
+  }
+
+  protected marginBadgeVariant(margePercent: number, threshold: number): 'danger' | 'neutral' {
+    return margePercent < threshold ? 'danger' : 'neutral';
+  }
+
+  private fetchMargeParDemarcheIfNeeded(justAddedKey?: string): void {
+    if (
+      this.margeParDemarcheFetched ||
+      (justAddedKey ?? this.visibleWidgets().find((k) => k === 'margeParDemarche')) !== 'margeParDemarche'
+    ) {
+      return;
+    }
+    this.margeParDemarcheFetched = true;
+    this.statisticsService.profitabilityByTemplate().subscribe(({ rows, thresholdPercent }) => {
+      this.margeParDemarche.set(rows);
+      this.margeParDemarcheThreshold.set(thresholdPercent);
+    });
+  }
+
+  /** "Marge par démarche" widget bar click → opens the full "Rentabilité par démarche" report
+   * on /statistiques. Identified by its real `metric` (the sentinel constant), not an invented
+   * slug — StatisticsPageComponent looks up the matching default report by this value. */
+  protected openMargeParDemarcheReport(): void {
+    this.router.navigate(['/statistiques'], { queryParams: { metric: 'dossiers_rentabilite_demarche' } });
   }
 
   protected statusLabel(status: string): string {
@@ -282,6 +420,10 @@ export class DashboardComponent implements OnInit {
 
   protected maxAgentCount(workload: { count: number }[]): number {
     return Math.max(1, ...workload.map((w) => w.count));
+  }
+
+  protected maxAmount(rows: { montant: number }[]): number {
+    return Math.max(1, ...rows.map((r) => r.montant));
   }
 
   protected totalCount(summary: DashboardSummary): number {

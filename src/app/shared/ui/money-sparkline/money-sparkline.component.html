@@ -1,0 +1,22 @@
+<div class="money-sparkline" role="img" [attr.aria-label]="'Montants sur les ' + points().length + ' derniers jours'">
+  @for (point of points(); track point.date; let i = $index) {
+    <div class="money-sparkline__bar-wrapper">
+      <div class="money-sparkline__bars">
+        <div
+          class="money-sparkline__bar"
+          [class.money-sparkline__bar--empty]="point.amount === 0"
+          [title]="pointLabel(point, primaryLabel())"
+          [style.height.%]="barHeightPercent(point.amount)"
+        ></div>
+        @if (secondaryAt(i); as secondary) {
+          <div
+            class="money-sparkline__bar money-sparkline__bar--secondary"
+            [class.money-sparkline__bar--empty]="secondary.amount === 0"
+            [title]="pointLabel(secondary, secondaryLabel())"
+            [style.height.%]="barHeightPercent(secondary.amount)"
+          ></div>
+        }
+      </div>
+    </div>
+  }
+</div>
