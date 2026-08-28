@@ -157,6 +157,16 @@ ds-card.dossier-card {
   margin-top: var(--space-4);
 }
 
+.dossier-card__hint-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  color: var(--color-accent);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
 // ---- Loading skeleton — mirrors .dossier-cards 1:1 (see _primitives.scss
 // convention) so the page doesn't reflow once real data replaces it. ----
 .skeleton--card-title { width: 55%; max-width: 220px; height: 18px; margin-bottom: var(--space-2); }

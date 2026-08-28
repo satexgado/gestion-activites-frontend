@@ -89,7 +89,9 @@
           <span class="text-sm dossier-hero__hint">
             <i class="fas fa-info-circle"></i> {{ hint }}
             @if (remainingDays(); as days) {
-              — ≈{{ days }} jour{{ days > 1 ? 's' : '' }} restant{{ days > 1 ? 's' : '' }}
+              <span title="Estimation indicative, non contractuelle — le délai réel peut varier selon les pièces reçues.">
+                — ≈{{ days }} jour{{ days > 1 ? 's' : '' }} restant{{ days > 1 ? 's' : '' }} (estimation)
+              </span>
             }
           </span>
         }
@@ -144,7 +146,12 @@
             (doc.statut === DocumentStatus.Manquant || doc.statut === DocumentStatus.Rejete)
           ) {
             <div class="portal-doc-upload">
-              <app-file-upload [formControl]="fileControlFor(doc.id)" label="Choisir un fichier" [maxSizeMo]="25" />
+              <app-file-upload
+                [formControl]="fileControlFor(doc.id)"
+                label="Choisir un fichier"
+                [accept]="uploadAcceptFor(doc.documentTypeId)"
+                [maxSizeMo]="uploadMaxSizeMoFor(doc.documentTypeId)"
+              />
               <button type="button" class="btn btn--secondary" [disabled]="working()" (click)="openPicker(doc)">
                 <i class="fas fa-folder-open"></i> Depuis mon coffre
               </button>

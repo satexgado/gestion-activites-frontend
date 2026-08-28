@@ -66,7 +66,19 @@
       <ds-card class="section-card">
         <h2 class="text-xl section-card__title">Ses véhicules gérés par votre compte</h2>
 
-        @if (!vehiclesLoading() && vehicles().length === 0) {
+        @if (vehiclesLoading()) {
+          <ul class="rule-list">
+            @for (i of [1, 2]; track i) {
+              <li class="rule-row">
+                <span class="skeleton skeleton--icon"></span>
+                <div class="rule-row__body">
+                  <span class="skeleton skeleton--text skeleton--label"></span>
+                  <span class="skeleton skeleton--text skeleton--meta"></span>
+                </div>
+              </li>
+            }
+          </ul>
+        } @else if (vehicles().length === 0) {
           <app-empty-state icon="fas fa-car" title="Aucun véhicule" message="Aucun véhicule de ce titulaire n'est géré par votre compte." />
         } @else {
           <ul class="rule-list">
@@ -86,7 +98,19 @@
       <ds-card class="section-card">
         <h2 class="text-xl section-card__title">Ses dossiers</h2>
 
-        @if (!dossiersLoading() && dossiers().length === 0) {
+        @if (dossiersLoading()) {
+          <ul class="rule-list">
+            @for (i of [1, 2]; track i) {
+              <li class="rule-row">
+                <span class="skeleton skeleton--icon"></span>
+                <div class="rule-row__body">
+                  <span class="skeleton skeleton--text skeleton--label"></span>
+                  <span class="skeleton skeleton--text skeleton--meta"></span>
+                </div>
+              </li>
+            }
+          </ul>
+        } @else if (dossiers().length === 0) {
           <app-empty-state icon="fas fa-folder-open" title="Aucun dossier" message="Aucun dossier n'est lié aux véhicules de ce titulaire." />
         } @else {
           <ul class="rule-list">

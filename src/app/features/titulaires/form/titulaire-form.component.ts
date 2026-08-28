@@ -1,10 +1,17 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TitulaireService } from '../../vehicles/data/titulaire.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { Titulaire, TitulaireType } from '../../../core/models/titulaire/titulaire.model';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
+
+/** Mirrors the server-side rule in TitulaireController::update() — "Renseignez au moins le nom ou la raison sociale." */
+function requireNomOrNomLegal(control: AbstractControl): ValidationErrors | null {
+  const nom = (control.get('nom')?.value as string | null)?.trim();
+  const nomLegal = (control.get('nomLegal')?.value as string | null)?.trim();
+  return nom || nomLegal ? null : { nomOrNomLegalRequired: true };
+}
 
 /**
  * Edit-only — a titulaire is never created standalone (see vehicle-form's inline "renseigner
@@ -34,15 +41,18 @@ export class TitulaireFormComponent implements OnInit {
   /** Concurrent-edit detection — captured on load, sent as If-Unmodified-Since on submit. */
   protected readonly loadedUpdatedAt = signal<string | undefined>(undefined);
 
-  protected readonly form = this.fb.group({
-    type: this.fb.control<TitulaireType | ''>(''),
-    nomLegal: [''],
-    nom: [''],
-    prenom: [''],
-    email: ['', Validators.email],
-    telephone: [''],
-    adresse: [''],
-  });
+  protected readonly form = this.fb.group(
+    {
+      type: this.fb.control<TitulaireType | ''>(''),
+      nomLegal: [''],
+      nom: [''],
+      prenom: [''],
+      email: ['', Validators.email],
+      telephone: [''],
+      adresse: [''],
+    },
+    { validators: [requireNomOrNomLegal] }
+  );
 
   ngOnInit(): void {
     this.route.paramMap.subscribe((params) => {
@@ -64,7 +74,8 @@ export class TitulaireFormComponent implements OnInit {
   }
 
   protected invalidFieldsCount(): number {
-    return Object.values(this.form.controls).filter((control) => control.invalid).length;
+    const controlsInvalid = Object.values(this.form.controls).filter((control) => control.invalid).length;
+    return controlsInvalid + (this.form.errors?.['nomOrNomLegalRequired'] ? 1 : 0);
   }
 
   protected submit(): void {

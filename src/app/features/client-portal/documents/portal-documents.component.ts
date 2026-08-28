@@ -57,7 +57,6 @@ export class PortalDocumentsComponent implements OnInit, OnDestroy {
   protected readonly vehicles = signal<Vehicle[]>([]);
   protected readonly selectedVehicleId = signal<number | null>(null);
   protected readonly search = signal('');
-  protected readonly openMenuFor = signal<number | null>(null);
   protected readonly previewFichier = signal<Fichier | null>(null);
   protected readonly formatBytes = formatBytes;
   protected readonly DocumentStatus = DocumentStatus;
@@ -204,16 +203,7 @@ export class PortalDocumentsComponent implements OnInit, OnDestroy {
     this.revokePreviewMediaUrl();
   }
 
-  protected toggleMenu(fichier: Fichier): void {
-    this.openMenuFor.set(this.openMenuFor() === fichier.id ? null : fichier.id);
-  }
-
-  protected closeMenu(): void {
-    this.openMenuFor.set(null);
-  }
-
   protected downloadFichier(fichier: Fichier): void {
-    this.closeMenu();
     this.portalFichierService.fetchBlob(fichier.id).subscribe({
       next: (blob) => downloadBlob(blob, fichier.nomOriginal),
       error: () => this.notifications.error('Impossible de télécharger ce fichier.'),

@@ -43,7 +43,11 @@
 
     @if (isSlotOpen(echeance) && authService.hasPermission(Permission.PortalUpload)) {
       <div class="echeance-form">
-        <app-file-upload [formControl]="fileControlFor(echeance)" accept=".pdf,.jpg,.jpeg,.png" [maxSizeMo]="25" />
+        <app-file-upload
+          [formControl]="fileControlFor(echeance)"
+          [accept]="buildAcceptAttribute(echeance.extensionsAutorisees)"
+          [maxSizeMo]="echeance.tailleMaxMo"
+        />
         <button type="button" class="btn btn--secondary" (click)="openPicker(echeance)">
           <i class="fas fa-folder-open"></i> Depuis mon coffre
         </button>

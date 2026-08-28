@@ -17,10 +17,14 @@
             <i class="fas fa-check field-success-icon" aria-hidden="true"></i>
           }
         </label>
-        <select id="processTemplateId" class="select select--lg" formControlName="processTemplateId">
-          <option [value]="null" disabled>Choisir une démarche</option>
-          @for (template of processTemplates(); track template.id) {
-            <option [value]="template.id">{{ template.label }} · {{ dossierTypeLabel(template.dossierType) }}</option>
+        <select id="processTemplateId" class="select select--lg" formControlName="processTemplateId" [disabled]="processTemplatesLoading()">
+          @if (processTemplatesLoading()) {
+            <option [value]="null" disabled>Chargement des démarches…</option>
+          } @else {
+            <option [value]="null" disabled>Choisir une démarche</option>
+            @for (template of processTemplates(); track template.id) {
+              <option [value]="template.id">{{ template.label }} · {{ dossierTypeLabel(template.dossierType) }}</option>
+            }
           }
         </select>
         @if (form.controls.processTemplateId.invalid && form.controls.processTemplateId.touched) {

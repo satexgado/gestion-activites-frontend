@@ -81,6 +81,55 @@ ds-card.kpi-card {
   color: var(--color-text-tertiary);
 }
 
+.kpi-card--clickable {
+  cursor: pointer;
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+
+  &:hover {
+    border-color: var(--color-accent);
+    box-shadow: var(--shadow);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
+
+.kpi-card--active {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 2px var(--color-accent-tint);
+}
+
+.kpi-card--danger.kpi-card--active {
+  border-color: var(--color-danger);
+}
+
+// ---- Filter banner — plain-language readout of whatever the Statut select alone can't show
+// (the compound "Restant dû" status and/or an invisible date bound), see frais-dossier-list
+// .component.ts::activeFilterBanner. ----
+.filter-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-4);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-md);
+  background: var(--color-accent-tint);
+  color: var(--color-accent);
+  font-size: var(--text-sm);
+}
+
+.filter-banner__clear {
+  margin-left: auto;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: inherit;
+  flex-shrink: 0;
+}
+
 // ---- Toolbar ----
 .list-toolbar {
   display: flex;

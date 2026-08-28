@@ -11,6 +11,7 @@ import { Fichier } from '../../../core/models/fichier/fichier.model';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { expiryStatus } from '../../../core/utils/expiry-status.util';
+import { buildAcceptAttribute } from '../../../core/utils/file-accept.util';
 import { AuthService } from '../../../core/services/auth.service';
 import { Permission } from '../../../core/models/auth/permission.enum';
 
@@ -45,6 +46,7 @@ export class VehicleCardComponent {
 
   protected readonly Permission = Permission;
   protected readonly expiryStatus = expiryStatus;
+  protected readonly buildAcceptAttribute = buildAcceptAttribute;
 
   /** Which échéance's inline form is currently open, at most one at a time. */
   protected readonly openSlot = signal<number | null>(null);

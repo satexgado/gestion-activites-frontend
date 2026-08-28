@@ -72,6 +72,25 @@
 .page-list__actions {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: var(--space-3);
   flex-wrap: wrap;
+}
+
+.page-list__actions-left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.page-list__count {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.page-list__count--full {
+  color: var(--color-danger-text);
+  font-weight: var(--font-weight-semibold);
 }

@@ -333,6 +333,56 @@ ds-card.section-card {
   color: var(--color-text-tertiary);
 }
 
+.priority-item__ref--danger {
+  color: var(--color-danger-text);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+// ---- "Relances à faire" — the only priority-list row with 2 separate <a> targets (the dossier
+// link + call/WhatsApp shortcuts), so .priority-item itself moves to the <li> (border/padding/
+// hover) and the inner link gets its own flex/focus treatment instead of reusing .priority-item
+// as an <a>, which every other widget in this list still does directly. ----
+.priority-item--relance {
+  gap: var(--space-3);
+}
+
+.priority-item__link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex: 1 1 auto;
+  min-width: 0;
+  text-decoration: none;
+  color: inherit;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--focus-ring);
+    border-radius: var(--radius-sm);
+  }
+}
+
+.priority-item__actions {
+  display: flex;
+  gap: var(--space-1);
+  flex-shrink: 0;
+}
+
+// ---- "Mon activité récente" — most rows link to their dossier, but not every action has a
+// subject to navigate to (e.g. a login, a role change) — those render as this non-interactive
+// variant instead of a dead/fake link. ----
+.priority-item--static {
+  cursor: default;
+
+  &:hover {
+    border-color: var(--color-border);
+    box-shadow: none;
+  }
+}
+
 .priority-item__meta {
   display: flex;
   align-items: center;

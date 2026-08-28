@@ -87,19 +87,15 @@
                 </td>
                 <td class="text-sm">{{ rowExpiry(fichier) ? (rowExpiry(fichier) | date: 'dd/MM/yyyy') : '—' }}</td>
                 <td class="documents-row__actions">
-                  <div class="row-menu">
-                    <button type="button" class="row-menu__trigger" (click)="$event.stopPropagation(); toggleMenu(fichier)" aria-label="Actions">
-                      <i class="fas fa-ellipsis-v"></i>
-                    </button>
-                    @if (openMenuFor() === fichier.id) {
-                      <div class="row-menu__backdrop" (click)="$event.stopPropagation(); closeMenu()"></div>
-                      <div class="row-menu__panel">
-                        <button type="button" class="row-menu__item" (click)="$event.stopPropagation(); downloadFichier(fichier)">
-                          <i class="fas fa-download"></i> Télécharger
-                        </button>
-                      </div>
-                    }
-                  </div>
+                  <button
+                    type="button"
+                    class="icon-btn"
+                    title="Télécharger"
+                    aria-label="Télécharger"
+                    (click)="$event.stopPropagation(); downloadFichier(fichier)"
+                  >
+                    <i class="fas fa-download"></i>
+                  </button>
                 </td>
               </tr>
             }

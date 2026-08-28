@@ -14,7 +14,6 @@ import {
 import { parseYearRange, yearRangeValidator } from './year-range.util';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { HelpTooltipComponent } from '../help-tooltip/help-tooltip.component';
-import { ConfirmDialogService } from '../confirm-dialog/confirm-dialog.service';
 
 type FilterGroup = FormGroup<{
   type: FormControl<string>;
@@ -46,7 +45,6 @@ type DatasetGroup = FormGroup<{
 })
 export class ChartBuilderComponent implements OnInit {
   private readonly fb = inject(NonNullableFormBuilder);
-  private readonly confirmDialog = inject(ConfirmDialogService);
 
   metrics = input.required<ChartOption[]>();
   dimensions = input.required<ChartOption[]>();
@@ -138,14 +136,12 @@ export class ChartBuilderComponent implements OnInit {
     this.setExpanded(clone, true);
   }
 
+  // Ni la série ni le filtre ne sont encore enregistrés à ce stade (simple formulaire non
+  // soumis) — les retirer n'a rien de destructif, donc pas de confirmation ici (contrairement à
+  // une suppression réelle en base ailleurs dans l'app).
   protected removeDataset(dataset: DatasetGroup, index: number): void {
-    this.confirmDialog
-      .confirm({ title: 'Supprimer la série', message: 'Supprimer cette série ?', danger: true })
-      .subscribe((confirmed) => {
-        if (!confirmed) return;
-        this.datasets.removeAt(index);
-        this.setExpanded(dataset, false);
-      });
+    this.datasets.removeAt(index);
+    this.setExpanded(dataset, false);
   }
 
   protected addFilter(dataset: DatasetGroup): void {
@@ -153,12 +149,7 @@ export class ChartBuilderComponent implements OnInit {
   }
 
   protected removeFilter(dataset: DatasetGroup, index: number): void {
-    this.confirmDialog
-      .confirm({ title: 'Supprimer le filtre', message: 'Supprimer ce filtre ?', danger: true })
-      .subscribe((confirmed) => {
-        if (!confirmed) return;
-        this.filtersOf(dataset).removeAt(index);
-      });
+    this.filtersOf(dataset).removeAt(index);
   }
 
   protected filterKindOf(filterType: string): 'yearRange' | 'multiselect' | undefined {

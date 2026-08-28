@@ -34,7 +34,7 @@
             <button
               type="button"
               class="page-list__icon-btn page-list__icon-btn--danger"
-              (click)="pageRemoved.emit(thumb.id)"
+              (click)="confirmRemovePage(thumb.id, i)"
               aria-label="Supprimer cette page"
             >
               <i class="fas fa-trash" aria-hidden="true"></i>
@@ -46,9 +46,12 @@
   }
 
   <div class="page-list__actions">
-    <button type="button" class="btn btn--secondary" [disabled]="!canAddPage()" (click)="addPageRequested.emit()">
-      <i class="fas fa-plus" aria-hidden="true"></i> Ajouter une page
-    </button>
+    <div class="page-list__actions-left">
+      <span class="page-list__count" [class.page-list__count--full]="!canAddPage()">{{ pages().length }}/{{ maxPages() }} pages</span>
+      <button type="button" class="btn btn--secondary" [disabled]="!canAddPage()" (click)="addPageRequested.emit()">
+        <i class="fas fa-plus" aria-hidden="true"></i> Ajouter une page
+      </button>
+    </div>
     <button type="button" class="btn btn--primary" [disabled]="pages().length === 0" (click)="continueRequested.emit()">
       <i class="fas fa-arrow-right" aria-hidden="true"></i> Passer à l'export
     </button>

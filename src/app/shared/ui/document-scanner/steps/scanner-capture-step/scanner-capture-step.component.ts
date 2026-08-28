@@ -16,6 +16,8 @@ export class ScannerCaptureStepComponent {
   protected readonly loading = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
 
+  protected readonly dragActive = signal(false);
+
   protected triggerPick(): void {
     this.fileInput()?.nativeElement.click();
   }
@@ -25,7 +27,32 @@ export class ScannerCaptureStepComponent {
     const file = input.files?.[0] ?? null;
     input.value = '';
     if (!file) return;
+    await this.handleFile(file);
+  }
 
+  protected onDragOver(event: DragEvent): void {
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+    this.dragActive.set(true);
+  }
+
+  protected onDragLeave(): void {
+    this.dragActive.set(false);
+  }
+
+  protected async onDrop(event: DragEvent): Promise<void> {
+    event.preventDefault();
+    this.dragActive.set(false);
+    const file = event.dataTransfer?.files?.[0] ?? null;
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      this.errorMessage.set('Déposez un fichier image (JPEG/PNG).');
+      return;
+    }
+    await this.handleFile(file);
+  }
+
+  private async handleFile(file: File): Promise<void> {
     this.errorMessage.set(null);
     this.loading.set(true);
     try {

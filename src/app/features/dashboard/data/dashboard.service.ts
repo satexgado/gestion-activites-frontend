@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { DashboardSummary } from '../../../core/models/dashboard/dashboard.model';
+import { ActivityLog } from '../../../core/models/admin/activity-log.model';
 import { SparklinePoint, MoneySparklinePoint } from '../../../shared';
 
 export interface AgentDepenseRow {
@@ -39,6 +40,34 @@ export interface FinancesDailySums {
   facture: MoneySparklinePoint[];
   encaisse: MoneySparklinePoint[];
   depense: MoneySparklinePoint[];
+}
+
+export interface RelanceRow {
+  dossierId: number;
+  reference: string;
+  clientId: number;
+  clientName: string;
+  clientTelephone: string | null;
+  resteDu: number;
+  joursDeRetard: number;
+}
+
+export interface EcheanceRow {
+  vehicleId: number;
+  immatriculation: string | null;
+  marque: string | null;
+  modele: string | null;
+  clientId: number | null;
+  clientName: string | null;
+  documentTypeLabel: string;
+  dateExpiration: string;
+  joursRestants: number;
+}
+
+export interface CoherenceRow {
+  templateId: number;
+  templateLabel: string;
+  alerts: string[];
 }
 
 /** Single aggregate endpoint, not a REST collection — doesn't fit BaseApiService's resourcePath shape. */
@@ -87,5 +116,27 @@ export class DashboardService {
   /** Combined daily series (widgets 6-9: Encaissé vs facturé + the 3 individual sparklines) — one fetch serves all four. */
   financesDailySums(): Observable<FinancesDailySums> {
     return this.http.get<FinancesDailySums>(`${this.apiUrl}/dashboard/finances-daily`);
+  }
+
+  /** "Relances à faire" widget. */
+  relancesAFaire(): Observable<RelanceRow[]> {
+    return this.http.get<{ data: RelanceRow[] }>(`${this.apiUrl}/dashboard/relances-a-faire`).pipe(map((response) => response.data));
+  }
+
+  /** "Échéances documents à venir (vue agence)" widget. */
+  echeancesAVenir(): Observable<EcheanceRow[]> {
+    return this.http.get<{ data: EcheanceRow[] }>(`${this.apiUrl}/dashboard/echeances-a-venir`).pipe(map((response) => response.data));
+  }
+
+  /** "Cohérence des modèles de processus" widget. */
+  coherenceModeles(): Observable<CoherenceRow[]> {
+    return this.http
+      .get<{ data: CoherenceRow[] }>(`${this.apiUrl}/dashboard/coherence-modeles-processus`)
+      .pipe(map((response) => response.data));
+  }
+
+  /** "Mon activité récente" widget. */
+  myActivity(): Observable<ActivityLog[]> {
+    return this.http.get<{ data: ActivityLog[] }>(`${this.apiUrl}/dashboard/my-activity`).pipe(map((response) => response.data));
   }
 }

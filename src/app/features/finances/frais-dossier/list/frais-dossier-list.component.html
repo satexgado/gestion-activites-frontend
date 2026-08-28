@@ -17,7 +17,15 @@
 
 @if (summary(); as s) {
   <div class="kpi-row">
-    <ds-card class="kpi-card">
+    <ds-card
+      class="kpi-card kpi-card--clickable"
+      [class.kpi-card--active]="activeKpiFilter() === 'facture'"
+      role="button"
+      tabindex="0"
+      title="Voir tous les dossiers facturés"
+      (click)="filterByFacture()"
+      (keydown.enter)="filterByFacture()"
+    >
       <div class="kpi-card__top">
         <span class="kpi-card__label text-sm">Facturé</span>
         <i class="fas fa-file-invoice kpi-card__icon"></i>
@@ -25,7 +33,15 @@
       <span class="kpi-card__value text-3xl">{{ formatFcfa(s.facture.montant) }}</span>
       <span class="kpi-card__hint text-xs">FCFA sur {{ s.facture.count }} dossier{{ s.facture.count > 1 ? 's' : '' }}</span>
     </ds-card>
-    <ds-card class="kpi-card">
+    <ds-card
+      class="kpi-card kpi-card--clickable"
+      [class.kpi-card--active]="activeKpiFilter() === 'encaisse'"
+      role="button"
+      tabindex="0"
+      title="Voir les dossiers payés"
+      (click)="filterByEncaisse()"
+      (keydown.enter)="filterByEncaisse()"
+    >
       <div class="kpi-card__top">
         <span class="kpi-card__label text-sm">Encaissé</span>
         <i class="fas fa-wallet kpi-card__icon"></i>
@@ -35,7 +51,15 @@
         FCFA · {{ s.facture.montant > 0 ? ((s.encaisse.montant / s.facture.montant) * 100 | number: '1.1-1') : 0 }}% du facturé
       </span>
     </ds-card>
-    <ds-card class="kpi-card">
+    <ds-card
+      class="kpi-card kpi-card--clickable"
+      [class.kpi-card--active]="activeKpiFilter() === 'resteDu'"
+      role="button"
+      tabindex="0"
+      title="Voir les dossiers avec un reste dû"
+      (click)="filterByResteDu()"
+      (keydown.enter)="filterByResteDu()"
+    >
       <div class="kpi-card__top">
         <span class="kpi-card__label text-sm">Restant dû</span>
         <i class="fas fa-hourglass-half kpi-card__icon"></i>
@@ -43,7 +67,15 @@
       <span class="kpi-card__value text-3xl">{{ formatFcfa(s.resteDu.montant) }}</span>
       <span class="kpi-card__hint text-xs">FCFA sur {{ s.resteDu.count }} dossier{{ s.resteDu.count > 1 ? 's' : '' }}</span>
     </ds-card>
-    <ds-card class="kpi-card kpi-card--danger">
+    <ds-card
+      class="kpi-card kpi-card--danger kpi-card--clickable"
+      [class.kpi-card--active]="activeKpiFilter() === 'enRetard'"
+      role="button"
+      tabindex="0"
+      title="Voir les dossiers en retard de plus de 30 jours"
+      (click)="filterByEnRetard()"
+      (keydown.enter)="filterByEnRetard()"
+    >
       <div class="kpi-card__top">
         <span class="kpi-card__label text-sm">Dont en retard</span>
         <i class="fas fa-exclamation-triangle kpi-card__icon"></i>
@@ -51,6 +83,25 @@
       <span class="kpi-card__value text-3xl kpi-card__value--danger">{{ formatFcfa(s.dontEnRetard.montant) }}</span>
       <span class="kpi-card__hint text-xs">FCFA · {{ s.dontEnRetard.count }} dossier{{ s.dontEnRetard.count > 1 ? 's' : '' }} &gt; 30j</span>
     </ds-card>
+  </div>
+}
+
+@if (activeFilterBanner(); as banner) {
+  <div class="filter-banner">
+    <i class="fas fa-filter" aria-hidden="true"></i>
+    <span>
+      Filtre actif : {{ banner.statusLabel }}
+      @if (banner.dateFrom && banner.dateTo) {
+        · créé entre le {{ banner.dateFrom | date: 'dd/MM/yyyy' }} et le {{ banner.dateTo | date: 'dd/MM/yyyy' }}
+      } @else if (banner.dateTo) {
+        · créé avant le {{ banner.dateTo | date: 'dd/MM/yyyy' }}
+      } @else if (banner.dateFrom) {
+        · créé après le {{ banner.dateFrom | date: 'dd/MM/yyyy' }}
+      }
+    </span>
+    <button type="button" class="filter-banner__clear" (click)="clearActiveFilterBanner()" title="Réinitialiser ce filtre">
+      <i class="fas fa-times" aria-hidden="true"></i>
+    </button>
   </div>
 }
 

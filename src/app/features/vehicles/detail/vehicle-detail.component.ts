@@ -22,6 +22,7 @@ import { DOSSIER_STATUS_LABELS } from '../../../core/config/route-data.types';
 import { dossierStatusVariant } from '../../../core/utils/status-variant.util';
 import { FINANCIAL_STATUS_LABELS, financialStatusVariant } from '../../../core/utils/financial-status.util';
 import { expiryStatus } from '../../../core/utils/expiry-status.util';
+import { buildAcceptAttribute } from '../../../core/utils/file-accept.util';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { EmptyStateComponent, FileUploadComponent, FileUploadValue, UserLinkComponent, RefreshToastComponent } from '../../../shared';
@@ -78,6 +79,7 @@ export class VehicleDetailComponent implements OnInit {
   protected readonly statusVariant = dossierStatusVariant;
   protected readonly financialVariant = financialStatusVariant;
   protected readonly expiryStatus = expiryStatus;
+  protected readonly buildAcceptAttribute = buildAcceptAttribute;
   protected readonly actionLabel = actionLabel;
   protected readonly actionVariant = actionVariant;
 

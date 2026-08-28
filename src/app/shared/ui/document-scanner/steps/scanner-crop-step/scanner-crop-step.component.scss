@@ -48,18 +48,30 @@
   }
 }
 
+// Hit target sized to the ≥44px touch-target recommendation — the visible accent dot stays
+// smaller (::after) so the handle doesn't visually dominate the crop preview, but the actual
+// pointerdown/move/up hit box below is the full 44px square.
 .crop-step__handle {
   position: absolute;
-  width: 22px;
-  height: 22px;
-  margin-left: -11px;
-  margin-top: -11px;
-  border-radius: var(--radius-full);
-  background: var(--color-accent);
-  border: 3px solid var(--color-surface);
-  box-shadow: var(--shadow);
+  width: 44px;
+  height: 44px;
+  margin-left: -22px;
+  margin-top: -22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   cursor: grab;
   touch-action: none;
+
+  &::after {
+    content: '';
+    width: 22px;
+    height: 22px;
+    border-radius: var(--radius-full);
+    background: var(--color-accent);
+    border: 3px solid var(--color-surface);
+    box-shadow: var(--shadow);
+  }
 
   &:active {
     cursor: grabbing;

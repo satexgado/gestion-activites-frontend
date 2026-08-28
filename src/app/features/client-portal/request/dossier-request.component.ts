@@ -49,6 +49,7 @@ export class DossierRequestComponent implements OnInit {
   protected readonly saving = signal(false);
   protected readonly vehicles = signal<Vehicle[]>([]);
   protected readonly vehiclesLoading = signal(true);
+  protected readonly processTemplatesLoading = signal(true);
   protected readonly processTemplates = signal<ProcessTemplate[]>([]);
   protected readonly selectedTemplate = signal<ProcessTemplate | null>(null);
   /** Toggles between "pick an existing vehicle" and "add a new one inline" — defaults to add-mode when the client has none on file yet. */
@@ -123,11 +124,15 @@ export class DossierRequestComponent implements OnInit {
 
     this.portalTitulaireService.list().subscribe((titulaires) => this.titulaires.set(titulaires));
 
-    this.portalProcessTemplateService.list().subscribe((templates) => {
-      this.processTemplates.set(templates);
-      if (prefillTemplateId && templates.some((t) => t.id === prefillTemplateId)) {
-        this.form.controls.processTemplateId.setValue(prefillTemplateId);
-      }
+    this.portalProcessTemplateService.list().subscribe({
+      next: (templates) => {
+        this.processTemplates.set(templates);
+        this.processTemplatesLoading.set(false);
+        if (prefillTemplateId && templates.some((t) => t.id === prefillTemplateId)) {
+          this.form.controls.processTemplateId.setValue(prefillTemplateId);
+        }
+      },
+      error: () => this.processTemplatesLoading.set(false),
     });
 
     this.form.controls.processTemplateId.valueChanges.subscribe((id) => {

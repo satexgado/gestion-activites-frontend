@@ -23,6 +23,12 @@
   }
 }
 
+.capture-step__dropzone--active {
+  border-color: var(--color-accent);
+  background: var(--color-accent-tint);
+  border-style: solid;
+}
+
 .capture-step__icon {
   font-size: 1.75rem;
   color: var(--color-accent);

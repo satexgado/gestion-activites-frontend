@@ -187,6 +187,37 @@ export const DASHBOARD_WIDGET_CATALOG: DashboardWidgetMeta[] = [
     description: 'Montant dépensé par jour sur les 14 derniers jours.',
     requiredPermission: Permission.DossiersRead,
   },
+  {
+    key: 'relancesAFaire',
+    label: 'Relances à faire',
+    category: 'section',
+    group: 'finances',
+    description: "Dossiers en retard de paiement, triés par ancienneté, avec un raccourci pour appeler ou contacter le client par WhatsApp.",
+    requiredPermission: Permission.DossiersRead,
+  },
+  {
+    key: 'echeancesAVenir',
+    label: 'Échéances documents à venir',
+    category: 'section',
+    group: 'autres',
+    description: "Véhicules dont un document (carte grise, contrôle technique, assurance) expire dans les 30 prochains jours ou est déjà expiré, tous clients confondus.",
+    requiredPermission: Permission.VehiclesRead,
+  },
+  {
+    key: 'coherenceModeles',
+    label: 'Cohérence des modèles de processus',
+    category: 'section',
+    group: 'autres',
+    description: "Détecte les modèles de processus avec un code d'étape dupliqué, vide, ou une pièce requise dont le code d'étape ne correspond à aucune étape réelle.",
+    requiresFullAccess: true,
+  },
+  {
+    key: 'monActivite',
+    label: 'Mon activité récente',
+    category: 'section',
+    group: 'autres',
+    description: "Vos 10 dernières actions dans l'application (dossiers avancés, paiements enregistrés, documents validés…).",
+  },
 ];
 
 /**

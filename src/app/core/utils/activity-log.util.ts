@@ -35,6 +35,11 @@ const VERB_LABELS: Record<string, string> = {
   'created-by-client': 'Créé par le client',
   'document-attached': 'Document attaché',
   rejected: 'Rejeté',
+  'expiration-updated': "Date d'expiration renseignée",
+  'slot-added': 'Pièce ajoutée',
+  'slot-removed': 'Pièce retirée',
+  'etapes-updated': 'Étapes modifiées',
+  'synced-from-template': 'Resynchronisé depuis le modèle',
 };
 
 export function actionLabel(action: string): string {

@@ -35,11 +35,19 @@
 </div>
 
 @if (!loading() && rows().length === 0) {
-  <app-empty-state
-    icon="fas fa-project-diagram"
-    title="Aucun modèle de processus"
-    message="Créez votre premier modèle pour définir les étapes et documents requis d'un type de dossier."
-  />
+  @if (search()) {
+    <app-empty-state
+      icon="fas fa-project-diagram"
+      title="Aucun résultat"
+      message="Aucun modèle de processus ne correspond à cette recherche."
+    />
+  } @else {
+    <app-empty-state
+      icon="fas fa-project-diagram"
+      title="Aucun modèle de processus"
+      message="Créez votre premier modèle pour définir les étapes et documents requis d'un type de dossier."
+    />
+  }
 } @else {
   <ds-card class="list-card">
     <ul class="rule-list">

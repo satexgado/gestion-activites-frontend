@@ -408,6 +408,121 @@
               }
             </ds-card>
           }
+          @case ('relancesAFaire') {
+            <ds-card class="section-card">
+              <h2 class="text-xl section-card__title">Relances à faire</h2>
+              @if (relancesAFaire().length) {
+                <ul class="priority-list">
+                  @for (r of relancesAFaire(); track r.dossierId) {
+                    <li class="priority-item priority-item--relance">
+                      <a class="priority-item__link" [routerLink]="['/dossiers', r.dossierId]">
+                        <div class="priority-item__main">
+                          <span class="text-base priority-item__title">{{ r.clientName }}</span>
+                          <span class="text-sm priority-item__ref">{{ r.reference }} · {{ r.joursDeRetard }}j de retard</span>
+                        </div>
+                        <span class="mono text-sm">{{ formatFcfa(r.resteDu) }}</span>
+                      </a>
+                      @if (r.clientTelephone) {
+                        <div class="priority-item__actions">
+                          <a class="icon-btn" [href]="'tel:' + r.clientTelephone" title="Appeler" aria-label="Appeler" (click)="$event.stopPropagation()">
+                            <i class="fas fa-phone"></i>
+                          </a>
+                          @if (whatsappHrefFor(r); as wa) {
+                            <a class="icon-btn" [href]="wa" target="_blank" rel="noopener" title="WhatsApp" aria-label="WhatsApp" (click)="$event.stopPropagation()">
+                              <i class="fab fa-whatsapp"></i>
+                            </a>
+                          }
+                        </div>
+                      }
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="text-sm section-card__empty">Aucun dossier en retard de paiement.</p>
+              }
+            </ds-card>
+          }
+          @case ('echeancesAVenir') {
+            <ds-card class="section-card">
+              <h2 class="text-xl section-card__title">Échéances documents à venir</h2>
+              @if (echeancesAVenir().length) {
+                <ul class="priority-list">
+                  @for (e of echeancesAVenir(); track e.vehicleId + '-' + e.documentTypeLabel) {
+                    <li>
+                      <a class="priority-item" [routerLink]="['/vehicles', e.vehicleId]">
+                        <div class="priority-item__main">
+                          <span class="text-base priority-item__title mono">{{ e.immatriculation ?? 'Sans plaque' }}</span>
+                          <span class="text-sm priority-item__ref">
+                            {{ e.marque }} {{ e.modele }} · {{ e.clientName }} · {{ e.documentTypeLabel }}
+                          </span>
+                        </div>
+                        <ds-badge [variant]="e.joursRestants < 0 ? 'danger' : 'warning'">
+                          {{ e.joursRestants < 0 ? 'Expiré depuis ' + (-e.joursRestants) + 'j' : 'Dans ' + e.joursRestants + 'j' }}
+                        </ds-badge>
+                      </a>
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="text-sm section-card__empty">Aucune échéance document à venir.</p>
+              }
+            </ds-card>
+          }
+          @case ('coherenceModeles') {
+            <ds-card class="section-card">
+              <h2 class="text-xl section-card__title">Cohérence des modèles de processus</h2>
+              @if (coherenceModeles().length) {
+                <ul class="priority-list">
+                  @for (t of coherenceModeles(); track t.templateId) {
+                    <li>
+                      <a class="priority-item" [routerLink]="['/admin/process-templates', t.templateId, 'edit']">
+                        <div class="priority-item__main">
+                          <span class="text-base priority-item__title">{{ t.templateLabel }}</span>
+                          @for (alert of t.alerts; track alert) {
+                            <span class="text-sm priority-item__ref priority-item__ref--danger">
+                              <i class="fas fa-triangle-exclamation"></i> {{ alert }}
+                            </span>
+                          }
+                        </div>
+                      </a>
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="text-sm section-card__empty">Aucun problème de cohérence détecté.</p>
+              }
+            </ds-card>
+          }
+          @case ('monActivite') {
+            <ds-card class="section-card">
+              <h2 class="text-xl section-card__title">Mon activité récente</h2>
+              @if (monActivite().length) {
+                <ul class="priority-list">
+                  @for (a of monActivite(); track a.id) {
+                    <li>
+                      @if (a.subjectType === 'Dossier' && a.subjectId) {
+                        <a class="priority-item" [routerLink]="['/dossiers', a.subjectId]">
+                          <div class="priority-item__main">
+                            <ds-badge [variant]="actionVariant(a.action)">{{ actionLabel(a.action) }}</ds-badge>
+                            <span class="text-sm priority-item__ref">{{ a.description }}</span>
+                          </div>
+                        </a>
+                      } @else {
+                        <div class="priority-item priority-item--static">
+                          <div class="priority-item__main">
+                            <ds-badge [variant]="actionVariant(a.action)">{{ actionLabel(a.action) }}</ds-badge>
+                            <span class="text-sm priority-item__ref">{{ a.description }}</span>
+                          </div>
+                        </div>
+                      }
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="text-sm section-card__empty">Aucune activité récente.</p>
+              }
+            </ds-card>
+          }
           @case ('encaisseVsFacture') {
             <ds-card class="section-card">
               <span class="text-xs dossier-volume__label">Encaissé vs facturé — 14 derniers jours</span>

@@ -64,6 +64,9 @@ export class ImportExportComponent implements OnInit {
 
   protected readonly logs = signal<ImportLog[]>([]);
   protected readonly logsMeta = signal<PaginationMeta | null>(null);
+  protected readonly logsLoading = signal(true);
+  /** Fixed-length placeholder array for skeleton rows while logsLoading(). */
+  protected readonly logsSkeletonRows = Array.from({ length: 3 }, (_, i) => i);
   private logsPage = 1;
 
   ngOnInit(): void {
@@ -213,9 +216,14 @@ export class ImportExportComponent implements OnInit {
   }
 
   private loadLogs(): void {
-    this.service.listLogs({ page: this.logsPage, per_page: 10 }).subscribe((response) => {
-      this.logs.set(response.data);
-      this.logsMeta.set(response.meta);
+    this.logsLoading.set(true);
+    this.service.listLogs({ page: this.logsPage, per_page: 10 }).subscribe({
+      next: (response) => {
+        this.logs.set(response.data);
+        this.logsMeta.set(response.meta);
+        this.logsLoading.set(false);
+      },
+      error: () => this.logsLoading.set(false),
     });
   }
 }

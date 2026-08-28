@@ -172,7 +172,19 @@
 
 <h2 class="text-xl import-history__title">Historique des imports</h2>
 <ds-card class="list-card">
-  @if (logs().length === 0) {
+  @if (logsLoading()) {
+    <ul class="rule-list">
+      @for (i of logsSkeletonRows; track i) {
+        <li class="rule-row">
+          <span class="skeleton skeleton--icon"></span>
+          <div class="rule-row__body">
+            <span class="skeleton skeleton--text skeleton--label"></span>
+            <span class="skeleton skeleton--text skeleton--meta"></span>
+          </div>
+        </li>
+      }
+    </ul>
+  } @else if (logs().length === 0) {
     <app-empty-state
       icon="fas fa-history"
       title="Aucun import"

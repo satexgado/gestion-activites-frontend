@@ -241,5 +241,12 @@
     />
   }
 } @else {
-  <p>Utilisateur introuvable.</p>
+  <a routerLink="/admin/users" class="back-link text-sm">
+    <i class="fas fa-arrow-left"></i> Utilisateurs / Détail
+  </a>
+  <app-empty-state
+    icon="fas fa-user-slash"
+    title="Utilisateur introuvable"
+    message="Ce compte n'existe pas ou a été supprimé."
+  />
 }

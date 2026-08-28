@@ -24,11 +24,17 @@ import {
 import { FinancialStatus } from '../../../../core/models/dossier/dossier.model';
 import { NouveauFraisFormComponent } from '../nouveau-frais/nouveau-frais-form.component';
 
+/** Shared by "Restant dû"/"Dont en retard" — the only value neither maps to a single FinancialStatus
+ * nor (before this const existed) to any STATUS_FILTERS option, which is exactly why opening the
+ * panel used to show a blank Statut select for either KPI. */
+const RESTE_DU_STATUS = `${FinancialStatus.PartiellementPaye},${FinancialStatus.Impaye}` as DisplayFinancialStatus;
+
 const STATUS_FILTERS: { value: DisplayFinancialStatus | ''; label: string }[] = [
   { value: '', label: 'Tous' },
   { value: FinancialStatus.Paye, label: 'Payé' },
   { value: FinancialStatus.PartiellementPaye, label: 'Partiel' },
   { value: FinancialStatus.Impaye, label: 'Impayé' },
+  { value: RESTE_DU_STATUS, label: 'Restant dû (Partiel + Impayé)' },
   { value: PRIX_NON_DEFINI, label: 'Prix à définir' },
 ];
 
@@ -83,9 +89,43 @@ export class FraisDossierListComponent implements OnInit {
   protected readonly page = signal(1);
   /** Balance âgée widget click-through — a precise, non-month-aligned day range. Independent of
    * the Mois/Année filters above (which the panel never reflects for this case), and unaffected
-   * by clearFilters(). */
-  private dateFrom: string | undefined = this.route.snapshot.queryParamMap.get('date_from') ?? undefined;
-  private dateTo: string | undefined = this.route.snapshot.queryParamMap.get('date_to') ?? undefined;
+   * by clearFilters(). Signals (not plain fields) so activeKpiFilter/activeFilterBanner below can
+   * react to them. */
+  private readonly dateFrom = signal<string | undefined>(this.route.snapshot.queryParamMap.get('date_from') ?? undefined);
+  private readonly dateTo = signal<string | undefined>(this.route.snapshot.queryParamMap.get('date_to') ?? undefined);
+
+  /** Which KPI tile (if any) matches the current filter state exactly — derived, never a manually
+   * synced flag, so it stays correct regardless of how that state was reached (KPI click, Balance
+   * âgée deep-link, browser back/forward, a manual panel selection). */
+  protected readonly activeKpiFilter = computed<'facture' | 'encaisse' | 'resteDu' | 'enRetard' | null>(() => {
+    if (this.monthFilter() || this.yearFilter()) return null;
+    const status = this.statusFilter();
+    const from = this.dateFrom();
+    const to = this.dateTo();
+    if (status === '' && !from && !to) return 'facture';
+    if (status === FinancialStatus.Paye && !from && !to) return 'encaisse';
+    if (status === RESTE_DU_STATUS && !from && !to) return 'resteDu';
+    if (status === RESTE_DU_STATUS && !from && to === this.daysAgo(30)) return 'enRetard';
+    return null;
+  });
+
+  /** Plain-language summary of whatever the Statut select alone can't show — the compound
+   * "Restant dû" status and/or an invisible date bound (Dont en retard's fixed 30j cutoff, or a
+   * Balance âgée deep-link's arbitrary bracket). Null whenever the active status is a single
+   * value already shown correctly by the panel (Payé/Impayé/Partiel/Prix à définir, no date bound). */
+  protected readonly activeFilterBanner = computed<{ statusLabel: string; dateFrom: string | null; dateTo: string | null } | null>(() => {
+    const status = this.statusFilter();
+    const from = this.dateFrom();
+    const to = this.dateTo();
+    if (status !== RESTE_DU_STATUS && !from && !to) return null;
+    const statusLabel =
+      status === RESTE_DU_STATUS
+        ? 'impayé ou partiellement payé'
+        : status
+          ? displayFinancialStatusLabel(status).toLowerCase()
+          : 'tous statuts';
+    return { statusLabel, dateFrom: from ?? null, dateTo: to ?? null };
+  });
 
   protected readonly statusFilters = STATUS_FILTERS;
   protected readonly months = MONTHS;
@@ -169,6 +209,65 @@ export class FraisDossierListComponent implements OnInit {
     this.load();
   }
 
+  /**
+   * KPI tiles filter the list in place, same idea as the Dashboard "Balance âgée" widget's
+   * click-through (dashboard.component.ts:openBalanceAgeeTranche) — reset any existing panel
+   * filter first so the result always matches exactly what the clicked tile counted.
+   */
+  protected filterByFacture(): void {
+    this.resetPanelFilters();
+    this.page.set(1);
+    this.load();
+  }
+
+  protected filterByEncaisse(): void {
+    this.resetPanelFilters();
+    this.statusFilter.set(FinancialStatus.Paye);
+    this.page.set(1);
+    this.load();
+  }
+
+  protected filterByResteDu(): void {
+    this.resetPanelFilters();
+    this.statusFilter.set(RESTE_DU_STATUS);
+    this.page.set(1);
+    this.load();
+  }
+
+  /** Matches FinanceController::summary()'s "dontEnRetard" exactly: any dossier still owed
+   * (partiel OU impayé, pas seulement impayé) créé il y a plus de 30 jours. */
+  protected filterByEnRetard(): void {
+    this.resetPanelFilters();
+    this.statusFilter.set(RESTE_DU_STATUS);
+    this.dateTo.set(this.daysAgo(30));
+    this.page.set(1);
+    this.load();
+  }
+
+  /** Clears the compound status + date bound the banner is describing — deliberately broader than
+   * clearFilters() (the panel's own "Réinitialiser les filtres", still scoped to statut/mois/année). */
+  protected clearActiveFilterBanner(): void {
+    this.statusFilter.set('');
+    this.dateFrom.set(undefined);
+    this.dateTo.set(undefined);
+    this.page.set(1);
+    this.load();
+  }
+
+  private resetPanelFilters(): void {
+    this.statusFilter.set('');
+    this.monthFilter.set('');
+    this.yearFilter.set('');
+    this.dateFrom.set(undefined);
+    this.dateTo.set(undefined);
+  }
+
+  private daysAgo(n: number): string {
+    const d = new Date();
+    d.setDate(d.getDate() - n);
+    return d.toISOString().slice(0, 10);
+  }
+
   @HostListener('document:click', ['$event.target'])
   protected onDocumentClick(target: EventTarget | null): void {
     if (this.filtersOpen() && target instanceof Node && !this.filtersRef?.nativeElement.contains(target)) {
@@ -203,8 +302,8 @@ export class FraisDossierListComponent implements OnInit {
       direction: this.sortField() ? this.sortDirection() : 'desc',
     };
     if (this.search()) filter.search = this.search();
-    if (this.dateFrom) filter.date_from = this.dateFrom;
-    if (this.dateTo) filter.date_to = this.dateTo;
+    if (this.dateFrom()) filter.date_from = this.dateFrom();
+    if (this.dateTo()) filter.date_to = this.dateTo();
     if (this.statusFilter()) filter.financial_status = this.statusFilter();
     if (this.monthFilter()) filter.month = this.monthFilter() as number;
     if (this.yearFilter()) filter.year = this.yearFilter() as number;

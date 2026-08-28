@@ -1,6 +1,7 @@
-import { Component, computed, input, output, signal } from '@angular/core';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { ScanPage } from '../../models/scanner.types';
 import { ImageLightboxComponent } from '../../../../../shared/ui/image-lightbox/image-lightbox.component';
+import { ConfirmDialogService } from '../../../confirm-dialog/confirm-dialog.service';
 
 interface PageThumbnail {
   id: string;
@@ -16,6 +17,8 @@ interface PageThumbnail {
   styleUrl: './scanner-page-list.component.scss',
 })
 export class ScannerPageListComponent {
+  private readonly confirmDialog = inject(ConfirmDialogService);
+
   readonly pages = input.required<ScanPage[]>();
   readonly maxPages = input(20);
 
@@ -39,5 +42,18 @@ export class ScannerPageListComponent {
   protected openLightbox(thumb: PageThumbnail): void {
     this.lightboxSrc.set(thumb.canvas.toDataURL('image/jpeg', 0.92));
     this.lightboxOpen.set(true);
+  }
+
+  /** Une page a demandé capture + recadrage + choix de filtre — jamais supprimée sans confirmation, contrairement au reste de l'app où c'est déjà systématique. */
+  protected confirmRemovePage(pageId: string, index: number): void {
+    this.confirmDialog
+      .confirm({
+        title: 'Supprimer cette page ?',
+        message: `La page ${index + 1} et son recadrage seront perdus. Cette action est irréversible.`,
+        danger: true,
+      })
+      .subscribe((confirmed) => {
+        if (confirmed) this.pageRemoved.emit(pageId);
+      });
   }
 }

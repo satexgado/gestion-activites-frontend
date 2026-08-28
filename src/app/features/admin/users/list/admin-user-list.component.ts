@@ -147,7 +147,7 @@ export class AdminUserListComponent implements OnInit, OnDestroy {
     const nextActive = !user.isActive;
     const verb = nextActive ? 'réactiver' : 'désactiver';
     this.confirmDialog
-      .confirm({ title: `Confirmer`, message: `Voulez-vous ${verb} le compte de "${user.name}" ?` })
+      .confirm({ title: `Confirmer`, message: `Voulez-vous ${verb} le compte de "${user.name}" ?`, danger: !nextActive })
       .subscribe((confirmed) => {
         if (!confirmed) return;
         this.userService.updateStatus(user.id, nextActive).subscribe(() => {

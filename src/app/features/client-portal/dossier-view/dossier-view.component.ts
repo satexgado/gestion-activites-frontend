@@ -18,6 +18,9 @@ import { AuthService } from '../../../core/services/auth.service';
 import { Permission } from '../../../core/models/auth/permission.enum';
 import { Dossier, DossierDocument, DossierEvent, DocumentStatus, DossierStatus } from '../../../core/models/dossier/dossier.model';
 import { Fichier } from '../../../core/models/fichier/fichier.model';
+import { DocumentType } from '../../../core/models/document-type/document-type.model';
+import { DocumentTypeService } from '../../document-types/data/document-type.service';
+import { buildAcceptAttribute, DEFAULT_UPLOAD_MAX_SIZE_MO } from '../../../core/utils/file-accept.util';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
 import { DOCUMENT_STATUS_LABELS } from '../../../core/config/route-data.types';
 import { documentStatusVariant } from '../../../core/utils/status-variant.util';
@@ -54,6 +57,7 @@ export class DossierViewComponent implements OnInit {
   private readonly portalDossierService = inject(PortalDossierService);
   private readonly portalFichierService = inject(PortalFichierService);
   private readonly portalAgenceService = inject(PortalAgenceService);
+  private readonly documentTypeService = inject(DocumentTypeService);
   private readonly notifications = inject(NotificationService);
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly datePipe = inject(DatePipe);
@@ -67,6 +71,7 @@ export class DossierViewComponent implements OnInit {
   protected readonly formatFcfa = formatFcfa;
 
   protected readonly dossier = signal<Dossier | null>(null);
+  protected readonly documentTypes = signal<Map<number, DocumentType>>(new Map());
   protected readonly loading = signal(true);
   protected readonly working = signal(false);
 
@@ -165,6 +170,9 @@ export class DossierViewComponent implements OnInit {
     this.portalDossierService.averageDurations().subscribe((response) => {
       this.avgByTemplate.set(new Map(response.data.map((d) => [d.processTemplateId, d.avgDays])));
     });
+    this.documentTypeService.list({ per_page: 100 }).subscribe((response) => {
+      this.documentTypes.set(new Map(response.data.map((dt) => [dt.id, dt])));
+    });
   }
 
   protected statusLabel(status: DossierStatus): string {
@@ -242,6 +250,14 @@ export class DossierViewComponent implements OnInit {
 
   protected fileControlFor(documentId: number): FormControl<FileUploadValue | null> {
     return this.fileControls.get(documentId)!;
+  }
+
+  protected uploadAcceptFor(documentTypeId: number): string {
+    return buildAcceptAttribute(this.documentTypes().get(documentTypeId)?.extensionsAutorisees);
+  }
+
+  protected uploadMaxSizeMoFor(documentTypeId: number): number {
+    return this.documentTypes().get(documentTypeId)?.tailleMaxMo ?? DEFAULT_UPLOAD_MAX_SIZE_MO;
   }
 
   protected uploadDocument(doc: DossierDocument): void {

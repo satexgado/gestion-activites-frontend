@@ -13,6 +13,8 @@ export enum VehicleType {
 export interface VehicleEcheance {
   documentTypeId: number;
   documentTypeLabel: string;
+  extensionsAutorisees: string[];
+  tailleMaxMo: number;
   dateExpiration: string | null;
   /** 'dossier' = derived from a validated démarche document; 'direct' = attached straight to the vehicle from the Portail. */
   source: 'dossier' | 'direct' | null;

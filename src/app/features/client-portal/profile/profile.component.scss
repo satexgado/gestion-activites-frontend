@@ -76,6 +76,15 @@ ds-card.section-card {
   flex-direction: column;
   gap: var(--space-4);
   max-width: 360px;
+
+  // Sans permission d'écriture, téléphone/adresse restent affichés (pas de duplication de
+  // template) mais passent en [readonly] — aucun style distinctif au-delà du curseur
+  // aujourd'hui, ce qui les fait passer pour des champs éditables cliqués par erreur.
+  .input:read-only {
+    background: var(--color-sunken);
+    color: var(--color-text-secondary);
+    cursor: default;
+  }
 }
 
 .profile-form__actions {

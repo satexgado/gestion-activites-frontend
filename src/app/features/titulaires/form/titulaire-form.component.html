@@ -50,6 +50,9 @@
               <input id="prenom" type="text" class="input" formControlName="prenom" />
             </div>
           </div>
+          @if (form.errors?.['nomOrNomLegalRequired'] && (form.controls.nom.touched || form.controls.nomLegal.touched)) {
+            <span class="field-error" role="alert">Renseignez au moins le nom ou la raison sociale.</span>
+          }
         </ds-card>
 
         <ds-card class="form-section">

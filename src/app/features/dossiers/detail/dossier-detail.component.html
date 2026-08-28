@@ -300,7 +300,12 @@
 
                   @if (doc.statut === DocumentStatus.Manquant || doc.statut === DocumentStatus.Rejete) {
                     <div class="document-row__action">
-                      <app-file-upload [formControl]="fileControlFor(doc.id)" label="Choisir un fichier" [maxSizeMo]="25" />
+                      <app-file-upload
+                        [formControl]="fileControlFor(doc.id)"
+                        label="Choisir un fichier"
+                        [accept]="uploadAcceptFor(doc.documentTypeId)"
+                        [maxSizeMo]="uploadMaxSizeMoFor(doc.documentTypeId)"
+                      />
                       <button
                         type="button"
                         class="btn btn--secondary document-row__action-existing"

@@ -10,9 +10,15 @@ import {
   TopClientRow,
   OutlierDepenseRow,
   FinancesDailySums,
+  RelanceRow,
+  EcheanceRow,
+  CoherenceRow,
 } from './data/dashboard.service';
 import { Router } from '@angular/router';
 import { DashboardSummary } from '../../core/models/dashboard/dashboard.model';
+import { ActivityLog } from '../../core/models/admin/activity-log.model';
+import { actionLabel, actionVariant } from '../../core/utils/activity-log.util';
+import { buildWhatsAppHref } from '../../core/utils/whatsapp.util';
 import { Dossier, FinancialStatus } from '../../core/models/dossier/dossier.model';
 import { EntityViewItem } from '../../core/models/entity-view-item.model';
 import { DOSSIER_STATUS_LABELS } from '../../core/config/route-data.types';
@@ -169,6 +175,18 @@ export class DashboardComponent implements OnInit {
   protected readonly margeParDemarcheThreshold = signal(20);
   private margeParDemarcheFetched = false;
 
+  /** Phase 3 widgets — same lazy-fetch-once-visible pattern as the Bloc-7 finance widgets above. */
+  protected readonly relancesAFaire = signal<RelanceRow[]>([]);
+  protected readonly echeancesAVenir = signal<EcheanceRow[]>([]);
+  protected readonly coherenceModeles = signal<CoherenceRow[]>([]);
+  protected readonly monActivite = signal<ActivityLog[]>([]);
+  private relancesAFaireFetched = false;
+  private echeancesAVenirFetched = false;
+  private coherenceModelesFetched = false;
+  private monActiviteFetched = false;
+  protected readonly actionLabel = actionLabel;
+  protected readonly actionVariant = actionVariant;
+
   /** Groups consecutive same-category widgets (without ever changing their relative order) so
    * a lone KPI card can stretch to fill its row instead of leaving an empty CSS grid cell next
    * to it when a full-width section widget immediately follows it. A `report:{id}` key has no
@@ -238,6 +256,10 @@ export class DashboardComponent implements OnInit {
     this.fetchOutlierDepensesIfNeeded(key);
     this.fetchFinancesDailyIfNeeded(key);
     this.fetchMargeParDemarcheIfNeeded(key);
+    this.fetchRelancesAFaireIfNeeded(key);
+    this.fetchEcheancesAVenirIfNeeded(key);
+    this.fetchCoherenceModelesIfNeeded(key);
+    this.fetchMonActiviteIfNeeded(key);
   }
 
   protected removeWidget(key: string): void {
@@ -261,6 +283,10 @@ export class DashboardComponent implements OnInit {
     this.fetchOutlierDepensesIfNeeded();
     this.fetchFinancesDailyIfNeeded();
     this.fetchMargeParDemarcheIfNeeded();
+    this.fetchRelancesAFaireIfNeeded();
+    this.fetchEcheancesAVenirIfNeeded();
+    this.fetchCoherenceModelesIfNeeded();
+    this.fetchMonActiviteIfNeeded();
 
     forkJoin([this.savedReportsService.listDefault(), this.savedReportsService.listMine()]).subscribe(([defaults, mine]) => {
       this.availableReports.set([...defaults, ...mine]);
@@ -376,6 +402,54 @@ export class DashboardComponent implements OnInit {
    * slug — StatisticsPageComponent looks up the matching default report by this value. */
   protected openMargeParDemarcheReport(): void {
     this.router.navigate(['/statistiques'], { queryParams: { metric: 'dossiers_rentabilite_demarche' } });
+  }
+
+  private fetchRelancesAFaireIfNeeded(justAddedKey?: string): void {
+    if (
+      this.relancesAFaireFetched ||
+      (justAddedKey ?? this.visibleWidgets().find((k) => k === 'relancesAFaire')) !== 'relancesAFaire'
+    ) {
+      return;
+    }
+    this.relancesAFaireFetched = true;
+    this.dashboardService.relancesAFaire().subscribe((rows) => this.relancesAFaire.set(rows));
+  }
+
+  /** "Relances à faire" widget — call/WhatsApp shortcut per row, never navigates to the dossier
+   * (the caller must stopPropagation() on click, see the template). Best-effort: client phone
+   * numbers are free text with no enforced country code. */
+  protected whatsappHrefFor(row: RelanceRow): string | null {
+    return buildWhatsAppHref(row.clientTelephone, `Bonjour, je vous contacte au sujet de votre dossier ${row.reference}.`);
+  }
+
+  private fetchEcheancesAVenirIfNeeded(justAddedKey?: string): void {
+    if (
+      this.echeancesAVenirFetched ||
+      (justAddedKey ?? this.visibleWidgets().find((k) => k === 'echeancesAVenir')) !== 'echeancesAVenir'
+    ) {
+      return;
+    }
+    this.echeancesAVenirFetched = true;
+    this.dashboardService.echeancesAVenir().subscribe((rows) => this.echeancesAVenir.set(rows));
+  }
+
+  private fetchCoherenceModelesIfNeeded(justAddedKey?: string): void {
+    if (
+      this.coherenceModelesFetched ||
+      (justAddedKey ?? this.visibleWidgets().find((k) => k === 'coherenceModeles')) !== 'coherenceModeles'
+    ) {
+      return;
+    }
+    this.coherenceModelesFetched = true;
+    this.dashboardService.coherenceModeles().subscribe((rows) => this.coherenceModeles.set(rows));
+  }
+
+  private fetchMonActiviteIfNeeded(justAddedKey?: string): void {
+    if (this.monActiviteFetched || (justAddedKey ?? this.visibleWidgets().find((k) => k === 'monActivite')) !== 'monActivite') {
+      return;
+    }
+    this.monActiviteFetched = true;
+    this.dashboardService.myActivity().subscribe((rows) => this.monActivite.set(rows));
   }
 
   protected statusLabel(status: string): string {

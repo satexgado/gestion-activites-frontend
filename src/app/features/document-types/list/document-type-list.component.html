@@ -80,7 +80,14 @@
                 <a [routerLink]="[documentType.id, 'edit']" class="icon-btn" title="Modifier" aria-label="Modifier">
                   <i class="fas fa-pen"></i>
                 </a>
-                <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" aria-label="Supprimer" (click)="deleteDocumentType(documentType)">
+                <button
+                  type="button"
+                  class="icon-btn icon-btn--danger"
+                  [title]="documentType.verrouille ? 'Type système verrouillé — ne peut pas être supprimé.' : 'Supprimer'"
+                  aria-label="Supprimer"
+                  [disabled]="documentType.verrouille"
+                  (click)="deleteDocumentType(documentType)"
+                >
                   <i class="fas fa-trash"></i>
                 </button>
               </div>

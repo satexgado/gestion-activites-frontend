@@ -21,6 +21,7 @@ import { DossierWorkflowService } from '../data/dossier-workflow.service';
 import { ClientService } from '../../clients/data/client.service';
 import { VehicleService } from '../../vehicles/data/vehicle.service';
 import { DocumentTypeService } from '../../document-types/data/document-type.service';
+import { buildAcceptAttribute, DEFAULT_UPLOAD_MAX_SIZE_MO } from '../../../core/utils/file-accept.util';
 import { FichierService } from '../../fichiers/data/fichier.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
@@ -234,6 +235,14 @@ export class DossierDetailComponent implements OnInit, OnDestroy {
 
   protected documentTypeLabel(documentTypeId: number): string {
     return this.documentTypes().get(documentTypeId)?.label ?? `#${documentTypeId}`;
+  }
+
+  protected uploadAcceptFor(documentTypeId: number): string {
+    return buildAcceptAttribute(this.documentTypes().get(documentTypeId)?.extensionsAutorisees);
+  }
+
+  protected uploadMaxSizeMoFor(documentTypeId: number): number {
+    return this.documentTypes().get(documentTypeId)?.tailleMaxMo ?? DEFAULT_UPLOAD_MAX_SIZE_MO;
   }
 
   /** Bloc 4 PWA — true while a queued action (validate/reject/detach/attach) for this exact document hasn't synced yet. */
