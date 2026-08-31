@@ -27,4 +27,7 @@ export interface Client {
   hasAccount?: boolean;
   /** The linked portal user's id, when hasAccount is true. */
   accountUserId?: number;
+  /** Present only on list/detail responses — mirrors the other two ClientController::destroy() guard conditions. */
+  fichiersCount?: number;
+  tarifsSpecifiquesCount?: number;
 }

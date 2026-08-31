@@ -177,6 +177,10 @@ export class DossierRequestComponent implements OnInit {
     }
   }
 
+  protected invalidFieldsCount(): number {
+    return Object.values(this.form.controls).filter((control) => control.invalid).length;
+  }
+
   protected submit(): void {
     const addingVehicle = this.addingVehicle();
 

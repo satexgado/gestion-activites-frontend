@@ -1,4 +1,4 @@
-import { Component, inject, output, signal } from '@angular/core';
+import { Component, effect, inject, input, output, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Observable, map } from 'rxjs';
 import {
@@ -29,6 +29,20 @@ export class NouveauFraisFormComponent {
   private readonly paiementService = inject(PaiementService);
   private readonly notifications = inject(NotificationService);
 
+  /** ModalShellComponent projects this component via <ng-content> rather than an @if of its own —
+   * this instance is NOT destroyed/recreated between opens, it's the same component the whole
+   * time, just hidden/shown by the shell. So `open` transitioning to true is the actual "starting
+   * fresh" signal this component needs — reacted to below to fully reset the form (dossierId AND
+   * montant/date/note, which would otherwise silently carry over from a previous use). */
+  readonly open = input(false);
+  /** Pre-selects a dossier when opened from a row shortcut (Frais de dossier's recouvrement menu)
+   * instead of the plain combobox search. */
+  readonly initialDossierId = input<number | null>(null);
+  /** Supplied by the caller (it already has reference/client from the row it was clicked from) —
+   * NOT derived from selectedDossier() below, because DossierService.get() (used to populate the
+   * Prix/Payé/Restant preview) doesn't eager-load `client`, so that label would render blank. */
+  readonly initialOption = input<SearchableSelectOption | null>(null);
+
   readonly recorded = output<void>();
   readonly cancelled = output<void>();
 
@@ -49,6 +63,16 @@ export class NouveauFraisFormComponent {
 
   constructor() {
     this.form.controls.dossierId.valueChanges.subscribe(() => this.onDossierSelected());
+    effect(() => {
+      if (this.open()) {
+        this.form.reset({
+          dossierId: this.initialDossierId(),
+          montant: null,
+          datePaiement: new Date().toISOString().slice(0, 10),
+          note: '',
+        });
+      }
+    });
   }
 
   protected readonly dossierSearch = (query: string): Observable<SearchableSelectOption[]> =>

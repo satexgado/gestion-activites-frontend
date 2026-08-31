@@ -324,6 +324,15 @@ ds-card.table-card {
   font-weight: var(--font-weight-semibold);
 }
 
+.frais-table__row-actions {
+  text-align: center;
+  white-space: nowrap;
+}
+
+.frais-table__row-actions-empty {
+  color: var(--color-text-tertiary);
+}
+
 .frais-cards {
   display: none;
   flex-direction: column;
@@ -375,6 +384,12 @@ ds-card.table-card {
   span:last-child {
     font-size: var(--text-sm);
   }
+}
+
+.frais-card__actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
 }
 
 @include bp.until(md) {

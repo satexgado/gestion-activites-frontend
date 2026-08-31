@@ -77,6 +77,15 @@ export class DocumentTypeListComponent implements OnInit, OnDestroy {
     this.load();
   }
 
+  /** Mirrors DocumentTypeController::destroy()'s 3-condition guard — one message at a time,
+   * same convention as role-list's userCount tooltip. */
+  protected deleteBlockedReason(documentType: DocumentType): string | null {
+    if (documentType.verrouille) return 'Type système verrouillé — ne peut pas être supprimé.';
+    if (documentType.usedByTemplateCount) return 'Utilisé par un modèle de processus — ne peut pas être supprimé.';
+    if (documentType.usedByDocumentCount) return 'Utilisé sur au moins une pièce jointe — ne peut pas être supprimé.';
+    return null;
+  }
+
   protected deleteDocumentType(documentType: DocumentType): void {
     this.confirmDialog
       .confirm({

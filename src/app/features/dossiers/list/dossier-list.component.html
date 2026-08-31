@@ -171,8 +171,8 @@
                     <button
                       type="button"
                       class="icon-btn icon-btn--danger"
-                      [disabled]="offlineMode()"
-                      [title]="offlineMode() ? 'Indisponible hors-ligne' : 'Supprimer'"
+                      [disabled]="offlineMode() || !!deleteBlockedReason(dossier)"
+                      [title]="offlineMode() ? 'Indisponible hors-ligne' : (deleteBlockedReason(dossier) ?? 'Supprimer')"
                       aria-label="Supprimer"
                       (click)="deleteDossier(dossier)"
                     >
@@ -221,7 +221,14 @@
                 <button type="button" class="icon-btn" title="Aperçu rapide" aria-label="Aperçu rapide" (click)="openDossierPreview(dossier)"><i class="fas fa-search-plus"></i></button>
                 <a [routerLink]="['/dossiers', dossier.id]" class="icon-btn" title="Voir le détail" aria-label="Voir le détail"><i class="fas fa-eye"></i></a>
                 @if (authService.hasPermission(Permission.DossiersWrite)) {
-                  <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" aria-label="Supprimer" (click)="deleteDossier(dossier)">
+                  <button
+                    type="button"
+                    class="icon-btn icon-btn--danger"
+                    [disabled]="!!deleteBlockedReason(dossier)"
+                    [title]="deleteBlockedReason(dossier) ?? 'Supprimer'"
+                    aria-label="Supprimer"
+                    (click)="deleteDossier(dossier)"
+                  >
                     <i class="fas fa-trash"></i>
                   </button>
                 }

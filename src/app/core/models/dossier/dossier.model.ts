@@ -77,6 +77,8 @@ export interface DossierProcessTemplateSummary {
 export interface DossierClientSummary {
   id: number;
   displayName: string;
+  /** Staff-only (see DossierResource's $isStaff gate) — absent from portal responses. */
+  telephone?: string;
 }
 
 export interface DossierTarifSpecifiqueSummary {
@@ -124,6 +126,9 @@ export interface Dossier {
   totalFrais?: number;
   marge?: number | null;
   depenses?: Depense[];
+  /** Staff-only, list responses only (see DossierController::index withCount) — mirrors the destroy() guard. */
+  paiementsCount?: number;
+  depensesCount?: number;
 }
 
 export interface DossierFilter extends BaseFilter {

@@ -245,6 +245,16 @@ export class DossierListComponent implements OnInit, OnDestroy {
     return this.offlineMode();
   }
 
+  /** Mirrors DossierController::destroy()'s guard (paiements OR dépenses) — one message at a
+   * time, same convention as role-list's userCount tooltip. Narrow Pick<> (not the full Dossier)
+   * so it also accepts OfflineDossier<DossierRow> rows — same reason deleteDossier() below only
+   * takes Pick<Dossier, 'id' | 'reference'>. */
+  protected deleteBlockedReason(d: Pick<Dossier, 'paiementsCount' | 'depensesCount'>): string | null {
+    if (d.paiementsCount) return 'Ce dossier a des paiements enregistrés — ne peut pas être supprimé';
+    if (d.depensesCount) return 'Ce dossier a des dépenses enregistrées — ne peut pas être supprimé';
+    return null;
+  }
+
   protected deleteDossier(dossier: Pick<Dossier, 'id' | 'reference'>): void {
     if (this.blockIfOffline()) {
       return;

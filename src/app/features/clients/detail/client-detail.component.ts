@@ -8,6 +8,7 @@ import { VehicleService } from '../../vehicles/data/vehicle.service';
 import { DossierService } from '../../dossiers/data/dossier.service';
 import { ActivityLogService } from '../../admin/activity-log/data/activity-log.service';
 import { Client } from '../../../core/models/client/client.model';
+import { clientDeleteBlockedReason } from '../../../core/utils/client-delete-guard.util';
 import { Vehicle } from '../../../core/models/vehicle/vehicle.model';
 import { Dossier, FinancialStatus } from '../../../core/models/dossier/dossier.model';
 import { ActivityLog } from '../../../core/models/admin/activity-log.model';
@@ -52,6 +53,7 @@ export class ClientDetailComponent implements OnInit {
   private readonly deferredDelete = inject(DeferredDeleteService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly authService = inject(AuthService);
+  protected readonly clientDeleteBlockedReason = clientDeleteBlockedReason;
   protected readonly Permission = Permission;
 
   /** Concurrent-edit detection — see loadClient()/reloadAfterRemoteUpdate() below. */

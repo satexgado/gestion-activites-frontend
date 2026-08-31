@@ -47,11 +47,19 @@
   </div>
 
   @if (!loading() && rows().length === 0) {
-    <app-empty-state
-      icon="fas fa-user-shield"
-      title="Aucun utilisateur"
-      message="Créez le premier compte pour donner accès à l'application."
-    />
+    @if (search() || roleFilter() || statusFilter()) {
+      <app-empty-state
+        icon="fas fa-user-shield"
+        title="Aucun résultat"
+        message="Aucun utilisateur ne correspond à cette recherche ou ces filtres."
+      />
+    } @else {
+      <app-empty-state
+        icon="fas fa-user-shield"
+        title="Aucun utilisateur"
+        message="Créez le premier compte pour donner accès à l'application."
+      />
+    }
   } @else {
     <div class="users-table">
       <table>
@@ -83,7 +91,15 @@
             }
           } @else {
             @for (user of rows(); track user.id) {
-              <tr>
+              <tr
+                class="users-table__row"
+                role="button"
+                tabindex="0"
+                [attr.aria-label]="'Aperçu de ' + user.name"
+                (click)="openUserPreview(user)"
+                (keydown.enter)="openUserPreview(user)"
+                (keydown.space)="openUserPreview(user); $event.preventDefault()"
+              >
                 <td>
                   <div class="user-identity">
                     <ds-avatar [name]="user.name" />
@@ -97,26 +113,24 @@
                 <td>
                   <ds-badge [variant]="user.isActive ? 'success' : 'neutral'">{{ user.isActive ? 'Actif' : 'Désactivé' }}</ds-badge>
                 </td>
-                <td class="actions-col">
-                  <button type="button" class="icon-btn" title="Aperçu du rôle" aria-label="Aperçu du rôle" (click)="openUserPreview(user)">
-                    <i class="fas fa-search-plus"></i>
-                  </button>
+                <td class="actions-col" (click)="$event.stopPropagation()">
                   <a [routerLink]="[user.id]" class="icon-btn" title="Voir" aria-label="Voir">
                     <i class="fas fa-eye"></i>
                   </a>
                   <a [routerLink]="[user.id, 'edit']" class="icon-btn" title="Modifier" aria-label="Modifier">
                     <i class="fas fa-pen"></i>
                   </a>
-                  <button
-                    type="button"
-                    class="icon-btn"
-                    [class.icon-btn--danger]="user.isActive"
-                    [title]="user.isActive ? 'Désactiver' : 'Réactiver'"
-                    [attr.aria-label]="user.isActive ? 'Désactiver' : 'Réactiver'"
-                    (click)="toggleStatus(user)"
-                  >
-                    <i class="fas" [class.fa-toggle-off]="user.isActive" [class.fa-toggle-on]="!user.isActive"></i>
-                  </button>
+                  <ds-dropdown-menu ariaLabel="Actions sur cet utilisateur">
+                    <button
+                      type="button"
+                      class="ds-dropdown-menu__item"
+                      [class.ds-dropdown-menu__item--danger]="user.isActive"
+                      (click)="toggleStatus(user)"
+                    >
+                      <i class="fas" [class.fa-ban]="user.isActive" [class.fa-check]="!user.isActive"></i>
+                      {{ user.isActive ? 'Désactiver' : 'Réactiver' }}
+                    </button>
+                  </ds-dropdown-menu>
                 </td>
               </tr>
             }
@@ -145,7 +159,15 @@
         }
       } @else {
         @for (user of rows(); track user.id) {
-          <li class="user-card">
+          <li
+            class="user-card"
+            role="button"
+            tabindex="0"
+            [attr.aria-label]="'Aperçu de ' + user.name"
+            (click)="openUserPreview(user)"
+            (keydown.enter)="openUserPreview(user)"
+            (keydown.space)="openUserPreview(user); $event.preventDefault()"
+          >
             <div class="user-card__header">
               <ds-avatar [name]="user.name" size="lg" />
               <div class="user-card__identity">
@@ -157,26 +179,24 @@
 
             <div class="user-card__footer">
               <span class="text-sm user-card__role">{{ user.roleLabel }}</span>
-              <div class="user-card__actions">
-                <button type="button" class="icon-btn" title="Aperçu du rôle" aria-label="Aperçu du rôle" (click)="openUserPreview(user)">
-                  <i class="fas fa-search-plus"></i>
-                </button>
+              <div class="user-card__actions" (click)="$event.stopPropagation()">
                 <a [routerLink]="[user.id]" class="icon-btn" title="Voir" aria-label="Voir">
                   <i class="fas fa-eye"></i>
                 </a>
                 <a [routerLink]="[user.id, 'edit']" class="icon-btn" title="Modifier" aria-label="Modifier">
                   <i class="fas fa-pen"></i>
                 </a>
-                <button
-                  type="button"
-                  class="icon-btn"
-                  [class.icon-btn--danger]="user.isActive"
-                  [title]="user.isActive ? 'Désactiver' : 'Réactiver'"
-                  [attr.aria-label]="user.isActive ? 'Désactiver' : 'Réactiver'"
-                  (click)="toggleStatus(user)"
-                >
-                  <i class="fas" [class.fa-toggle-off]="user.isActive" [class.fa-toggle-on]="!user.isActive"></i>
-                </button>
+                <ds-dropdown-menu ariaLabel="Actions sur cet utilisateur">
+                  <button
+                    type="button"
+                    class="ds-dropdown-menu__item"
+                    [class.ds-dropdown-menu__item--danger]="user.isActive"
+                    (click)="toggleStatus(user)"
+                  >
+                    <i class="fas" [class.fa-ban]="user.isActive" [class.fa-check]="!user.isActive"></i>
+                    {{ user.isActive ? 'Désactiver' : 'Réactiver' }}
+                  </button>
+                </ds-dropdown-menu>
               </div>
             </div>
           </li>

@@ -21,6 +21,8 @@ import { NotificationService } from '../../../core/services/notification.service
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { UndoToastService } from '../../../shared/ui/undo-toast/undo-toast.service';
 import { DeferredDeleteService } from '../../../core/services/deferred-delete.service';
+import { AuthService } from '../../../core/services/auth.service';
+import { Permission } from '../../../core/models/auth/permission.enum';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/ds-pagination.component';
@@ -62,6 +64,8 @@ export class FichierListComponent implements OnInit, OnDestroy {
   private readonly clientService = inject(ClientService);
   private readonly documentTypeService = inject(DocumentTypeService);
   private readonly notifications = inject(NotificationService);
+  protected readonly authService = inject(AuthService);
+  protected readonly Permission = Permission;
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly undoToast = inject(UndoToastService);
   private readonly deferredDelete = inject(DeferredDeleteService);

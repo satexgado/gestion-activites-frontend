@@ -114,6 +114,15 @@ ds-card.list-card {
   }
 }
 
+.users-table__row {
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px var(--focus-ring);
+  }
+}
+
 .actions-col {
   width: 1%;
   white-space: nowrap;
@@ -190,6 +199,16 @@ ds-card.list-card {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   padding: var(--space-4);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-surface-2);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--focus-ring);
+  }
 }
 
 .user-card__header {

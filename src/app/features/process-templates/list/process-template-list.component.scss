@@ -39,3 +39,20 @@ ds-card.list-card {
   width: 180px;
   height: 12px;
 }
+
+// ---- Coherence alerts (code d'étape dupliqué/vide, pièce orpheline) — voir
+// core/utils/process-template-coherence.util.ts, même algorithme que le widget Dashboard. ----
+.rule-row__alerts {
+  list-style: none;
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--text-xs);
+  color: var(--color-danger-text);
+
+  i {
+    margin-right: var(--space-1);
+  }
+}

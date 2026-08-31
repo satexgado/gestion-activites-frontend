@@ -213,6 +213,7 @@
                 type="button"
                 class="titulaire-card__actions-link titulaire-card__actions-link--danger"
                 [disabled]="!!titulaire.vehiclesCount"
+                [title]="titulaire.vehiclesCount ? 'Associé à des véhicules — ne peut pas être supprimé' : 'Supprimer'"
                 (click)="deleteTitulaire(titulaire)"
               >
                 <i class="fas fa-trash"></i> Supprimer

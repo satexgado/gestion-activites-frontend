@@ -99,7 +99,13 @@
         <a [routerLink]="['/clients', c.id, 'edit']" class="btn btn--secondary">
           <i class="fas fa-pen"></i> Modifier
         </a>
-        <button type="button" class="btn btn--danger" (click)="deleteClient()">
+        <button
+          type="button"
+          class="btn btn--danger"
+          [disabled]="!!clientDeleteBlockedReason(c)"
+          [title]="clientDeleteBlockedReason(c)"
+          (click)="deleteClient()"
+        >
           <i class="fas fa-trash"></i> Supprimer
         </button>
       }

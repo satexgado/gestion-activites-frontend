@@ -31,6 +31,8 @@ export interface ProcessTemplate {
   documentsRequis: TemplateDocumentRequirement[];
   /** Only present on list responses (index() eager-counts it) — total dossiers ever created for this template. */
   dossiersCount?: number;
+  /** Only present on list responses — combined TarifBase+TarifSpecifique rows referencing this template. */
+  tarifsCount?: number;
   createdAt: string;
   updatedAt: string;
 }

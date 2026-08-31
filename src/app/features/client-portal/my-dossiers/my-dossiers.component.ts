@@ -97,11 +97,10 @@ export class MyDossiersComponent implements OnInit {
     });
   }
 
-  /** Widget "Refaire une demande similaire" — the whole card is already an <a>, so this must
-   * be a button that swallows the click instead of a nested (invalid) anchor. */
-  protected redoRequest(event: Event, dossier: PortalDossierRow): void {
-    event.preventDefault();
-    event.stopPropagation();
+  /** Widget "Refaire une demande similaire" — the card itself is a role="link" div (not a real
+   * <a>, see template), so this button is a valid sibling; the template stops propagation on
+   * click so this navigation doesn't also trigger the card's own click-to-detail handler. */
+  protected redoRequest(dossier: PortalDossierRow): void {
     this.router.navigate(['/portal/demande'], {
       queryParams: { vehicleId: dossier.vehicleId, processTemplateId: dossier.processTemplateId },
     });

@@ -3,6 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { EmptyStateComponent, PreviewDrawerComponent } from '../../../shared';
 import { ClientService } from '../data/client.service';
 import { Client, ClientType } from '../../../core/models/client/client.model';
+import { clientDeleteBlockedReason } from '../../../core/utils/client-delete-guard.util';
 import { ClientFilter } from '../../../core/models/client/client-filter.model';
 import { clientDisplayName } from '../../../core/utils/client-display-name.util';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
@@ -60,6 +61,7 @@ export class ClientListComponent implements OnInit, OnDestroy {
   private readonly offlineCache = inject(OfflineReadCacheService);
   protected readonly authService = inject(AuthService);
   protected readonly Permission = Permission;
+  protected readonly clientDeleteBlockedReason = clientDeleteBlockedReason;
 
   /** Bloc 3 PWA — true once a load falls back to the last known snapshot after a network failure. */
   protected readonly offlineMode = signal(false);

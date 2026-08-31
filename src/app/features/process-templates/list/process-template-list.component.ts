@@ -14,6 +14,7 @@ import { ScrollMemoryService } from '../../../core/services/scroll-memory.servic
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/ds-pagination.component';
+import { processTemplateAlerts } from '../../../core/utils/process-template-coherence.util';
 
 @Component({
   selector: 'app-process-template-list',
@@ -30,6 +31,7 @@ export class ProcessTemplateListComponent implements OnInit, OnDestroy {
   private static readonly SCROLL_KEY = 'process-template-list';
   protected readonly authService = inject(AuthService);
   protected readonly Permission = Permission;
+  protected readonly processTemplateAlerts = processTemplateAlerts;
 
   protected readonly rows = signal<ProcessTemplate[]>([]);
   protected readonly meta = signal<PaginationMeta | null>(null);
@@ -75,6 +77,18 @@ export class ProcessTemplateListComponent implements OnInit, OnDestroy {
     this.sortDirection.set(next);
     this.filter = { ...this.filter, direction: next };
     this.load();
+  }
+
+  /** Mirrors ProcessTemplateController::destroy()'s guard (dossiers OR tarifs) — names the first
+   * blocking condition, same one-message-at-a-time convention as role-list's userCount tooltip. */
+  protected deleteBlockedReason(t: ProcessTemplate): string | null {
+    if (t.dossiersCount) {
+      return `${t.dossiersCount} dossier${t.dossiersCount > 1 ? 's' : ''} utilise${t.dossiersCount > 1 ? 'nt' : ''} ce modèle — ne peut pas être supprimé`;
+    }
+    if (t.tarifsCount) {
+      return 'Des tarifs sont rattachés à ce modèle — ne peut pas être supprimé';
+    }
+    return null;
   }
 
   protected deleteProcessTemplate(processTemplate: ProcessTemplate): void {

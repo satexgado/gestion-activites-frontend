@@ -4,6 +4,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { DsCardComponent } from '../../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../../design-system/ui/ds-badge/ds-badge.component';
 import { DsPaginationComponent } from '../../../../design-system/ui/ds-pagination/ds-pagination.component';
+import { DsDropdownMenuComponent } from '../../../../design-system/ui/ds-dropdown-menu/ds-dropdown-menu.component';
 import { ModalShellComponent } from '../../../../shared/ui/modal-shell/modal-shell.component';
 import { EmptyStateComponent } from '../../../../shared';
 import { DossierService } from '../../../dossiers/data/dossier.service';
@@ -11,6 +12,7 @@ import { Dossier, DossierFilter } from '../../../../core/models/dossier/dossier.
 import { PaginationMeta } from '../../../../core/models/common/pagination.model';
 import { FinanceService, FraisDossierSummary } from '../data/finance.service';
 import { formatFcfa } from '../../../../core/utils/currency.util';
+import { buildWhatsAppHref } from '../../../../core/utils/whatsapp.util';
 import { AuthService } from '../../../../core/services/auth.service';
 import { Permission } from '../../../../core/models/auth/permission.enum';
 import { MONTHS } from '../../../../core/config/months';
@@ -23,6 +25,7 @@ import {
 } from '../../../../core/utils/financial-status.util';
 import { FinancialStatus } from '../../../../core/models/dossier/dossier.model';
 import { NouveauFraisFormComponent } from '../nouveau-frais/nouveau-frais-form.component';
+import { SearchableSelectOption } from '../../../../design-system/ui/ds-searchable-select/ds-searchable-select.component';
 
 /** Shared by "Restant dû"/"Dont en retard" — the only value neither maps to a single FinancialStatus
  * nor (before this const existed) to any STATUS_FILTERS option, which is exactly why opening the
@@ -46,6 +49,7 @@ const STATUS_FILTERS: { value: DisplayFinancialStatus | ''; label: string }[] = 
     DsCardComponent,
     DsBadgeComponent,
     DsPaginationComponent,
+    DsDropdownMenuComponent,
     ModalShellComponent,
     NouveauFraisFormComponent,
     EmptyStateComponent,
@@ -143,6 +147,14 @@ export class FraisDossierListComponent implements OnInit {
   protected readonly financialStatusVariant = financialStatusVariant;
 
   protected readonly nouveauFraisOpen = signal(false);
+  /** Dossier pre-selected when "Enregistrer un paiement" is opened from a row's recouvrement menu
+   * instead of the header button — reset to null on every close so the header button always
+   * reopens on an empty search. */
+  protected readonly paiementDossierId = signal<number | null>(null);
+  /** Built directly from the clicked row (which already has client.displayName) rather than
+   * derived inside the form from its own DossierService.get() fetch, which doesn't eager-load
+   * client — see NouveauFraisFormComponent's initialOption doc comment. */
+  protected readonly paiementInitialOption = signal<SearchableSelectOption | null>(null);
 
   /** Pied de tableau — total sur la page affichée (pas sur l'ensemble filtré, cohérent avec le
    * mockup qui affiche un total correspondant aux lignes visibles). */
@@ -286,12 +298,37 @@ export class FraisDossierListComponent implements OnInit {
   }
 
   protected openNouveauFrais(): void {
+    this.paiementDossierId.set(null);
+    this.paiementInitialOption.set(null);
     this.nouveauFraisOpen.set(true);
   }
 
-  protected onPaiementRecorded(): void {
+  protected openNouveauFraisFor(d: Dossier): void {
+    this.paiementDossierId.set(d.id);
+    this.paiementInitialOption.set({ id: d.id, label: `${d.reference} — ${d.client?.displayName ?? ''}` });
+    this.nouveauFraisOpen.set(true);
+  }
+
+  protected closeNouveauFrais(): void {
     this.nouveauFraisOpen.set(false);
+    this.paiementDossierId.set(null);
+    this.paiementInitialOption.set(null);
+  }
+
+  protected onPaiementRecorded(): void {
+    this.closeNouveauFrais();
     this.load();
+  }
+
+  /** Jours écoulés depuis la création du dossier — équivalent client-side de "joursDeRetard" côté
+   * widget Dashboard "Relances à faire" (DashboardController::relancesAFaire()), affiché seulement
+   * sur les lignes avec un reste dû. */
+  protected joursDeRetard(d: Dossier): number {
+    return Math.floor((Date.now() - new Date(d.dateCreation).getTime()) / 86_400_000);
+  }
+
+  protected whatsappHrefFor(d: Dossier): string | null {
+    return buildWhatsAppHref(d.client?.telephone, `Bonjour, je vous contacte au sujet de votre dossier ${d.reference}.`);
   }
 
   private buildFilter(): DossierFilter {

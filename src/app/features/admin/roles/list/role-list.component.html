@@ -66,9 +66,8 @@
                 <button
                   type="button"
                   class="icon-btn icon-btn--danger"
-                  title="Supprimer"
                   [attr.title]="(role.userCount ?? 0) > 0 ? 'Impossible de supprimer un rôle encore attribué à des utilisateurs.' : 'Supprimer'"
-                  aria-label="Supprimer"
+                  [attr.aria-label]="(role.userCount ?? 0) > 0 ? 'Impossible de supprimer un rôle encore attribué à des utilisateurs.' : 'Supprimer'"
                   [disabled]="(role.userCount ?? 0) > 0"
                   (click)="deleteRole(role)"
                 >

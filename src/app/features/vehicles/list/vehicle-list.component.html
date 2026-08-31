@@ -172,8 +172,8 @@
                   <button
                     type="button"
                     class="ds-dropdown-menu__item ds-dropdown-menu__item--danger"
-                    [disabled]="offlineMode()"
-                    [title]="offlineMode() ? 'Indisponible hors-ligne' : null"
+                    [disabled]="offlineMode() || !!vehicle.dossiersCount"
+                    [title]="offlineMode() ? 'Indisponible hors-ligne' : vehicle.dossiersCount ? 'Ce véhicule a ' + vehicle.dossiersCount + ' dossier' + (vehicle.dossiersCount > 1 ? 's' : '') + ' — ne peut pas être supprimé' : null"
                     (click)="deleteVehicle(vehicle)"
                   >
                     <i class="fas fa-trash"></i> Supprimer

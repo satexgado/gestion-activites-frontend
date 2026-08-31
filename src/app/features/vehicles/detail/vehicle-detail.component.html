@@ -91,7 +91,13 @@
         <a [routerLink]="['/vehicles', v.id, 'edit']" class="btn btn--secondary">
           <i class="fas fa-pen"></i> Modifier
         </a>
-        <button type="button" class="btn btn--danger" (click)="deleteVehicle()">
+        <button
+          type="button"
+          class="btn btn--danger"
+          [disabled]="!!v.dossiersCount"
+          [title]="v.dossiersCount ? 'Ce véhicule a ' + v.dossiersCount + ' dossier' + (v.dossiersCount > 1 ? 's' : '') + ' — ne peut pas être supprimé' : null"
+          (click)="deleteVehicle()"
+        >
           <i class="fas fa-trash"></i> Supprimer
         </button>
       }

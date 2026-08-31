@@ -499,6 +499,22 @@ export class DossierDetailComponent implements OnInit, OnDestroy {
       });
   }
 
+  /** Mirrors DossierController::destroy()'s guard (paiements OR dépenses) — same convention as
+   * the list's deleteBlockedReason(), here using the already-loaded arrays instead of counts.
+   * Accepts the Dossier|OfflineDossier union the detail signal actually holds; an offline
+   * snapshot has its paiements redacted (see OfflineDossier), so it can't tell either way —
+   * writeBlocked() already disables the button in that case regardless of this return value. */
+  protected deleteBlockedReason(d: Dossier | OfflineDossier): string | null {
+    // 'paiements' in d (not the isOfflineDossierDetail() predicate) — OfflineDossier's Omit<>
+    // removes 'paiements' from its declared keys, so this narrows correctly; the predicate
+    // doesn't, since every concrete Dossier is structurally also assignable to OfflineDossier
+    // (Omit only drops required-ness), which collapses the exclusion to `never`.
+    if (!('paiements' in d)) return null;
+    if (d.paiements?.length) return 'Ce dossier a des paiements enregistrés — ne peut pas être supprimé';
+    if (d.depenses?.length) return 'Ce dossier a des dépenses enregistrées — ne peut pas être supprimé';
+    return null;
+  }
+
   protected deleteDossier(): void {
     if (this.blockIfOffline()) {
       return;

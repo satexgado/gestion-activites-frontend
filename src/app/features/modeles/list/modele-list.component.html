@@ -45,7 +45,14 @@
                 <a [routerLink]="[modele.id, 'edit']" class="icon-btn" title="Modifier" aria-label="Modifier">
                   <i class="fas fa-pen"></i>
                 </a>
-                <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" aria-label="Supprimer" (click)="deleteModele(modele)">
+                <button
+                  type="button"
+                  class="icon-btn icon-btn--danger"
+                  [disabled]="!!modele.vehiclesCount"
+                  [title]="modele.vehiclesCount ? 'Utilisé par ' + modele.vehiclesCount + ' véhicule' + (modele.vehiclesCount > 1 ? 's' : '') + ' — ne peut pas être supprimé' : 'Supprimer'"
+                  aria-label="Supprimer"
+                  (click)="deleteModele(modele)"
+                >
                   <i class="fas fa-trash"></i>
                 </button>
               </div>

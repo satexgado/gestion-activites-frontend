@@ -16,6 +16,7 @@ import { DsCardComponent } from '../../../../design-system/ui/ds-card/ds-card.co
 import { DsBadgeComponent } from '../../../../design-system/ui/ds-badge/ds-badge.component';
 import { DsAvatarComponent } from '../../../../design-system/ui/ds-avatar/ds-avatar.component';
 import { DsPaginationComponent } from '../../../../design-system/ui/ds-pagination/ds-pagination.component';
+import { DsDropdownMenuComponent } from '../../../../design-system/ui/ds-dropdown-menu/ds-dropdown-menu.component';
 import { ScrollMemoryService } from '../../../../core/services/scroll-memory.service';
 
 @Component({
@@ -28,6 +29,7 @@ import { ScrollMemoryService } from '../../../../core/services/scroll-memory.ser
     DsBadgeComponent,
     DsAvatarComponent,
     DsPaginationComponent,
+    DsDropdownMenuComponent,
   ],
   templateUrl: './admin-user-list.component.html',
   styleUrl: './admin-user-list.component.scss',

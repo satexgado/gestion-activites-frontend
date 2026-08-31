@@ -74,7 +74,14 @@
 } @else {
   <div class="dossier-cards">
     @for (dossier of rows(); track dossier.id) {
-      <a [routerLink]="['/portal', dossier.id]" class="dossier-card-link">
+      <div
+        class="dossier-card-link"
+        role="link"
+        tabindex="0"
+        [attr.aria-label]="dossier.processLabel + ' — ' + dossier.reference"
+        (click)="router.navigate(['/portal', dossier.id])"
+        (keydown.enter)="router.navigate(['/portal', dossier.id])"
+      >
         <ds-card class="dossier-card">
           <div class="dossier-card__top">
             <div class="dossier-card__title-block">
@@ -119,12 +126,12 @@
           }
 
           @if (isFinalise(dossier) && authService.hasPermission(Permission.PortalRequest)) {
-            <button type="button" class="btn btn--secondary dossier-card__cta" (click)="redoRequest($event, dossier)">
+            <button type="button" class="btn btn--secondary dossier-card__cta" (click)="$event.stopPropagation(); redoRequest(dossier)">
               <i class="fas fa-redo"></i> Refaire cette démarche
             </button>
           }
         </ds-card>
-      </a>
+      </div>
     }
   </div>
 }

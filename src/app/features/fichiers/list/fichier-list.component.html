@@ -305,15 +305,17 @@
           <i class="fas fa-pen"></i> Renommer
         </button>
       }
-      <button
-        type="button"
-        class="btn btn--danger"
-        [disabled]="f.usagesCount > 0"
-        [title]="f.usagesCount > 0 ? 'Détachez ce fichier de tous les dossiers avant de le supprimer' : 'Supprimer définitivement'"
-        (click)="deleteFichier(f)"
-      >
-        <i class="fas fa-trash"></i> Supprimer définitivement
-      </button>
+      @if (authService.hasPermission(Permission.DossiersWrite)) {
+        <button
+          type="button"
+          class="btn btn--danger"
+          [disabled]="f.usagesCount > 0"
+          [title]="f.usagesCount > 0 ? 'Détachez ce fichier de tous les dossiers avant de le supprimer' : 'Supprimer définitivement'"
+          (click)="deleteFichier(f)"
+        >
+          <i class="fas fa-trash"></i> Supprimer définitivement
+        </button>
+      }
     </div>
   }
 </app-preview-drawer>

@@ -219,6 +219,7 @@
           <th class="num">Frais</th>
           <th class="num">Marge</th>
           <th>Statut</th>
+          <th></th>
         </tr>
       </thead>
       <tbody>
@@ -249,6 +250,36 @@
                 {{ displayFinancialStatusLabel(displayFinancialStatus(d)) }}
               </ds-badge>
             </td>
+            <td class="frais-table__row-actions" (click)="$event.stopPropagation()">
+              @if (d.resteDue > 0 || d.client?.telephone) {
+                <ds-dropdown-menu ariaLabel="Actions de recouvrement">
+                  @if (d.resteDue > 0) {
+                    <div class="ds-dropdown-menu__info">{{ joursDeRetard(d) }} jour{{ joursDeRetard(d) > 1 ? 's' : '' }} de retard</div>
+                  }
+                  @if (d.client?.telephone; as tel) {
+                    <div class="ds-dropdown-menu__info">{{ tel }}</div>
+                  }
+                  <div class="ds-dropdown-menu__divider"></div>
+                  @if (d.resteDue > 0) {
+                    <button type="button" class="ds-dropdown-menu__item" (click)="openNouveauFraisFor(d)">
+                      <i class="fas fa-money-bill-wave"></i> Enregistrer un paiement
+                    </button>
+                  }
+                  @if (d.client?.telephone; as tel) {
+                    <a class="ds-dropdown-menu__item" [href]="'tel:' + tel">
+                      <i class="fas fa-phone"></i> Appeler
+                    </a>
+                    @if (whatsappHrefFor(d); as wa) {
+                      <a class="ds-dropdown-menu__item" [href]="wa" target="_blank" rel="noopener">
+                        <i class="fab fa-whatsapp"></i> WhatsApp
+                      </a>
+                    }
+                  }
+                </ds-dropdown-menu>
+              } @else {
+                <span class="text-xs frais-table__row-actions-empty">—</span>
+              }
+            </td>
           </tr>
         }
       </tbody>
@@ -260,6 +291,7 @@
           <td class="num mono text-sm">{{ formatFcfa(totals().resteDue) }}</td>
           <td class="num mono text-sm">{{ formatFcfa(totals().totalFrais) }}</td>
           <td class="num mono text-sm">{{ formatFcfa(totals().marge) }}</td>
+          <td></td>
           <td></td>
         </tr>
       </tfoot>
@@ -290,7 +322,29 @@
           <div><span class="text-xs">Reste dû</span><span class="mono text-sm">{{ d.resteDue > 0 ? formatFcfa(d.resteDue) : '—' }}</span></div>
           <div><span class="text-xs">Frais</span><span class="mono text-sm">{{ formatFcfa(d.totalFrais ?? 0) }}</span></div>
           <div><span class="text-xs">Marge</span><span class="mono text-sm">{{ d.prix !== null ? formatFcfa(d.marge) : '—' }}</span></div>
+          @if (d.resteDue > 0) {
+            <div><span class="text-xs">Retard</span><span class="mono text-sm">{{ joursDeRetard(d) }} j</span></div>
+          }
         </div>
+        @if (d.resteDue > 0 || d.client?.telephone) {
+          <div class="frais-card__actions">
+            @if (d.resteDue > 0) {
+              <button type="button" class="icon-btn" title="Enregistrer un paiement" (click)="$event.stopPropagation(); openNouveauFraisFor(d)">
+                <i class="fas fa-money-bill-wave"></i>
+              </button>
+            }
+            @if (d.client?.telephone; as tel) {
+              <a class="icon-btn" [href]="'tel:' + tel" title="Appeler" (click)="$event.stopPropagation()">
+                <i class="fas fa-phone"></i>
+              </a>
+              @if (whatsappHrefFor(d); as wa) {
+                <a class="icon-btn" [href]="wa" target="_blank" rel="noopener" title="WhatsApp" (click)="$event.stopPropagation()">
+                  <i class="fab fa-whatsapp"></i>
+                </a>
+              }
+            }
+          </div>
+        }
       </li>
     }
   </ul>
@@ -301,6 +355,12 @@
 </ds-card>
 }
 
-<app-modal-shell [open]="nouveauFraisOpen()" title="Enregistrer un paiement" (closed)="nouveauFraisOpen.set(false)">
-  <app-nouveau-frais-form (recorded)="onPaiementRecorded()" (cancelled)="nouveauFraisOpen.set(false)" />
+<app-modal-shell [open]="nouveauFraisOpen()" title="Enregistrer un paiement" (closed)="closeNouveauFrais()">
+  <app-nouveau-frais-form
+    [open]="nouveauFraisOpen()"
+    [initialDossierId]="paiementDossierId()"
+    [initialOption]="paiementInitialOption()"
+    (recorded)="onPaiementRecorded()"
+    (cancelled)="closeNouveauFrais()"
+  />
 </app-modal-shell>

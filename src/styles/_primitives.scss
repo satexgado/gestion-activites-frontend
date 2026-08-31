@@ -450,6 +450,15 @@
   margin: var(--space-1) 0;
 }
 
+// Non-interactive info line at the top of a menu (e.g. "N jours de retard" before the actions) —
+// same padding/font as .ds-dropdown-menu__item but no hover/cursor, since it's not clickable.
+.ds-dropdown-menu__info {
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
+  white-space: nowrap;
+}
+
 // ---- Detail page shell — back link, header, two-column layout, section
 // cards, key/value info list. Shared by every "/{resource}/:id" screen
 // (dossier, client, vehicle detail). ----

@@ -10,9 +10,16 @@
         <h2 class="text-xl">Nouvelle demande</h2>
       </div>
 
-      <div class="field numbered-field">
+      <app-draft-recovery-banner
+        [visible]="draft.draftAvailable()"
+        [savedAt]="draft.draftSavedAt()"
+        (restore)="draft.restore()"
+        (discard)="draft.discard()"
+      />
+
+      <div class="field">
         <label for="processTemplateId">
-          <span class="numbered-field__badge">1</span> Type de démarche <span class="required">*</span>
+          Type de démarche <span class="required">*</span>
           @if (form.controls.processTemplateId.valid && form.controls.processTemplateId.touched) {
             <i class="fas fa-check field-success-icon" aria-hidden="true"></i>
           }
@@ -32,8 +39,8 @@
         }
       </div>
 
-      <div class="field numbered-field">
-        <label for="vehicleId"><span class="numbered-field__badge">2</span> Véhicule <span class="required">*</span></label>
+      <div class="field">
+        <label for="vehicleId">Véhicule <span class="required">*</span></label>
 
         @if (!addingVehicle()) {
           <ds-searchable-select
@@ -42,19 +49,13 @@
             [placeholder]="vehiclesLoading() ? 'Chargement de vos véhicules…' : 'Choisir un véhicule'"
             [options]="vehicleOptions()"
             [uiDisabled]="vehiclesLoading()"
-            [errorMessage]="!vehiclesLoading() && !form.controls.vehicleId.value && form.controls.processTemplateId.touched ? 'Véhicule requis.' : null"
+            [errorMessage]="!vehiclesLoading() && !form.controls.vehicleId.value && form.controls.vehicleId.touched ? 'Véhicule requis.' : null"
           />
 
           <button type="button" class="btn btn--ghost vehicle-toggle" (click)="toggleAddVehicle()">
             <i class="fas fa-plus"></i> Ajouter un nouveau véhicule
           </button>
         } @else {
-          <app-draft-recovery-banner
-            [visible]="draft.draftAvailable()"
-            [savedAt]="draft.draftSavedAt()"
-            (restore)="draft.restore()"
-            (discard)="draft.discard()"
-          />
           <div class="new-vehicle-fields" [formGroup]="newVehicleForm">
             <div class="form-grid">
               <div class="field">
@@ -254,10 +255,17 @@
     </ds-card>
 
     <div class="form-footer">
-      <a routerLink="/portal" class="btn btn--secondary">Annuler</a>
-      <button type="submit" class="btn btn--primary" [disabled]="saving()">
-        {{ saving() ? 'Envoi…' : 'Envoyer la demande' }}
-      </button>
+      @if (form.invalid && form.touched) {
+        <span class="form-footer__error" role="alert">
+          <i class="fas fa-exclamation-circle"></i> {{ invalidFieldsCount() }} champ{{ invalidFieldsCount() > 1 ? 's' : '' }} à corriger
+        </span>
+      }
+      <div class="form-footer__actions">
+        <a routerLink="/portal" class="btn btn--secondary">Annuler</a>
+        <button type="submit" class="btn btn--primary" [disabled]="saving()">
+          {{ saving() ? 'Envoi…' : 'Envoyer la demande' }}
+        </button>
+      </div>
     </div>
   </form>
 </div>
