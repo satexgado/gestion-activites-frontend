@@ -64,7 +64,7 @@
     }
   </div>
 
-  <ds-dropdown-menu ariaLabel="Exporter" variant="labeled" label="Exporter">
+  <ds-dropdown-menu ariaLabel="Exporter" variant="labeled" label="Exporter" [busy]="exporting()">
     <button type="button" class="ds-dropdown-menu__item" (click)="onExportExcel()">
       <i class="fas fa-file-export"></i> Excel — résultats affichés
     </button>

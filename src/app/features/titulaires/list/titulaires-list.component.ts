@@ -1,4 +1,5 @@
 import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { finalize } from 'rxjs';
 import { RouterLink } from '@angular/router';
 import { EmptyStateComponent, PreviewDrawerComponent } from '../../../shared';
 import { TitulaireService } from '../../vehicles/data/titulaire.service';
@@ -63,6 +64,7 @@ export class TitulairesListComponent implements OnInit, OnDestroy {
 
   /** No fetch needed — the row already carries every field the preview shows (list response). */
   protected readonly previewOpen = signal(false);
+  protected readonly exporting = signal(false);
   protected readonly previewTitulaire = signal<Titulaire | null>(null);
 
   private filter: TitulaireFilter = { page: 1, per_page: 10 };
@@ -163,15 +165,23 @@ export class TitulairesListComponent implements OnInit, OnDestroy {
   }
 
   protected onExportExcel(): void {
-    this.importExportService.exportData('titulaires', this.filter).subscribe((blob) => {
-      downloadBlob(blob, 'titulaires_export.xlsx');
-    });
+    this.exporting.set(true);
+    this.importExportService
+      .exportData('titulaires', this.filter)
+      .pipe(finalize(() => this.exporting.set(false)))
+      .subscribe((blob) => {
+        downloadBlob(blob, 'titulaires_export.xlsx');
+      });
   }
 
   protected onExportAll(): void {
-    this.importExportService.exportData('titulaires', {}, true).subscribe((blob) => {
-      downloadBlob(blob, 'titulaires_export.xlsx');
-    });
+    this.exporting.set(true);
+    this.importExportService
+      .exportData('titulaires', {}, true)
+      .pipe(finalize(() => this.exporting.set(false)))
+      .subscribe((blob) => {
+        downloadBlob(blob, 'titulaires_export.xlsx');
+      });
   }
 
   private load(restoreScroll = false): void {

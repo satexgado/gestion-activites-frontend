@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { PortalDossierService } from '../data/portal-dossier.service';
@@ -59,6 +59,22 @@ export class DossierRequestComponent implements OnInit {
   protected readonly titulaires = signal<Titulaire[]>([]);
   /** True once the user has unchecked "le client est le titulaire" but neither picked an existing titulaire nor filled the new-tiers fields. */
   protected readonly titulaireIncomplete = signal(false);
+
+  constructor() {
+    // vehicleId only matters in "pick an existing vehicle" mode — in "add a new vehicle inline"
+    // mode the new-vehicle sub-form governs validity instead. A real conditional validator (rather
+    // than the ad-hoc !value checks this used to rely on) makes form.invalid/invalidFieldsCount()
+    // correctly reflect a missing vehicle, instead of silently never counting it.
+    effect(() => {
+      const vehicleIdControl = this.form.controls.vehicleId;
+      if (this.addingVehicle()) {
+        vehicleIdControl.clearValidators();
+      } else {
+        vehicleIdControl.setValidators(Validators.required);
+      }
+      vehicleIdControl.updateValueAndValidity({ emitEvent: false });
+    });
+  }
 
   /** ds-searchable-select options for Véhicule — already scoped to "my own vehicles" (small, bounded set), simple client-side filtering, no suggestions (portal users have no récents/fréquents signal). */
   protected readonly vehicleOptions = computed<SearchableSelectOption[]>(() =>
@@ -184,7 +200,7 @@ export class DossierRequestComponent implements OnInit {
   protected submit(): void {
     const addingVehicle = this.addingVehicle();
 
-    if (this.form.controls.processTemplateId.invalid || (addingVehicle && this.newVehicleForm.invalid) || (!addingVehicle && !this.form.controls.vehicleId.value)) {
+    if (this.form.invalid || (addingVehicle && this.newVehicleForm.invalid)) {
       this.form.markAllAsTouched();
       this.newVehicleForm.markAllAsTouched();
       return;

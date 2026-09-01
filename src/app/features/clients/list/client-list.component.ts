@@ -1,4 +1,5 @@
 import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { finalize } from 'rxjs';
 import { Router, RouterLink } from '@angular/router';
 import { EmptyStateComponent, PreviewDrawerComponent } from '../../../shared';
 import { ClientService } from '../data/client.service';
@@ -86,6 +87,7 @@ export class ClientListComponent implements OnInit, OnDestroy {
 
   /** No fetch needed — the row already carries every field the preview shows (list response). */
   protected readonly previewOpen = signal(false);
+  protected readonly exporting = signal(false);
   protected readonly previewClient = signal<Client | null>(null);
 
   private filter: ClientFilter = { page: 1, per_page: 10 };
@@ -182,18 +184,26 @@ export class ClientListComponent implements OnInit, OnDestroy {
     if (this.blockIfOffline()) {
       return;
     }
-    this.importExportService.exportData('clients', this.filter).subscribe((blob) => {
-      downloadBlob(blob, 'clients_export.xlsx');
-    });
+    this.exporting.set(true);
+    this.importExportService
+      .exportData('clients', this.filter)
+      .pipe(finalize(() => this.exporting.set(false)))
+      .subscribe((blob) => {
+        downloadBlob(blob, 'clients_export.xlsx');
+      });
   }
 
   protected onExportAll(): void {
     if (this.blockIfOffline()) {
       return;
     }
-    this.importExportService.exportData('clients', {}, true).subscribe((blob) => {
-      downloadBlob(blob, 'clients_export.xlsx');
-    });
+    this.exporting.set(true);
+    this.importExportService
+      .exportData('clients', {}, true)
+      .pipe(finalize(() => this.exporting.set(false)))
+      .subscribe((blob) => {
+        downloadBlob(blob, 'clients_export.xlsx');
+      });
   }
 
   /** Bloc 3 PWA — explicit message rather than a silent failure once a write action is attempted while serving the offline snapshot. */

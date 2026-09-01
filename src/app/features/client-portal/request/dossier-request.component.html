@@ -49,7 +49,7 @@
             [placeholder]="vehiclesLoading() ? 'Chargement de vos véhicules…' : 'Choisir un véhicule'"
             [options]="vehicleOptions()"
             [uiDisabled]="vehiclesLoading()"
-            [errorMessage]="!vehiclesLoading() && !form.controls.vehicleId.value && form.controls.vehicleId.touched ? 'Véhicule requis.' : null"
+            [errorMessage]="!vehiclesLoading() && form.controls.vehicleId.invalid && form.controls.vehicleId.touched ? 'Véhicule requis.' : null"
           />
 
           <button type="button" class="btn btn--ghost vehicle-toggle" (click)="toggleAddVehicle()">

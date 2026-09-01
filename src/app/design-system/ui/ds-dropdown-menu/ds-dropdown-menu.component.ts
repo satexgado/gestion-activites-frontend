@@ -23,11 +23,12 @@ export class DsDropdownMenuComponent {
   readonly label = input('Actions');
   readonly align = input<'start' | 'end'>('end');
   readonly disabled = input(false);
+  readonly busy = input(false);
 
   protected readonly open = signal(false);
 
   protected toggle(): void {
-    if (this.disabled()) return;
+    if (this.disabled() || this.busy()) return;
     this.open.set(!this.open());
   }
 

@@ -2,10 +2,11 @@ import { Component, ElementRef, HostListener, OnInit, ViewChild, computed, injec
 import { DecimalPipe, UpperCasePipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Observable, map, tap } from 'rxjs';
+import { Observable, finalize, map, tap } from 'rxjs';
 import { DsCardComponent } from '../../../../design-system/ui/ds-card/ds-card.component';
 import { DsAvatarComponent } from '../../../../design-system/ui/ds-avatar/ds-avatar.component';
 import { DsPaginationComponent } from '../../../../design-system/ui/ds-pagination/ds-pagination.component';
+import { DsDropdownMenuComponent } from '../../../../design-system/ui/ds-dropdown-menu/ds-dropdown-menu.component';
 import { ModalShellComponent } from '../../../../shared/ui/modal-shell/modal-shell.component';
 import { EmptyStateComponent } from '../../../../shared';
 import {
@@ -24,6 +25,8 @@ import { DossierService } from '../../../dossiers/data/dossier.service';
 import { Depense, DepenseSuggestionOption } from '../../../../core/models/depense/depense.model';
 import { PaginationMeta } from '../../../../core/models/common/pagination.model';
 import { formatFcfa } from '../../../../core/utils/currency.util';
+import { ImportExportService } from '../../../admin/import-export/data/import-export.service';
+import { downloadBlob } from '../../../../core/utils/download-blob.util';
 
 interface DepenseDayGroup {
   label: string;
@@ -40,6 +43,7 @@ interface DepenseDayGroup {
     DsCardComponent,
     DsAvatarComponent,
     DsPaginationComponent,
+    DsDropdownMenuComponent,
     ModalShellComponent,
     DsSearchableSelectComponent,
     EmptyStateComponent,
@@ -52,6 +56,7 @@ export class DepenseListComponent implements OnInit {
   private readonly depenseListService = inject(DepenseListService);
   private readonly depenseService = inject(DepenseService);
   private readonly dossierService = inject(DossierService);
+  private readonly importExportService = inject(ImportExportService);
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly notifications = inject(NotificationService);
   protected readonly authService = inject(AuthService);
@@ -106,6 +111,7 @@ export class DepenseListComponent implements OnInit {
 
   protected readonly formOpen = signal(false);
   protected readonly saving = signal(false);
+  protected readonly exporting = signal(false);
 
   protected readonly form = this.fb.group({
     dossierId: this.fb.control<number | null>(null, Validators.required),
@@ -302,7 +308,27 @@ export class DepenseListComponent implements OnInit {
       });
   }
 
-  private buildFilter(): DepensesFilter {
+  protected onExportExcel(): void {
+    this.exporting.set(true);
+    this.importExportService
+      .exportData('depenses', this.buildFilter())
+      .pipe(finalize(() => this.exporting.set(false)))
+      .subscribe((blob) => {
+        downloadBlob(blob, 'depenses_export.xlsx');
+      });
+  }
+
+  protected onExportAll(): void {
+    this.exporting.set(true);
+    this.importExportService
+      .exportData('depenses', {}, true)
+      .pipe(finalize(() => this.exporting.set(false)))
+      .subscribe((blob) => {
+        downloadBlob(blob, 'depenses_export.xlsx');
+      });
+  }
+
+  protected buildFilter(): DepensesFilter {
     const filter: DepensesFilter = {
       page: this.page(),
       per_page: 50,

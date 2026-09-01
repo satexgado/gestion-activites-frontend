@@ -1,8 +1,9 @@
 export type ImportEntity = 'clients' | 'vehicles' | 'dossiers';
 
 /** Export-only entities have no bulk-import counterpart (no template/preview/commit) — Titulaires
- * are created implicitly via vehicles, never through a standalone import. */
-export type ExportEntity = ImportEntity | 'titulaires';
+ * are created implicitly via vehicles, never through a standalone import; Frais de dossier/Dépenses
+ * are finance views over existing Dossier/Depense data, not something re-importable as-is. */
+export type ExportEntity = ImportEntity | 'titulaires' | 'frais-dossier' | 'depenses';
 
 export type ImportRowStatus = 'valid' | 'warning' | 'error';
 

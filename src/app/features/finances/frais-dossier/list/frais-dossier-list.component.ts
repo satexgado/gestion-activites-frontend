@@ -1,4 +1,5 @@
 import { Component, ElementRef, HostListener, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { finalize } from 'rxjs';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DsCardComponent } from '../../../../design-system/ui/ds-card/ds-card.component';
@@ -26,6 +27,8 @@ import {
 import { FinancialStatus } from '../../../../core/models/dossier/dossier.model';
 import { NouveauFraisFormComponent } from '../nouveau-frais/nouveau-frais-form.component';
 import { SearchableSelectOption } from '../../../../design-system/ui/ds-searchable-select/ds-searchable-select.component';
+import { ImportExportService } from '../../../admin/import-export/data/import-export.service';
+import { downloadBlob } from '../../../../core/utils/download-blob.util';
 
 /** Shared by "Restant dû"/"Dont en retard" — the only value neither maps to a single FinancialStatus
  * nor (before this const existed) to any STATUS_FILTERS option, which is exactly why opening the
@@ -60,6 +63,7 @@ const STATUS_FILTERS: { value: DisplayFinancialStatus | ''; label: string }[] = 
 export class FraisDossierListComponent implements OnInit {
   private readonly dossierService = inject(DossierService);
   private readonly financeService = inject(FinanceService);
+  private readonly importExportService = inject(ImportExportService);
   protected readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   protected readonly authService = inject(AuthService);
@@ -147,6 +151,7 @@ export class FraisDossierListComponent implements OnInit {
   protected readonly financialStatusVariant = financialStatusVariant;
 
   protected readonly nouveauFraisOpen = signal(false);
+  protected readonly exporting = signal(false);
   /** Dossier pre-selected when "Enregistrer un paiement" is opened from a row's recouvrement menu
    * instead of the header button — reset to null on every close so the header button always
    * reopens on an empty search. */
@@ -331,7 +336,27 @@ export class FraisDossierListComponent implements OnInit {
     return buildWhatsAppHref(d.client?.telephone, `Bonjour, je vous contacte au sujet de votre dossier ${d.reference}.`);
   }
 
-  private buildFilter(): DossierFilter {
+  protected onExportExcel(): void {
+    this.exporting.set(true);
+    this.importExportService
+      .exportData('frais-dossier', this.buildFilter())
+      .pipe(finalize(() => this.exporting.set(false)))
+      .subscribe((blob) => {
+        downloadBlob(blob, 'frais-dossier_export.xlsx');
+      });
+  }
+
+  protected onExportAll(): void {
+    this.exporting.set(true);
+    this.importExportService
+      .exportData('frais-dossier', {}, true)
+      .pipe(finalize(() => this.exporting.set(false)))
+      .subscribe((blob) => {
+        downloadBlob(blob, 'frais-dossier_export.xlsx');
+      });
+  }
+
+  protected buildFilter(): DossierFilter {
     const filter: DossierFilter = {
       page: this.page(),
       per_page: 20,

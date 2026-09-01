@@ -1,5 +1,6 @@
 import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { finalize } from 'rxjs';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { EmptyStateComponent, PreviewDrawerComponent } from '../../../shared';
 import { DossierService } from '../data/dossier.service';
@@ -108,6 +109,7 @@ export class DossierListComponent implements OnInit, OnDestroy {
 
   /** No fetch needed — the row already carries every field the preview shows (list response). */
   protected readonly previewOpen = signal(false);
+  protected readonly exporting = signal(false);
   protected readonly previewDossier = signal<OfflineDossier<DossierRow> | null>(null);
 
   private filter: DossierFilter = { page: 1, per_page: 10 };
@@ -223,18 +225,26 @@ export class DossierListComponent implements OnInit, OnDestroy {
     if (this.blockIfOffline()) {
       return;
     }
-    this.importExportService.exportData('dossiers', this.filter).subscribe((blob) => {
-      downloadBlob(blob, 'dossiers_export.xlsx');
-    });
+    this.exporting.set(true);
+    this.importExportService
+      .exportData('dossiers', this.filter)
+      .pipe(finalize(() => this.exporting.set(false)))
+      .subscribe((blob) => {
+        downloadBlob(blob, 'dossiers_export.xlsx');
+      });
   }
 
   protected onExportAll(): void {
     if (this.blockIfOffline()) {
       return;
     }
-    this.importExportService.exportData('dossiers', {}, true).subscribe((blob) => {
-      downloadBlob(blob, 'dossiers_export.xlsx');
-    });
+    this.exporting.set(true);
+    this.importExportService
+      .exportData('dossiers', {}, true)
+      .pipe(finalize(() => this.exporting.set(false)))
+      .subscribe((blob) => {
+        downloadBlob(blob, 'dossiers_export.xlsx');
+      });
   }
 
   /** Bloc 3 PWA — explicit message rather than a silent failure once a write action is attempted while serving the offline snapshot. */

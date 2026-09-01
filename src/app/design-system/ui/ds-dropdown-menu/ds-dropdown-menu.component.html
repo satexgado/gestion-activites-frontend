@@ -5,10 +5,11 @@
       class="icon-btn"
       [attr.aria-label]="ariaLabel()"
       [attr.aria-expanded]="open()"
-      [disabled]="disabled()"
+      [attr.aria-busy]="busy()"
+      [disabled]="disabled() || busy()"
       (click)="toggle()"
     >
-      <i class="fas fa-ellipsis-v"></i>
+      <i class="fas" [class.fa-ellipsis-v]="!busy()" [class.fa-spinner]="busy()" [class.fa-spin]="busy()"></i>
     </button>
   } @else {
     <button
@@ -16,10 +17,11 @@
       class="btn btn--secondary ds-dropdown-menu__labeled-trigger"
       [attr.aria-label]="ariaLabel()"
       [attr.aria-expanded]="open()"
-      [disabled]="disabled()"
+      [attr.aria-busy]="busy()"
+      [disabled]="disabled() || busy()"
       (click)="toggle()"
     >
-      {{ label() }} <i class="fas fa-chevron-down"></i>
+      {{ label() }} <i class="fas" [class.fa-chevron-down]="!busy()" [class.fa-spinner]="busy()" [class.fa-spin]="busy()"></i>
     </button>
   }
 
