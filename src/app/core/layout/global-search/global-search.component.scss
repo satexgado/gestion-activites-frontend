@@ -8,6 +8,10 @@
   position: relative;
   flex: 1;
   max-width: 360px;
+  min-width: 0; // sans ça, un enfant flex garde min-width:auto (dicté par son contenu) —
+                // .topbar ne peut alors jamais le rétrécir sous ~300px, même si l'input
+                // interne a déjà son propre min-width:0 (même défaut déjà corrigé sur
+                // ds-process-stepper et .depenses-main/.depenses-sidebar).
   display: block;
 }
 
