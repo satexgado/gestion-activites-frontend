@@ -58,6 +58,10 @@ export class SidebarNavItemComponent {
   private static readonly VIEWPORT_MARGIN = 8;
   private static readonly FLYOUT_GAP = 8;
 
+  /** Tracks railMode() across ticks (plain field, not a signal) so the rail-entry effect below can
+   * detect the exact deployed→rail transition instead of re-firing on every open() change. */
+  private wasRailMode = false;
+
   // Second, independent subscriber to router.events — BackofficeShellComponent's own raw
   // Subscription (breadcrumb, mobileOpen side effects) is left untouched; router.events is a hot
   // Observable, multiple subscribers is a supported RxJS pattern.
@@ -99,6 +103,24 @@ export class SidebarNavItemComponent {
         this.open.set(false);
         this.clearCloseTimer();
       }
+    });
+
+    // Deployed→rail transition guard: collapsing the sidebar while a group is open in accordion
+    // mode never touched open() before this effect — railMode() flipping true left open() stuck
+    // at true, and the template's rail-mode flyout condition (railMode() && open()) rendered a
+    // floating panel with no position ever computed for it (updateFlyoutPosition() is only ever
+    // called from click/hover handlers, never reached via the accordion), stacking untethered
+    // panels top-left for every group left open. Closes only on the false→true edge (never
+    // rail→deployed) so the auto-open-on-active-route effect above stays the sole authority when
+    // re-expanding — see the plan doc for why closing on every railMode() change would fight it.
+    effect(() => {
+      const rail = this.railMode();
+      if (rail && !this.wasRailMode && this.open()) {
+        this.open.set(false);
+        this.clearCloseTimer();
+        this.flyoutCoordinator.release(this.item().route);
+      }
+      this.wasRailMode = rail;
     });
 
     this.destroyRef.onDestroy(() => {
