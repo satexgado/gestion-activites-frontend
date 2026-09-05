@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { ProcessStepView } from '../../design-system/ui/ds-process-stepper/ds-process-stepper.component';
 import { DossierEvent, DossierProcessTemplateSummary, DossierStatus } from '../models/dossier/dossier.model';
+import { formatStepDate } from './date-format.util';
 
 /** One étape of a dossier's own frozen etapes_snapshot (see DossierProcessTemplateSummary). */
 type DossierStep = DossierProcessTemplateSummary['etapes'][number];
@@ -63,11 +64,11 @@ export function buildProcessSteps(dossier: DossierWithProcessSteps, datePipe: Da
     let auteurId: number | null | undefined;
     let auteurName: string | undefined;
     if (state === 'done' && event) {
-      meta = datePipe.transform(event.createdAt, 'd MMM') ?? undefined;
+      meta = formatStepDate(event.createdAt, datePipe) ?? undefined;
       auteurId = event.auteurId;
       auteurName = event.auteur || undefined;
     } else if (state === 'current' && event) {
-      meta = `En cours depuis le ${datePipe.transform(event.createdAt, 'd MMM')}`;
+      meta = `En cours depuis le ${formatStepDate(event.createdAt, datePipe)}`;
     } else if (state === 'current') {
       // No matching historique event to date it precisely (e.g. étape reached without a
       // recorded transition) — still the current étape, so say so rather than falling through

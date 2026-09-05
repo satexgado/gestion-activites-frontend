@@ -50,37 +50,44 @@
       }
     </button>
 
-    @if (filtersOpen()) {
-      <div class="filters__panel">
+    <div class="filters__panel" [class.filters__panel--hidden]="!filtersOpen()">
+      <div class="filters__field">
+        <label for="filter-status">Statut</label>
+        <select id="filter-status" [value]="statusFilter()" (change)="onStatusFilterChange($any($event.target).value)">
+          <option value="">Tous</option>
+          @for (entry of DOSSIER_STATUS_OPTIONS; track entry[0]) {
+            <option [value]="entry[0]">{{ entry[1].label }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="filters__field">
+        <label for="filter-financial-status">Statut financier</label>
+        <select id="filter-financial-status" [value]="financialStatusFilter()" (change)="onFinancialStatusFilterChange($any($event.target).value)">
+          @for (option of financialStatusFilters; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
+        </select>
+      </div>
+
+      @if (authService.isFullAccess) {
         <div class="filters__field">
-          <label for="filter-status">Statut</label>
-          <select id="filter-status" [value]="statusFilter()" (change)="onStatusFilterChange($any($event.target).value)">
+          <label for="filter-assignee">Agent assigné</label>
+          <select id="filter-assignee" [value]="assigneeFilter()" (change)="onAssigneeFilterChange($any($event.target).value)">
             <option value="">Tous</option>
-            @for (entry of DOSSIER_STATUS_OPTIONS; track entry[0]) {
-              <option [value]="entry[0]">{{ entry[1].label }}</option>
+            @for (user of assignableUsers(); track user.id) {
+              <option [value]="user.id">{{ user.name }}</option>
             }
           </select>
         </div>
+      }
 
-        @if (authService.isFullAccess) {
-          <div class="filters__field">
-            <label for="filter-assignee">Agent assigné</label>
-            <select id="filter-assignee" [value]="assigneeFilter()" (change)="onAssigneeFilterChange($any($event.target).value)">
-              <option value="">Tous</option>
-              @for (user of assignableUsers(); track user.id) {
-                <option [value]="user.id">{{ user.name }}</option>
-              }
-            </select>
-          </div>
-        }
-
-        @if (activeFilterCount() > 0) {
-          <button type="button" class="filters__clear" (click)="clearFilters()">
-            <i class="fas fa-times"></i> Réinitialiser les filtres
-          </button>
-        }
-      </div>
-    }
+      @if (activeFilterCount() > 0) {
+        <button type="button" class="filters__clear" (click)="clearFilters()">
+          <i class="fas fa-times"></i> Réinitialiser les filtres
+        </button>
+      }
+    </div>
   </div>
 
   <ds-dropdown-menu ariaLabel="Exporter" variant="labeled" label="Exporter" [disabled]="offlineMode()" [busy]="exporting()">

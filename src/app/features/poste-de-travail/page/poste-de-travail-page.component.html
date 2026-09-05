@@ -42,8 +42,7 @@
           }
         </button>
 
-        @if (filtersOpen()) {
-          <div class="filters__panel">
+        <div class="filters__panel" [class.filters__panel--hidden]="!filtersOpen()">
             @if (!authService.isFullAccess) {
               <p class="text-xs filters__hint">Vue limitée à vos dossiers assignés.</p>
             }
@@ -54,6 +53,14 @@
                 <option value="completed">Finalisés</option>
                 @for (opt of statusOptions; track opt.value) {
                   <option [value]="opt.value">{{ opt.label }}</option>
+                }
+              </select>
+            </div>
+            <div class="filters__field">
+              <label for="pdt-filter-financial-status">Statut financier</label>
+              <select id="pdt-filter-financial-status" [value]="financialStatusFilter()" (change)="onFinancialStatusFilterChange($any($event.target).value)">
+                @for (option of financialStatusFilters; track option.value) {
+                  <option [value]="option.value">{{ option.label }}</option>
                 }
               </select>
             </div>
@@ -110,8 +117,7 @@
                 <i class="fas fa-times"></i> Réinitialiser les filtres
               </button>
             }
-          </div>
-        }
+        </div>
       </div>
 
       <ds-dropdown-menu ariaLabel="Exporter" variant="labeled" label="Exporter" [busy]="exporting()">

@@ -5,9 +5,10 @@ import { finalize } from 'rxjs';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { EmptyStateComponent, PreviewDrawerComponent } from '../../../shared';
 import { DossierService } from '../data/dossier.service';
-import { Dossier, DossierFilter, DossierStatus } from '../../../core/models/dossier/dossier.model';
+import { Dossier, DossierFilter, DossierStatus, FinancialStatus } from '../../../core/models/dossier/dossier.model';
 import { DOSSIER_STATUS_LABELS, AppRouteData } from '../../../core/config/route-data.types';
 import { dossierStatusVariant } from '../../../core/utils/status-variant.util';
+import { DisplayFinancialStatus, PRIX_NON_DEFINI, displayFinancialStatusLabel } from '../../../core/utils/financial-status.util';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
@@ -28,6 +29,17 @@ import { OfflineReadCacheService } from '../../../core/services/offline-read-cac
 import { isNetworkFailure } from '../../../core/utils/http-network-failure.util';
 import { OfflineDossier, redactDossierFinancials } from '../../../core/utils/dossier-offline-redact.util';
 import { ScrollMemoryService } from '../../../core/services/scroll-memory.service';
+
+/** "Statut financier" filter options — reuses displayFinancialStatusLabel() (single source for
+ * these labels, shared with facturation-card.component.ts) rather than a fourth copy of the
+ * strings, unlike frais-dossier-list.component.ts's own STATUS_FILTERS which abbreviates. */
+const FINANCIAL_STATUS_FILTERS: { value: DisplayFinancialStatus | ''; label: string }[] = [
+  { value: '', label: 'Tous' },
+  { value: FinancialStatus.Paye, label: displayFinancialStatusLabel(FinancialStatus.Paye) },
+  { value: FinancialStatus.PartiellementPaye, label: displayFinancialStatusLabel(FinancialStatus.PartiellementPaye) },
+  { value: FinancialStatus.Impaye, label: displayFinancialStatusLabel(FinancialStatus.Impaye) },
+  { value: PRIX_NON_DEFINI, label: displayFinancialStatusLabel(PRIX_NON_DEFINI) },
+];
 
 /** Dossier row with client/vehicle names resolved up front — never looked up imperatively at render time (see load(), and the NG0100 bug this avoids in vehicle-list). */
 interface DossierRow extends Dossier {
@@ -101,8 +113,12 @@ export class DossierListComponent implements OnInit, OnDestroy {
   protected readonly filtersOpen = signal(false);
   protected readonly statusFilter = signal<DossierStatus | ''>('');
   protected readonly assigneeFilter = signal<number | ''>('');
+  protected readonly financialStatusFilter = signal<DisplayFinancialStatus | ''>('');
+  protected readonly financialStatusFilters = FINANCIAL_STATUS_FILTERS;
   protected readonly assignableUsers = signal<AdminUser[]>([]);
-  protected readonly activeFilterCount = computed(() => (this.statusFilter() ? 1 : 0) + (this.assigneeFilter() ? 1 : 0));
+  protected readonly activeFilterCount = computed(
+    () => (this.statusFilter() ? 1 : 0) + (this.assigneeFilter() ? 1 : 0) + (this.financialStatusFilter() ? 1 : 0)
+  );
   protected readonly DOSSIER_STATUS_OPTIONS = Object.entries(DOSSIER_STATUS_LABELS) as [DossierStatus, { label: string }][];
 
   /** The status scope from the route tab (Actifs/Finalisés) — restored when the Statut filter is cleared. */
@@ -184,9 +200,15 @@ export class DossierListComponent implements OnInit, OnDestroy {
     this.applyFilters();
   }
 
+  protected onFinancialStatusFilterChange(value: string): void {
+    this.financialStatusFilter.set(value as DisplayFinancialStatus | '');
+    this.applyFilters();
+  }
+
   protected clearFilters(): void {
     this.statusFilter.set('');
     this.assigneeFilter.set('');
+    this.financialStatusFilter.set('');
     this.applyFilters();
   }
 
@@ -196,6 +218,7 @@ export class DossierListComponent implements OnInit, OnDestroy {
       ...this.filter,
       status: this.statusFilter() || this.routeStatus,
       assignee_id: assignee === '' ? undefined : assignee,
+      financial_status: this.financialStatusFilter() || undefined,
       page: 1,
     };
     this.load();

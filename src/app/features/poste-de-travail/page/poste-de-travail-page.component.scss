@@ -50,6 +50,10 @@
   z-index: 40;
 }
 
+.filters__panel--hidden {
+  display: none;
+}
+
 .filters__field {
   display: flex;
   flex-direction: column;

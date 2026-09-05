@@ -18,11 +18,22 @@ import { ImportExportService } from '../../admin/import-export/data/import-expor
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { Permission } from '../../../core/models/auth/permission.enum';
-import { Dossier, DossierFilter, DossierStatus } from '../../../core/models/dossier/dossier.model';
+import { Dossier, DossierFilter, DossierStatus, FinancialStatus } from '../../../core/models/dossier/dossier.model';
 import { ProcessTemplate } from '../../../core/models/process-template/process-template.model';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
 import { DOSSIER_STATUS_LABELS } from '../../../core/config/route-data.types';
 import { downloadBlob } from '../../../core/utils/download-blob.util';
+import { DisplayFinancialStatus, PRIX_NON_DEFINI, displayFinancialStatusLabel } from '../../../core/utils/financial-status.util';
+
+/** "Statut financier" filter options — voir dossier-list.component.ts pour la même constante
+ * (pas de fichier utilitaire partagé entre les deux écrans de filtres). */
+const FINANCIAL_STATUS_FILTERS: { value: DisplayFinancialStatus | ''; label: string }[] = [
+  { value: '', label: 'Tous' },
+  { value: FinancialStatus.Paye, label: displayFinancialStatusLabel(FinancialStatus.Paye) },
+  { value: FinancialStatus.PartiellementPaye, label: displayFinancialStatusLabel(FinancialStatus.PartiellementPaye) },
+  { value: FinancialStatus.Impaye, label: displayFinancialStatusLabel(FinancialStatus.Impaye) },
+  { value: PRIX_NON_DEFINI, label: displayFinancialStatusLabel(PRIX_NON_DEFINI) },
+];
 
 /**
  * "Poste de travail" — master-detail work queue (NOT a Kanban board — see plan doc "Trouvaille
@@ -78,6 +89,8 @@ export class PosteDeTravailPageComponent {
   protected readonly assigneeFilter = signal<number | ''>('');
   protected readonly monthFilter = signal<number | ''>('');
   protected readonly yearFilter = signal<number | ''>('');
+  protected readonly financialStatusFilter = signal<DisplayFinancialStatus | ''>('');
+  protected readonly financialStatusFilters = FINANCIAL_STATUS_FILTERS;
 
   protected readonly activeFilterCount = computed(
     () =>
@@ -85,7 +98,8 @@ export class PosteDeTravailPageComponent {
       (this.processTemplateFilter() ? 1 : 0) +
       (this.assigneeFilter() ? 1 : 0) +
       (this.monthFilter() ? 1 : 0) +
-      (this.yearFilter() ? 1 : 0)
+      (this.yearFilter() ? 1 : 0) +
+      (this.financialStatusFilter() ? 1 : 0)
   );
 
   protected readonly statusOptions = Object.entries(DOSSIER_STATUS_LABELS).map(([value, cfg]) => ({ value, label: cfg.label }));
@@ -205,12 +219,18 @@ export class PosteDeTravailPageComponent {
     this.applyFilters();
   }
 
+  protected onFinancialStatusFilterChange(value: string): void {
+    this.financialStatusFilter.set(value as DisplayFinancialStatus | '');
+    this.applyFilters();
+  }
+
   protected clearFilters(): void {
     this.statusFilter.set('active');
     this.processTemplateFilter.set('');
     this.assigneeFilter.set('');
     this.monthFilter.set('');
     this.yearFilter.set('');
+    this.financialStatusFilter.set('');
     this.applyFilters();
   }
 
@@ -223,6 +243,7 @@ export class PosteDeTravailPageComponent {
       assignee_id: this.assigneeFilter() || undefined,
       month: this.monthFilter() || undefined,
       year: this.yearFilter() || undefined,
+      financial_status: this.financialStatusFilter() || undefined,
       sort: this.sortField() ?? undefined,
       direction: this.sortDirection(),
     };

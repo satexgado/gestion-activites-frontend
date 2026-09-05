@@ -27,6 +27,7 @@ import { documentStatusVariant } from '../../../core/utils/status-variant.util';
 import { portalStatusLabel, portalStatusVariant } from '../portal-status.util';
 import { estimateRemainingDays } from '../portal-estimate.util';
 import { formatFcfa } from '../../../core/utils/currency.util';
+import { formatStepDate } from '../../../core/utils/date-format.util';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { DsProcessStepperComponent, ProcessStepView } from '../../../design-system/ui/ds-process-stepper/ds-process-stepper.component';
@@ -127,9 +128,9 @@ export class DossierViewComponent implements OnInit {
 
       let meta: string;
       if (state === 'done' && event) {
-        meta = `${this.datePipe.transform(event.createdAt, 'd MMM')}${event.auteur ? ' · ' + event.auteur : ''}`;
+        meta = `${formatStepDate(event.createdAt, this.datePipe)}${event.auteur ? ' · ' + event.auteur : ''}`;
       } else if (state === 'current' && event) {
-        meta = `En cours depuis le ${this.datePipe.transform(event.createdAt, 'd MMM')}`;
+        meta = `En cours depuis le ${formatStepDate(event.createdAt, this.datePipe)}`;
       } else if (state === 'cancelled') {
         meta = 'Non atteinte — dossier annulé';
       } else {
