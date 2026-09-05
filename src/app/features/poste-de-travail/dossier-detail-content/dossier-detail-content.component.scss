@@ -278,6 +278,14 @@
   color: var(--color-warning-text);
 }
 
+.pdt-financier__value--success {
+  color: var(--color-success-text);
+}
+
+.pdt-financier__value--danger {
+  color: var(--color-danger-text);
+}
+
 .pdt-confirm-prix-form {
   margin-top: 12px;
   display: flex;

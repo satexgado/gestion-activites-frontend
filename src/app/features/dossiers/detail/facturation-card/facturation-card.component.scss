@@ -15,6 +15,14 @@
   justify-content: center;
 }
 
+.facturation-card__marge--success {
+  color: var(--color-success-text);
+}
+
+.facturation-card__marge--danger {
+  color: var(--color-danger-text);
+}
+
 .required {
   color: var(--color-danger);
 }

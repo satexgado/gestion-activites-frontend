@@ -51,7 +51,13 @@
     @if (authService.hasPermission(Permission.DossiersRead) && dossier().marge !== undefined && dossier().marge !== null) {
       <div class="info-list__row">
         <dt class="text-xs">Marge</dt>
-        <dd class="text-sm">{{ formatFcfa(dossier().marge!) }}</dd>
+        <dd
+          class="text-sm facturation-card__marge"
+          [class.facturation-card__marge--success]="dossier().marge! > 0"
+          [class.facturation-card__marge--danger]="dossier().marge! < 0"
+        >
+          {{ formatFcfa(dossier().marge!) }}
+        </dd>
       </div>
     }
   </dl>

@@ -182,6 +182,24 @@
           {{ dossier().prix === null ? '—' : formatFcfa(dossier().resteDue) }}
         </dd>
       </div>
+      @if (authService.hasPermission(Permission.DossiersRead) && dossier().totalFrais !== undefined) {
+        <div class="pdt-financier__row">
+          <dt class="text-xs">Frais du dossier</dt>
+          <dd class="mono pdt-financier__value">{{ formatFcfa(dossier().totalFrais!) }}</dd>
+        </div>
+      }
+      @if (authService.hasPermission(Permission.DossiersRead) && dossier().marge !== undefined && dossier().marge !== null) {
+        <div class="pdt-financier__row">
+          <dt class="text-xs">Marge</dt>
+          <dd
+            class="mono pdt-financier__value"
+            [class.pdt-financier__value--success]="dossier().marge! > 0"
+            [class.pdt-financier__value--danger]="dossier().marge! < 0"
+          >
+            {{ formatFcfa(dossier().marge!) }}
+          </dd>
+        </div>
+      }
     </dl>
 
     <div class="pdt-context-actions">
