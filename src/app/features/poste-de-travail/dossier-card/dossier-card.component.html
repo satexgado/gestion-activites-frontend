@@ -1,0 +1,39 @@
+<div class="dossier-card">
+  <div class="dossier-card__body" role="button" tabindex="0" (click)="cardTap.emit()" (keydown.enter)="cardTap.emit()">
+    <div class="dossier-card__header">
+      <div class="dossier-card__identity">
+        <span class="dossier-card__ref mono">{{ dossier().reference }}</span>
+        <span class="text-xs dossier-card__demarche">{{ dossier().processTemplate?.label ?? '—' }} · {{ dossier().client?.displayName ?? '—' }}</span>
+      </div>
+      @if (dossier().assignee; as agent) {
+        <ds-avatar [name]="agent.name" initials="double" variant="auto" size="sm" />
+      }
+    </div>
+
+    <div class="dossier-card__meta">
+      <span class="mono text-xs">{{ dossier().vehicle?.immatriculation ?? '—' }}</span>
+      <ds-badge [variant]="statusVariant(dossier().statut)">{{ statusLabel(dossier().statut) }}</ds-badge>
+      @if (view().isLate) {
+        <span class="dossier-card__retard mono">{{ view().joursDepuisCreation }} j</span>
+      }
+    </div>
+
+    <div class="dossier-card__etape">
+      <app-step-progress-gauge [totalSteps]="view().stepTotal" [filledCount]="view().stepFilledCount" [tone]="view().gaugeTone" />
+      <span class="text-xs">{{ view().stepCurrentLabel }}</span>
+    </div>
+  </div>
+
+  <button
+    type="button"
+    class="dossier-card__action-band"
+    [class.dossier-card__action-band--warning]="priority().tone === 'warning'"
+    [class.dossier-card__action-band--danger]="priority().tone === 'danger'"
+    [class.dossier-card__action-band--done]="priority().done"
+    (click)="priorityAction.emit(priority().action)"
+  >
+    <i [class]="priority().icon"></i>
+    <span class="text-sm">{{ priority().label }}</span>
+    <i class="fas fa-chevron-right dossier-card__action-band-chevron"></i>
+  </button>
+</div>

@@ -1,0 +1,64 @@
+<app-modal-shell [open]="open()" title="Renseigner le titulaire" (closed)="closed.emit()">
+  @if (loadingVehicle()) {
+    <p class="text-sm">Chargement du véhicule…</p>
+  } @else {
+    <div class="mode-toggle">
+      <button type="button" class="btn" [class.btn--primary]="mode() === 'existant'" [class.btn--secondary]="mode() !== 'existant'" (click)="mode.set('existant')">
+        Titulaire existant
+      </button>
+      <button type="button" class="btn" [class.btn--primary]="mode() === 'nouveau'" [class.btn--secondary]="mode() !== 'nouveau'" (click)="mode.set('nouveau')">
+        Nouveau tiers
+      </button>
+    </div>
+
+    @if (mode() === 'existant') {
+      <ds-searchable-select
+        label="Titulaire"
+        placeholder="Rechercher un titulaire…"
+        [formControl]="form.controls.titulaireId"
+        [search]="titulaireSearch"
+        [getSuggestions]="titulaireSuggestions"
+        [loadPage]="titulaireLoadAll"
+        [initialOption]="titulaireInitialOption()"
+      />
+    } @else {
+      <form [formGroup]="form" class="new-titulaire-fields">
+        <div class="field">
+          <label for="titulaireType">Type</label>
+          <select id="titulaireType" formControlName="titulaireType">
+            <option value="">—</option>
+            @for (type of titulaireTypes; track type) {
+              <option [value]="type">{{ type === 'professionnel' ? 'Professionnel' : 'Particulier' }}</option>
+            }
+          </select>
+        </div>
+        <div class="field">
+          <label for="titulaireNom">Nom</label>
+          <input id="titulaireNom" type="text" formControlName="titulaireNom" />
+        </div>
+        <div class="field">
+          <label for="titulairePrenom">Prénom</label>
+          <input id="titulairePrenom" type="text" formControlName="titulairePrenom" />
+        </div>
+        <div class="field">
+          <label for="titulaireNomLegal">Raison sociale</label>
+          <input id="titulaireNomLegal" type="text" formControlName="titulaireNomLegal" />
+        </div>
+        <div class="field">
+          <label for="titulaireTelephone">Téléphone</label>
+          <input id="titulaireTelephone" type="text" formControlName="titulaireTelephone" />
+        </div>
+      </form>
+    }
+  }
+  <div class="modal-actions">
+    <button type="button" class="btn btn--secondary" (click)="closed.emit()">Annuler</button>
+    <button type="button" class="btn btn--primary" [disabled]="saving() || loadingVehicle()" (click)="submit()">
+      @if (saving()) {
+        <i class="fas fa-spinner fa-spin"></i> Enregistrement…
+      } @else {
+        Enregistrer
+      }
+    </button>
+  </div>
+</app-modal-shell>

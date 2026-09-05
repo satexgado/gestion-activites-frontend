@@ -8,6 +8,14 @@
   margin: 0 auto;
 }
 
+// Hosted inside app-modal-shell (Poste de travail's "Nouveau dossier" modal) — the modal already
+// provides its own width/scroll container, so this component's own centering/padding would just
+// add unwanted whitespace around itself.
+.page-container--embedded {
+  max-width: none;
+  margin: 0;
+}
+
 .page-header {
   margin-bottom: var(--space-5);
 

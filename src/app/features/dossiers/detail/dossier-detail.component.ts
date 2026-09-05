@@ -28,7 +28,7 @@ import { NotificationService } from '../../../core/services/notification.service
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { DeferredDeleteService } from '../../../core/services/deferred-delete.service';
 import { Permission } from '../../../core/models/auth/permission.enum';
-import { Dossier, DossierDocument, DocumentStatus, DossierProcessTemplateSummary } from '../../../core/models/dossier/dossier.model';
+import { Dossier, DossierDocument, DocumentStatus } from '../../../core/models/dossier/dossier.model';
 import { Client } from '../../../core/models/client/client.model';
 import { Vehicle } from '../../../core/models/vehicle/vehicle.model';
 import { DocumentType } from '../../../core/models/document-type/document-type.model';
@@ -51,15 +51,13 @@ import { formatBytes } from '../../../core/utils/file-size.util';
 import { downloadBlob } from '../../../core/utils/download-blob.util';
 import { fileIcon } from '../../../core/utils/file-icon.util';
 import { filePreviewKind } from '../../../core/utils/file-preview-kind.util';
+import { buildProcessSteps } from '../../../core/utils/dossier-process-steps.util';
 
 interface DossierDetailSnapshot {
   dossier: OfflineDossier;
   client: Client | null;
   vehicle: Vehicle | null;
 }
-
-/** One étape of the dossier's own frozen etapes_snapshot (see DossierProcessTemplateSummary). */
-type DossierStep = DossierProcessTemplateSummary['etapes'][number];
 
 @Component({
   selector: 'app-dossier-detail',
@@ -259,31 +257,12 @@ export class DossierDetailComponent implements OnInit, OnDestroy {
     return this.expirationControls.get(documentId)!;
   }
 
-  /** ds-process-stepper input — combines stepState()/stepEvent() into the view-ready shape the shared component renders (vertical layout here; see dossier-view.component.ts for the portail's horizontal use). */
+  /** ds-process-stepper input — see dossier-process-steps.util.ts (shared with Poste de
+   * travail's detail panel/sheet, vertical layout here; dossier-view.component.ts uses the
+   * portail's horizontal layout on the same steps). */
   protected readonly processSteps = computed<ProcessStepView[]>(() => {
-    const template = this.processTemplate();
-    if (!template) {
-      return [];
-    }
-    return template.etapes.map((step, i) => {
-      const state = this.stepState(step, i);
-      const event = this.stepEvent(step, i);
-      let meta: string | undefined;
-      let auteurId: number | null | undefined;
-      let auteurName: string | undefined;
-      if (state === 'done' && event) {
-        meta = this.datePipe.transform(event.createdAt, 'd MMM') ?? undefined;
-        auteurId = event.auteurId;
-        auteurName = event.auteur || undefined;
-      } else if (state === 'current' && event) {
-        meta = `En cours depuis le ${this.datePipe.transform(event.createdAt, 'd MMM')}`;
-      } else if (state === 'cancelled') {
-        meta = 'Non atteinte — dossier annulé';
-      } else {
-        meta = 'À venir';
-      }
-      return { label: step.label, state, meta, auteurId, auteurName };
-    });
+    const dossier = this.dossier();
+    return dossier ? buildProcessSteps(dossier, this.datePipe) : [];
   });
 
   /** Bloc 3 — étape-agnostic requirements only count at finalisation (last step), mirroring
@@ -309,43 +288,6 @@ export class DossierDetailComponent implements OnInit, OnDestroy {
 
   /** Admin étape-picker's effective value: whatever was last chosen, or the dossier's current étape until then. */
   protected readonly defaultEtapeCode = computed(() => this.selectedEtapeCode() ?? this.dossier()?.etapeCourante ?? '');
-
-  /** Step state for the process tracker — derived from etapeCourante's position in the template, not stored separately. */
-  protected stepState(step: DossierStep, index: number): ProcessStepView['state'] {
-    const dossier = this.dossier();
-    const template = this.processTemplate();
-    if (!dossier || !template) {
-      return 'upcoming';
-    }
-    const currentIndex = template.etapes.findIndex((s) => s.code === dossier.etapeCourante);
-
-    if (dossier.statut === 'annule' || dossier.statut === 'rejete') {
-      return index <= currentIndex ? 'done' : 'cancelled';
-    }
-    if (dossier.statut === 'finalise') {
-      return 'done';
-    }
-    if (index < currentIndex) {
-      return 'done';
-    }
-    if (index === currentIndex) {
-      return 'current';
-    }
-    return 'upcoming';
-  }
-
-/** Reached-on event for a step: the creation event for the first step, otherwise the matching "etape" event, if the dossier has already reached it. */
-  protected stepEvent(step: DossierStep, index: number): { createdAt: string; auteur: string; auteurId?: number | null } | null {
-    const dossier = this.dossier();
-    if (!dossier) {
-      return null;
-    }
-    if (index === 0) {
-      const creation = dossier.historique.find((e) => e.type === 'creation');
-      return creation ?? { createdAt: dossier.dateCreation, auteur: '' };
-    }
-    return [...dossier.historique].reverse().find((e) => e.type === 'etape' && e.libelle.includes(step.label)) ?? null;
-  }
 
   protected advance(): void {
     if (this.blockIfOffline()) {

@@ -68,6 +68,9 @@ export interface DossierVehicleSummary {
 
 export interface DossierProcessTemplateSummary {
   id: number;
+  /** e.g. 'chgt_titulaire' — used by dossier-priority-action.util.ts to detect when a missing
+   * third-party titulaire blocks progress (see ProcessTemplate.code backend-side). */
+  code: string;
   label: string;
   /** Frozen at the dossier's own creation time (etapes_snapshot) — never the template's
    * current, possibly-edited shape. See DossierResource::toArray()'s processTemplate block. */
@@ -129,6 +132,10 @@ export interface Dossier {
   /** Staff-only, list responses only (see DossierController::index withCount) — mirrors the destroy() guard. */
   paiementsCount?: number;
   depensesCount?: number;
+  /** Staff-only, list responses only — feeds Poste de travail's priority-action logic without
+   * loading the full `documents` array on a list of dossiers (see dossier-priority-action.util.ts). */
+  documentsManquantsCount?: number;
+  documentsAValiderCount?: number;
 }
 
 export interface DossierFilter extends BaseFilter {

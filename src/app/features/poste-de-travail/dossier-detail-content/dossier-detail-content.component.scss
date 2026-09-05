@@ -1,0 +1,523 @@
+@use '../../../../styles/breakpoints' as bp;
+
+.pdt-detail {
+  display: flex;
+  flex-direction: column;
+}
+
+.pdt-detail__section {
+  padding: 16px;
+  border-bottom: 1px solid var(--color-border);
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.pdt-detail__section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 10px;
+  color: var(--color-text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 700;
+}
+
+.pdt-detail__pieces-count {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.pdt-detail__identity {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+.pdt-detail__ref {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.pdt-detail__demarche {
+  color: var(--color-text-tertiary);
+}
+
+.pdt-detail__titulaire {
+  color: var(--color-text-secondary);
+
+  i {
+    margin-right: 4px;
+  }
+}
+
+.pdt-priority-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 13px;
+  border: none;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+}
+
+.pdt-priority-btn--warning {
+  background: var(--color-warning);
+  color: var(--color-on-warning);
+}
+
+.pdt-priority-btn--danger {
+  background: var(--color-danger);
+  color: var(--color-on-danger);
+}
+
+.pdt-priority-btn--done {
+  background: var(--color-sunken);
+  color: var(--color-text-secondary);
+}
+
+.pdt-priority-btn span {
+  flex: 1;
+  text-align: left;
+}
+
+.pdt-priority-btn__chevron {
+  opacity: 0.7;
+}
+
+.pdt-detail__why {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 6px 0 0;
+  color: var(--color-text-tertiary);
+
+  i {
+    margin-top: 2px;
+  }
+}
+
+.pdt-context-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+// Boutons d'action contextuelle partagés (M'assigner/Modifier/Paiement/Dépense/Confirmer le
+// prix/Facture) — un seul gabarit `CTX` pour les 6, valeurs exactes du fichier de référence
+// desktop (T:798) ; le fichier mobile durcit ces mêmes valeurs (cible tactile 44px) — voir bloc
+// bp.until(md) plus bas.
+.pdt-context-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+
+  &:hover:not(:disabled):not(.is-disabled) {
+    border-color: var(--color-border-strong);
+  }
+
+  &:disabled,
+  &.is-disabled {
+    background: var(--color-sunken);
+    border-color: var(--color-border);
+    color: var(--color-text-tertiary);
+    cursor: default;
+  }
+}
+
+// ---- Avancement : timeline compacte (remplace ds-process-stepper, trop large pour ~326px) ----
+
+.pdt-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pdt-timeline__item {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  padding-bottom: 14px;
+
+  &:last-child {
+    padding-bottom: 0;
+
+    .pdt-timeline__marker::after {
+      display: none;
+    }
+  }
+}
+
+.pdt-timeline__marker {
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: var(--color-sunken);
+  border: 1.5px solid var(--color-border-strong);
+
+  i {
+    font-size: 8px;
+    color: var(--color-on-accent);
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 17px;
+    left: 50%;
+    bottom: -50px;
+    width: 5px;
+    transform: translateX(-50%);
+    background: var(--color-border);
+  }
+}
+
+.pdt-timeline__item--done .pdt-timeline__marker {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.pdt-timeline__item--current .pdt-timeline__marker {
+  background: var(--color-surface);
+  border: 2px solid var(--color-accent);
+}
+
+.pdt-timeline__item--current .pdt-timeline__label {
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.pdt-timeline__item--current .pdt-timeline__meta {
+  color: var(--color-accent);
+}
+
+.pdt-timeline__item--upcoming .pdt-timeline__label {
+  color: var(--color-text-tertiary);
+}
+
+.pdt-timeline__item--cancelled .pdt-timeline__marker {
+  background: var(--color-sunken);
+  border-color: var(--color-border);
+}
+
+.pdt-timeline__item--cancelled .pdt-timeline__label {
+  color: var(--color-text-tertiary);
+}
+
+.pdt-timeline__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 1px;
+}
+
+.pdt-timeline__meta {
+  color: var(--color-text-tertiary);
+}
+
+// ---- Financier : bloc compact (remplace app-facturation-card et ses preview-drawer) ----
+
+.pdt-financier {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 12px;
+}
+
+.pdt-financier__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pdt-financier__value {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.pdt-financier__value--warning {
+  color: var(--color-warning-text);
+}
+
+.pdt-confirm-prix-form {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pdt-confirm-prix-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+@include bp.until(md) {
+  // Cibles tactiles : le fichier mobile durcit les mêmes contrôles contextuels (44px min, rayons
+  // plus généreux, police légèrement plus grande) par rapport au desktop.
+  .pdt-context-btn {
+    min-height: 44px;
+    height: auto;
+    padding: 0 14px;
+    border-radius: 11px;
+    font-size: 13.5px;
+  }
+
+  .pdt-timeline__marker {
+    width: 18px;
+    height: 18px;
+
+    &::after {
+      top: 19px;
+    }
+  }
+
+  .pdt-piece__primary-btn,
+  .pdt-piece__menu-btn {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  .pdt-priority-btn {
+    min-height: 44px;
+    height: auto;
+  }
+
+  .pdt-more-btn {
+    min-height: 44px;
+    height: auto;
+  }
+
+  // .ds-dropdown-menu__item (styles/_primitives.scss) is shared by every dropdown menu in the
+  // app at its own ~30px desktop-oriented height — overridden here, scoped to this component's
+  // two menus only ("Autres actions" / per-piece "…"), rather than touching the global rule.
+  .pdt-more-panel .ds-dropdown-menu__item,
+  .pdt-piece__menu .ds-dropdown-menu__item {
+    min-height: 44px;
+    padding: var(--space-3);
+    font-size: 13.5px;
+  }
+}
+
+.pdt-piece {
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--color-border);
+  margin-bottom: 8px;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+}
+
+.pdt-piece--warning {
+  background: var(--color-warning-tint);
+  border-color: var(--color-warning);
+}
+
+.pdt-piece--danger {
+  background: var(--color-danger-tint);
+  border-color: var(--color-danger);
+}
+
+// Info (en attente) / success (validé) restent sur le fond neutre par défaut de .pdt-piece —
+// seuls l'icône et le texte de statut prennent la couleur sémantique (voir plus bas), pas le
+// fond de la carte, contrairement à warning/danger.
+.pdt-piece--warning .pdt-piece__icon,
+.pdt-piece--warning .pdt-piece__caption {
+  color: var(--color-warning-text);
+}
+
+.pdt-piece--danger .pdt-piece__icon,
+.pdt-piece--danger .pdt-piece__caption {
+  color: var(--color-danger-text);
+}
+
+.pdt-piece--info .pdt-piece__icon,
+.pdt-piece--info .pdt-piece__caption {
+  color: var(--color-info-text);
+}
+
+.pdt-piece--success .pdt-piece__icon {
+  color: var(--color-success-text);
+}
+
+.pdt-piece--success .pdt-piece__caption {
+  color: var(--color-text-tertiary);
+}
+
+.pdt-piece__row {
+  display: flex;
+  // Centré plutôt que flex-start : un libellé long ("Justificatif de domicile") passe sur 2
+  // lignes et rallonge la colonne info — l'icône et les boutons doivent rester alignés au
+  // centre de cette colonne plutôt que rester épinglés à sa première ligne.
+  align-items: center;
+  gap: 8px;
+}
+
+.pdt-piece__icon {
+  flex-shrink: 0;
+  font-size: 13px;
+  color: var(--color-text-tertiary);
+}
+
+.pdt-piece__info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.pdt-piece__label {
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.pdt-piece__caption {
+  color: var(--color-text-tertiary);
+}
+
+.pdt-piece__buttons {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pdt-piece__primary-btn {
+  height: 28px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 7px;
+  background: var(--color-warning);
+  color: var(--color-on-warning);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+}
+
+.pdt-piece__menu-btn {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--color-text-tertiary);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-surface-2);
+  }
+}
+
+.pdt-piece__menu-btn--active {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  background: var(--color-accent-tint);
+}
+
+.pdt-piece__panel {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pdt-piece__menu {
+  gap: 0;
+
+  .ds-dropdown-menu__divider {
+    margin: 4px 0;
+  }
+}
+
+.pdt-piece__expiration {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.pdt-more-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  margin-top: 10px;
+  padding: 0 12px;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: 9px;
+  background: transparent;
+  // Même texte/couleur que les .ds-dropdown-menu__item du panneau qu'il déplie
+  // (styles/_primitives.scss) plutôt qu'un ton secondaire distinct.
+  color: var(--color-text-primary);
+  font-size: var(--text-sm);
+  cursor: pointer;
+
+  span {
+    flex: 1;
+    text-align: left;
+  }
+}
+
+.pdt-more-panel {
+  margin-top: 6px;
+  padding: 4px;
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+  background: var(--color-surface);
+  display: flex;
+  flex-direction: column;
+}

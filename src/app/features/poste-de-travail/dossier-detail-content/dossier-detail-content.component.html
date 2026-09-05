@@ -1,0 +1,635 @@
+<div class="pdt-detail">
+  <!-- Identité + action prioritaire -->
+  <section class="pdt-detail__section">
+    <div class="pdt-detail__identity">
+      <span class="mono pdt-detail__ref">{{ dossier().reference }}</span>
+      <span class="text-sm pdt-detail__demarche">{{ dossier().processTemplate?.label ?? '—' }} · {{ dossier().client?.displayName ?? '—' }}</span>
+      @if (dossier().vehicle?.titulaire; as titulaire) {
+        <span class="text-xs pdt-detail__titulaire"><i class="fas fa-user-tag"></i> Titulaire : {{ titulaire.displayName }}</span>
+      }
+      <ds-badge [variant]="statusVariant(dossier().statut)">{{ statusLabel() }}</ds-badge>
+    </div>
+
+    <button
+      type="button"
+      class="pdt-priority-btn"
+      [class.pdt-priority-btn--warning]="priority().tone === 'warning'"
+      [class.pdt-priority-btn--danger]="priority().tone === 'danger'"
+      [class.pdt-priority-btn--done]="priority().done"
+      [disabled]="working() || (priority().action === 'rouvrir' && !authService.isFullAccess)"
+      [title]="priority().action === 'rouvrir' && !authService.isFullAccess ? 'Réservé aux utilisateurs à accès complet' : ''"
+      (click)="runPriorityAction()"
+    >
+      <i [class]="priority().icon"></i>
+      <span>{{ priority().label }}</span>
+      <i class="fas fa-arrow-right pdt-priority-btn__chevron"></i>
+    </button>
+    <p class="text-xs pdt-detail__why"><i class="fas fa-info-circle"></i> {{ priority().why }}</p>
+
+    <div class="pdt-context-actions">
+      @if (authService.isFullAccess) {
+        <button
+          type="button"
+          class="pdt-context-btn"
+          [class.is-disabled]="isTerminal()"
+          [disabled]="isTerminal()"
+          [title]="isTerminal() ? 'Dossier annulé/rejeté — rouvrez-le d\'abord' : 'Modifier'"
+          (click)="editDossierModalOpen.set(true)"
+        >
+          <i class="fas fa-pen"></i> Modifier
+        </button>
+        <button type="button" class="pdt-context-btn" (click)="assignModalOpen.set(true)">
+          <i class="fas fa-user-check"></i> Assigner
+        </button>
+      }
+    </div>
+
+    <button type="button" class="pdt-more-btn" (click)="toggleMenu()">
+      <i class="fas fa-ellipsis-h"></i>
+      <span>{{ menuOpen() ? 'Masquer les autres actions' : 'Autres actions' }}</span>
+      <i class="fas" [class.fa-chevron-down]="!menuOpen()" [class.fa-chevron-up]="menuOpen()"></i>
+    </button>
+
+    @if (menuOpen()) {
+      <div class="pdt-more-panel">
+        @if (dossier().assignee?.id !== authService.currentUser?.id) {
+          <button type="button" class="ds-dropdown-menu__item" [disabled]="working()" (click)="assignToMe()">
+            <i class="fas fa-user-check"></i> M'assigner
+          </button>
+        }
+        @if (authService.isFullAccess) {
+          <button type="button" class="ds-dropdown-menu__item" (click)="changeEtapeModalOpen.set(true)">
+            <i class="fas fa-forward"></i> Changer d'étape
+          </button>
+        }
+        <div class="ds-dropdown-menu__divider"></div>
+        <a [routerLink]="['/dossiers', dossier().id]" class="ds-dropdown-menu__item">
+          <i class="fas fa-external-link-alt"></i> Ouvrir la page complète
+        </a>
+        @if (dossier().client; as client) {
+          <button type="button" class="ds-dropdown-menu__item" (click)="openClientPreview(client.id)">
+            <i class="fas fa-user"></i> Voir {{ client.displayName }}
+          </button>
+        }
+        @if (dossier().vehicle; as vehicle) {
+          <button type="button" class="ds-dropdown-menu__item" (click)="openVehiclePreview(vehicle.id)">
+            <i class="fas fa-car"></i> Voir le véhicule {{ vehicle.immatriculation }}
+          </button>
+        }
+        @if (dossier().vehicle?.titulaire; as titulaire) {
+          <button type="button" class="ds-dropdown-menu__item" (click)="openTitulairePreview(titulaire.id)">
+            <i class="fas fa-user-tag"></i> Voir le titulaire {{ titulaire.displayName }}
+          </button>
+        }
+        <div class="ds-dropdown-menu__divider"></div>
+        <button type="button" class="ds-dropdown-menu__item" (click)="openNouveauDossierPourClient.emit(dossier().clientId)">
+          <i class="fas fa-plus"></i> Nouveau dossier pour ce client
+        </button>
+        <button
+          type="button"
+          class="ds-dropdown-menu__item"
+          [class.is-disabled]="dossier().statut !== 'finalise'"
+          [disabled]="dossier().statut !== 'finalise'"
+          (click)="downloadFacture()"
+        >
+          <i class="fas fa-file-invoice"></i> Télécharger la facture
+        </button>
+        <div class="ds-dropdown-menu__divider"></div>
+        @if (authService.hasPermission(Permission.DossiersWrite)) {
+          <button type="button" class="ds-dropdown-menu__item" (click)="cancelDossier()">
+            <i class="fas fa-ban"></i> Annuler le dossier
+          </button>
+          <button type="button" class="ds-dropdown-menu__item ds-dropdown-menu__item--danger" (click)="openRejectDossier()">
+            <i class="fas fa-times-circle"></i> Rejeter le dossier
+          </button>
+        }
+        @if (authService.isFullAccess) {
+          <button type="button" class="ds-dropdown-menu__item ds-dropdown-menu__item--danger" (click)="deleteDossier()">
+            <i class="fas fa-trash"></i> Supprimer le dossier
+          </button>
+        }
+      </div>
+    }
+  </section>
+
+  <!-- Avancement -->
+  @if (dossier().processTemplate) {
+    <section class="pdt-detail__section">
+      <h3 class="text-xs pdt-detail__section-title">Avancement</h3>
+      <ul class="pdt-timeline">
+        @for (step of processSteps(); track $index) {
+          <li
+            class="pdt-timeline__item"
+            [class.pdt-timeline__item--done]="step.state === 'done'"
+            [class.pdt-timeline__item--current]="step.state === 'current'"
+            [class.pdt-timeline__item--upcoming]="step.state === 'upcoming'"
+            [class.pdt-timeline__item--cancelled]="step.state === 'cancelled'"
+          >
+            <span class="pdt-timeline__marker">
+              @if (step.state === 'done') {
+                <i class="fas fa-check"></i>
+              }
+            </span>
+            <div class="pdt-timeline__body">
+              <span class="text-sm pdt-timeline__label">{{ step.label }}</span>
+              @if (step.meta) {
+                <span class="text-xs pdt-timeline__meta">{{ step.meta }}</span>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  <!-- Financier -->
+  <section class="pdt-detail__section" [id]="'pdt-financier-' + dossier().id">
+    <h3 class="text-xs pdt-detail__section-title">
+      Financier
+      <ds-badge [variant]="financialStatusVariant(dossier().statutFinancier)">{{ financialStatusLabels[dossier().statutFinancier] }}</ds-badge>
+    </h3>
+
+    <dl class="pdt-financier">
+      <div class="pdt-financier__row">
+        <dt class="text-xs">Prix</dt>
+        <dd class="mono pdt-financier__value">{{ formatFcfa(dossier().prix) }}</dd>
+      </div>
+      <div class="pdt-financier__row">
+        <dt class="text-xs">Payé</dt>
+        <dd class="mono pdt-financier__value">{{ formatFcfa(dossier().totalPaye) }}</dd>
+      </div>
+      <div class="pdt-financier__row">
+        <dt class="text-xs">Reste dû</dt>
+        <dd class="mono pdt-financier__value" [class.pdt-financier__value--warning]="dossier().resteDue > 0">
+          {{ dossier().prix === null ? '—' : formatFcfa(dossier().resteDue) }}
+        </dd>
+      </div>
+    </dl>
+
+    <div class="pdt-context-actions">
+      @if (dossier().prix === null && canEditPrix() && authService.hasPermission(Permission.DossiersWrite)) {
+        <button type="button" class="pdt-context-btn" (click)="openConfirmPrixForm()">
+          <i class="fas fa-tag"></i> Confirmer le prix
+        </button>
+      }
+      @if (dossier().prix !== null && canEditPrix() && authService.hasPermission(Permission.DossiersWrite)) {
+        <button type="button" class="pdt-context-btn" (click)="openConfirmPrixForm()">
+          <i class="fas fa-pen"></i> Modifier le prix
+        </button>
+      }
+      @if (dossier().prix !== null && authService.hasPermission(Permission.DossiersWrite)) {
+        <button type="button" class="pdt-context-btn" (click)="openPaiementsDrawer()">
+          <i class="fas fa-receipt"></i> Paiement
+        </button>
+      }
+      @if (authService.hasPermission(Permission.DossiersRead)) {
+        <button type="button" class="pdt-context-btn" (click)="openDepensesDrawer()">
+          <i class="fas fa-coins"></i> Dépense
+        </button>
+      }
+      @if (canDownloadInvoice() && authService.hasPermission(Permission.DossiersRead)) {
+        <button type="button" class="pdt-context-btn" [disabled]="downloadingInvoice()" (click)="downloadFacture()">
+          @if (downloadingInvoice()) {
+            <i class="fas fa-spinner fa-spin"></i>
+          } @else {
+            <i class="fas fa-file-invoice"></i>
+          }
+          Facture
+        </button>
+      }
+    </div>
+
+  </section>
+
+  <!-- Pièces -->
+  <section class="pdt-detail__section" [id]="'pdt-pieces-' + dossier().id">
+    <h3 class="text-xs pdt-detail__section-title">
+      Pièces
+      @if (piecesCount(); as pc) {
+        <span class="pdt-detail__pieces-count">{{ pc.validated }} / {{ pc.total }}</span>
+      } @else {
+        <span class="pdt-detail__pieces-count">…</span>
+      }
+    </h3>
+
+    @for (doc of dossier().documents; track doc.id) {
+      <div
+        class="pdt-piece"
+        [class.pdt-piece--warning]="doc.statut === DocumentStatus.Manquant"
+        [class.pdt-piece--danger]="doc.statut === DocumentStatus.Rejete"
+        [class.pdt-piece--info]="doc.statut === DocumentStatus.EnAttente"
+        [class.pdt-piece--success]="doc.statut === DocumentStatus.Valide"
+      >
+        <div class="pdt-piece__row">
+          <i class="pdt-piece__icon" [class]="pieceIcon(doc.statut)"></i>
+          <div class="pdt-piece__info">
+            <span class="text-sm pdt-piece__label">{{ documentTypeLabel(doc.documentTypeId) }}</span>
+            <span class="text-xs pdt-piece__caption">{{ pieceCaption(doc) }}</span>
+          </div>
+          <div class="pdt-piece__buttons">
+            @if (doc.statut === DocumentStatus.Manquant) {
+              <button type="button" class="pdt-piece__primary-btn" [disabled]="isDocWorking(doc.id)" (click)="togglePieceUpload(doc.id)">
+                Ajouter
+              </button>
+            } @else if (doc.fichierUrl) {
+              <button type="button" class="pdt-context-btn" (click)="openFilePreview(doc)">Voir</button>
+            }
+            <button
+              type="button"
+              class="pdt-piece__menu-btn"
+              [class.pdt-piece__menu-btn--active]="isPieceMode(doc.id, 'menu')"
+              (click)="togglePieceMenu(doc.id)"
+              aria-label="Autres actions sur cette pièce"
+            >
+              <i class="fas fa-ellipsis-v"></i>
+            </button>
+          </div>
+        </div>
+
+        @if (isPieceMode(doc.id, 'upload')) {
+          <div class="pdt-piece__panel">
+            <app-file-upload
+              [formControl]="fileControlFor(doc.id)"
+              [accept]="acceptFor(doc.documentTypeId)"
+              [maxSizeMo]="maxSizeMoFor(doc.documentTypeId)"
+            />
+            @if (fileControlFor(doc.id).value) {
+              <button type="button" class="btn btn--primary" [disabled]="isDocWorking(doc.id)" (click)="uploadDocument(doc)">Envoyer</button>
+            }
+            <button type="button" class="btn btn--ghost text-xs" (click)="openPicker(doc)">
+              <i class="fas fa-folder-open"></i> Choisir un fichier existant
+            </button>
+          </div>
+        }
+
+        @if (isPieceMode(doc.id, 'expiration')) {
+          <div class="pdt-piece__panel pdt-piece__expiration">
+            <input type="date" class="input" [formControl]="expirationControlFor(doc.id)" aria-label="Date d'expiration du document (optionnel)" />
+            <button type="button" class="btn btn--primary" [disabled]="isDocWorking(doc.id)" (click)="saveDocumentExpiration(doc)">Enregistrer</button>
+            <button type="button" class="btn btn--ghost" (click)="closePieceExpanded()">Annuler</button>
+          </div>
+        }
+
+        @if (isPieceMode(doc.id, 'menu')) {
+          <div class="pdt-piece__panel pdt-piece__menu">
+            @switch (doc.statut) {
+              @case (DocumentStatus.Manquant) {
+                <button type="button" class="ds-dropdown-menu__item" (click)="togglePieceUpload(doc.id)">
+                  <i class="fas fa-upload"></i> Ajouter un fichier
+                </button>
+                <button type="button" class="ds-dropdown-menu__item" (click)="openPicker(doc); closePieceExpanded()">
+                  <i class="fas fa-folder-open"></i> Choisir un fichier existant
+                </button>
+              }
+              @case (DocumentStatus.Rejete) {
+                <button type="button" class="ds-dropdown-menu__item" (click)="togglePieceUpload(doc.id)">
+                  <i class="fas fa-sync-alt"></i> Remplacer le fichier
+                </button>
+                <button type="button" class="ds-dropdown-menu__item" (click)="openPicker(doc); closePieceExpanded()">
+                  <i class="fas fa-folder-open"></i> Choisir un fichier existant
+                </button>
+                <button type="button" class="ds-dropdown-menu__item" (click)="showRejectReason(doc)">
+                  <i class="fas fa-comment-dots"></i> Voir le motif du rejet
+                </button>
+                @if (doc.fichierUrl) {
+                  <a [href]="doc.fichierUrl" target="_blank" rel="noopener" class="ds-dropdown-menu__item">
+                    <i class="fas fa-download"></i> Télécharger
+                  </a>
+                }
+                <div class="ds-dropdown-menu__divider"></div>
+                <button type="button" class="ds-dropdown-menu__item ds-dropdown-menu__item--danger" [disabled]="isDocWorking(doc.id)" (click)="detachDocument(doc)">
+                  <i class="fas fa-unlink"></i> Détacher la pièce
+                </button>
+              }
+              @case (DocumentStatus.EnAttente) {
+                <button type="button" class="ds-dropdown-menu__item" [disabled]="isDocWorking(doc.id)" (click)="validateDocument(doc)">
+                  <i class="fas fa-check"></i> Valider la pièce
+                </button>
+                <button type="button" class="ds-dropdown-menu__item" [disabled]="isDocWorking(doc.id)" (click)="openRejectPiece(doc)">
+                  <i class="fas fa-times"></i> Rejeter la pièce
+                </button>
+                <button type="button" class="ds-dropdown-menu__item" (click)="togglePieceUpload(doc.id)">
+                  <i class="fas fa-sync-alt"></i> Remplacer le fichier
+                </button>
+                @if (doc.fichierUrl) {
+                  <a [href]="doc.fichierUrl" target="_blank" rel="noopener" class="ds-dropdown-menu__item">
+                    <i class="fas fa-download"></i> Télécharger
+                  </a>
+                }
+              }
+              @case (DocumentStatus.Valide) {
+                @if (doc.fichierUrl) {
+                  <a [href]="doc.fichierUrl" target="_blank" rel="noopener" class="ds-dropdown-menu__item">
+                    <i class="fas fa-download"></i> Télécharger
+                  </a>
+                }
+                <button type="button" class="ds-dropdown-menu__item" (click)="openPieceExpiration(doc.id)">
+                  <i class="far fa-calendar-alt"></i> Définir la date d'expiration
+                </button>
+                <button type="button" class="ds-dropdown-menu__item" (click)="togglePieceUpload(doc.id)">
+                  <i class="fas fa-sync-alt"></i> Remplacer le fichier
+                </button>
+                <div class="ds-dropdown-menu__divider"></div>
+                <button type="button" class="ds-dropdown-menu__item ds-dropdown-menu__item--danger" [disabled]="isDocWorking(doc.id)" (click)="detachDocument(doc)">
+                  <i class="fas fa-unlink"></i> Détacher la pièce
+                </button>
+              }
+            }
+          </div>
+        }
+      </div>
+    }
+  </section>
+</div>
+
+<app-preview-drawer [open]="paiementsDrawerOpen()" title="Paiements" (closed)="closePaiementsDrawer()">
+  <app-paiements-card [dossier]="dossier()" (dossierUpdated)="dossierUpdated.emit($event)" />
+</app-preview-drawer>
+<app-preview-drawer [open]="depensesDrawerOpen()" title="Dépenses" (closed)="closeDepensesDrawer()">
+  <app-depenses-card [dossier]="dossier()" (dossierUpdated)="dossierUpdated.emit($event)" />
+</app-preview-drawer>
+
+<app-preview-drawer [open]="filePreviewOpen()" title="Aperçu du fichier" (closed)="closeFilePreview()">
+  @if (filePreviewLoading()) {
+    <div class="preview-spinner"><i class="fas fa-circle-notch fa-spin"></i></div>
+  } @else if (filePreviewFichier(); as f) {
+    <div class="fichier-preview__header">
+      <span class="fichier-preview__icon"><i [class]="fileIcon(f.mimeType)"></i></span>
+      <h3 class="fichier-preview__name">{{ f.nomOriginal }}</h3>
+    </div>
+    @if (filePreviewKind(); as kind) {
+      <div
+        class="fichier-preview__media"
+        [class.fichier-preview__media--pdf]="kind === 'pdf'"
+        [class.fichier-preview__media--zoomable]="kind === 'image'"
+      >
+        @if (filePreviewMediaLoading()) {
+          <div class="preview-spinner"><i class="fas fa-circle-notch fa-spin"></i></div>
+        } @else if (filePreviewMediaUrl(); as url) {
+          @if (kind === 'image') {
+            <img
+              [src]="url"
+              [alt]="f.nomOriginal"
+              class="fichier-preview__image"
+              role="button"
+              tabindex="0"
+              aria-label="Agrandir l'image"
+              (click)="openLightbox()"
+              (keydown.enter)="openLightbox()"
+              (keydown.space)="openLightbox()"
+            />
+            <span class="fichier-preview__zoom-hint" aria-hidden="true"><i class="fas fa-search-plus"></i></span>
+          } @else {
+            <iframe [src]="url" class="fichier-preview__pdf" title="Aperçu PDF"></iframe>
+          }
+        } @else if (filePreviewMediaError()) {
+          <p class="text-sm fichier-preview__error">
+            <i class="fas fa-exclamation-triangle"></i> Aperçu indisponible — le fichier n'a pas pu être chargé.
+          </p>
+        }
+      </div>
+    }
+    <dl class="info-list">
+      <div class="info-list__row">
+        <dt class="text-xs">Type</dt>
+        <dd class="text-sm">{{ f.mimeType }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Taille</dt>
+        <dd class="text-sm">{{ formatBytes(f.taille) }}</dd>
+      </div>
+    </dl>
+    <div class="fichier-preview__actions">
+      <button type="button" class="btn btn--secondary" (click)="downloadPreviewFile(f)">
+        <i class="fas fa-download"></i> Télécharger
+      </button>
+    </div>
+  }
+</app-preview-drawer>
+
+<app-image-lightbox
+  [open]="lightboxOpen()"
+  [src]="lightboxSrc()"
+  [alt]="filePreviewFichier()?.nomOriginal ?? 'Aperçu du document'"
+  (closed)="lightboxOpen.set(false)"
+/>
+
+<app-preview-drawer [open]="clientPreviewOpen()" title="Aperçu du client" (closed)="closeClientPreview()">
+  @if (clientPreviewLoading()) {
+    <div class="preview-spinner"><i class="fas fa-circle-notch fa-spin"></i></div>
+  } @else if (clientPreview(); as c) {
+    <dl class="info-list">
+      <div class="info-list__row">
+        <dt class="text-xs">Type</dt>
+        <dd class="text-sm"><ds-badge variant="neutral">{{ c.type === ClientType.Professionnel ? 'Professionnel' : 'Particulier' }}</ds-badge></dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Nom</dt>
+        <dd class="text-sm">{{ c.nomLegal || (c.nom + (c.prenom ? ' ' + c.prenom : '')) }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Email</dt>
+        <dd class="text-sm">{{ c.email || '—' }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Téléphone</dt>
+        <dd class="text-sm">{{ c.telephone || '—' }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Adresse</dt>
+        <dd class="text-sm">{{ c.adresse || '—' }}</dd>
+      </div>
+    </dl>
+    <div class="stat-tiles">
+      <div class="stat-tile">
+        <span class="text-2xl stat-tile__value">{{ c.vehiclesCount ?? '—' }}</span>
+        <span class="text-xs stat-tile__label">Véhicules</span>
+      </div>
+      <div class="stat-tile">
+        <span class="text-2xl stat-tile__value">{{ c.dossiersCount ?? '—' }}</span>
+        <span class="text-xs stat-tile__label">Dossiers</span>
+      </div>
+    </div>
+    <a [routerLink]="['/clients', c.id]" class="preview-full-link" (click)="closeClientPreview()">
+      Voir la fiche complète <i class="fas fa-arrow-right"></i>
+    </a>
+  }
+</app-preview-drawer>
+
+<app-preview-drawer [open]="vehiclePreviewOpen()" title="Aperçu du véhicule" (closed)="closeVehiclePreview()">
+  @if (vehiclePreviewLoading()) {
+    <div class="preview-spinner"><i class="fas fa-circle-notch fa-spin"></i></div>
+  } @else if (vehiclePreview(); as v) {
+    <dl class="info-list">
+      <div class="info-list__row">
+        <dt class="text-xs">Immatriculation</dt>
+        <dd class="text-sm mono">{{ v.immatriculation || '—' }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Marque / Modèle</dt>
+        <dd class="text-sm">{{ v.marque }} {{ v.modele }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">VIN</dt>
+        <dd class="text-sm mono">{{ v.vin || '—' }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Mise en circulation</dt>
+        <dd class="text-sm">{{ v.dateMiseEnCirculation ? (v.dateMiseEnCirculation | date: 'dd/MM/yyyy') : '—' }}</dd>
+      </div>
+      @if (v.titulaire; as titulaire) {
+        <div class="info-list__row">
+          <dt class="text-xs">Titulaire</dt>
+          <dd class="text-sm">{{ titulaire.displayName }}</dd>
+        </div>
+      }
+    </dl>
+    <div class="stat-tiles">
+      <div class="stat-tile">
+        <span class="text-2xl stat-tile__value">{{ v.dossiersCount ?? '—' }}</span>
+        <span class="text-xs stat-tile__label">Dossiers</span>
+      </div>
+    </div>
+    <a [routerLink]="['/vehicles', v.id]" class="preview-full-link" (click)="closeVehiclePreview()">
+      Voir la fiche complète <i class="fas fa-arrow-right"></i>
+    </a>
+  }
+</app-preview-drawer>
+
+<app-preview-drawer [open]="titulairePreviewOpen()" title="Aperçu du titulaire" (closed)="closeTitulairePreview()">
+  @if (titulairePreviewLoading()) {
+    <div class="preview-spinner"><i class="fas fa-circle-notch fa-spin"></i></div>
+  } @else if (titulairePreview(); as t) {
+    <dl class="info-list">
+      <div class="info-list__row">
+        <dt class="text-xs">Nom</dt>
+        <dd class="text-sm">{{ t.displayName }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Type</dt>
+        <dd class="text-sm"><ds-badge variant="neutral">{{ t.type === TitulaireType.Professionnel ? 'Professionnel' : 'Particulier' }}</ds-badge></dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Email</dt>
+        <dd class="text-sm">{{ t.email || '—' }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Téléphone</dt>
+        <dd class="text-sm">{{ t.telephone || '—' }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Adresse</dt>
+        <dd class="text-sm">{{ t.adresse || '—' }}</dd>
+      </div>
+    </dl>
+    <div class="stat-tiles">
+      <div class="stat-tile">
+        <span class="text-2xl stat-tile__value">{{ t.vehiclesCount ?? '—' }}</span>
+        <span class="text-xs stat-tile__label">Véhicules</span>
+      </div>
+      <div class="stat-tile">
+        <span class="text-2xl stat-tile__value">{{ t.dossiersCount ?? '—' }}</span>
+        <span class="text-xs stat-tile__label">Dossiers</span>
+      </div>
+    </div>
+    <a [routerLink]="['/titulaires', t.id]" class="preview-full-link" (click)="closeTitulairePreview()">
+      Voir la fiche complète <i class="fas fa-arrow-right"></i>
+    </a>
+  }
+</app-preview-drawer>
+
+<app-file-picker-drawer
+  [open]="pickerOpen()"
+  [files]="pickerFiles()"
+  [meta]="pickerMeta()"
+  [loading]="pickerLoading()"
+  [search]="pickerSearch()"
+  (closed)="closePicker()"
+  (picked)="onFilePicked($event)"
+  (pageChange)="onPickerPageChange($event)"
+  (searchChange)="onPickerSearch($event)"
+/>
+
+<app-modal-shell
+  [open]="confirmPrixOpen()"
+  [title]="dossier().prix === null ? 'Confirmer le prix' : 'Modifier le prix'"
+  size="small"
+  (closed)="cancelConfirmPrixForm()"
+>
+  <form [formGroup]="confirmPrixForm" (ngSubmit)="confirmPrix()" class="pdt-confirm-prix-form">
+    <div class="field">
+      <label for="pdtConfirmPrix">{{ dossier().prix === null ? 'Prix à confirmer' : 'Prix' }} <span class="required">*</span></label>
+      <div class="input-suffix">
+        <input id="pdtConfirmPrix" type="number" min="0" step="1" class="input" formControlName="prix" />
+        <span class="input-suffix__unit">FCFA</span>
+      </div>
+      @if (confirmPrixForm.controls.prix.errors?.['belowTotalPaye']; as err) {
+        <span class="field-error" role="alert">Le prix ne peut pas être inférieur au montant déjà payé ({{ formatFcfa(err.min) }}).</span>
+      } @else if (confirmPrixForm.controls.prix.invalid && confirmPrixForm.controls.prix.touched) {
+        <span class="field-error" role="alert">Montant requis (0 ou plus).</span>
+      }
+    </div>
+    <div class="pdt-confirm-prix-form__actions">
+      <button type="button" class="btn btn--secondary" (click)="cancelConfirmPrixForm()">Annuler</button>
+      <button type="submit" class="btn btn--primary" [disabled]="confirmingPrix()">
+        @if (confirmingPrix()) {
+          <i class="fas fa-spinner fa-spin"></i> {{ dossier().prix === null ? 'Confirmation…' : 'Enregistrement…' }}
+        } @else {
+          {{ dossier().prix === null ? 'Confirmer' : 'Enregistrer' }}
+        }
+      </button>
+    </div>
+  </form>
+</app-modal-shell>
+
+<app-modal-shell
+  [open]="rejectReasonOpen()"
+  [title]="rejectReasonTarget()?.kind === 'dossier' ? 'Rejeter le dossier' : 'Rejeter la pièce'"
+  size="small"
+  (closed)="cancelRejectReason()"
+>
+  <form [formGroup]="rejectReasonForm" (ngSubmit)="submitRejectReason()" class="pdt-confirm-prix-form">
+    <div class="field">
+      <label for="pdtRejectMotif">
+        Motif du rejet
+        @if (rejectReasonTarget()?.kind === 'dossier') {
+          <span class="required">*</span>
+        }
+      </label>
+      <textarea id="pdtRejectMotif" class="input" rows="3" formControlName="motif" placeholder="Optionnel pour une pièce"></textarea>
+    </div>
+    <div class="pdt-confirm-prix-form__actions">
+      <button type="button" class="btn btn--secondary" (click)="cancelRejectReason()">Annuler</button>
+      <button type="submit" class="btn btn--danger" [disabled]="rejectingReason()">
+        @if (rejectingReason()) {
+          <i class="fas fa-spinner fa-spin"></i> Rejet…
+        } @else {
+          Rejeter
+        }
+      </button>
+    </div>
+  </form>
+</app-modal-shell>
+
+<app-assign-dossier-modal [open]="assignModalOpen()" [dossierIds]="[dossier().id]" (closed)="assignModalOpen.set(false)" (assigned)="onAssigned($event)" />
+<app-change-etape-modal [open]="changeEtapeModalOpen()" [dossiers]="[dossier()]" (closed)="changeEtapeModalOpen.set(false)" (changed)="onEtapeChanged($event)" />
+
+<app-modal-shell
+  [open]="editDossierModalOpen()"
+  title="Modifier le dossier"
+  size="large"
+  (closed)="editDossierModalOpen.set(false)"
+>
+  <app-dossier-edit
+    [dossierId]="dossier().id"
+    [embedded]="true"
+    (dossierUpdated)="onDossierEdited($event)"
+    (embeddedClosed)="editDossierModalOpen.set(false)"
+  />
+</app-modal-shell>
+<app-renseigner-titulaire-modal
+  [open]="renseignerTitulaireModalOpen()"
+  [dossier]="dossier()"
+  (closed)="renseignerTitulaireModalOpen.set(false)"
+  (titulaireRenseigne)="onTitulaireRenseigne()"
+/>

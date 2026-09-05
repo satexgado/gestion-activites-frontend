@@ -1,0 +1,28 @@
+:host {
+  display: inline-flex;
+}
+
+.step-gauge {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.step-gauge__seg {
+  width: 5px;
+  height: 12px;
+  border-radius: 1.5px;
+  background: var(--color-border);
+}
+
+.step-gauge__seg--filled {
+  background: var(--color-accent);
+}
+
+.step-gauge--danger .step-gauge__seg--filled {
+  background: var(--color-danger);
+}
+
+.step-gauge--neutral .step-gauge__seg--filled {
+  background: var(--color-border-strong);
+}

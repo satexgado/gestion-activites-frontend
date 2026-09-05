@@ -22,6 +22,7 @@
       <option value="nom_legal">Nom / Raison sociale</option>
       <option value="type">Type</option>
       <option value="vehicles_count">Nombre de véhicules</option>
+      <option value="dossiers_count">Nombre de dossiers</option>
     </select>
     @if (sortField()) {
       <button
@@ -101,6 +102,7 @@
             <th>Type</th>
             <th>Coordonnées</th>
             <th class="text-center-col">Véhicules</th>
+            <th class="text-center-col">Dossiers</th>
             <th class="actions-col"></th>
           </tr>
         </thead>
@@ -116,6 +118,7 @@
                 </td>
                 <td><span class="skeleton skeleton--badge"></span></td>
                 <td><span class="skeleton skeleton--text skeleton--email"></span></td>
+                <td class="text-center-col"><span class="skeleton skeleton--text skeleton--num"></span></td>
                 <td class="text-center-col"><span class="skeleton skeleton--text skeleton--num"></span></td>
                 <td class="actions-col"></td>
               </tr>
@@ -139,6 +142,7 @@
                 </td>
                 <td class="text-sm">{{ titulaire.email || titulaire.telephone || '—' }}</td>
                 <td class="text-sm text-center-col">{{ titulaire.vehiclesCount ?? '—' }}</td>
+                <td class="text-sm text-center-col">{{ titulaire.dossiersCount ?? '—' }}</td>
                 <td class="actions-col">
                   <button type="button" class="icon-btn" title="Aperçu rapide" aria-label="Aperçu rapide" (click)="openTitulairePreview(titulaire)">
                     <i class="fas fa-search-plus"></i>
@@ -189,7 +193,7 @@
               <ds-avatar [name]="titulaire.displayName" size="lg" />
               <div class="titulaire-card__meta">
                 <span class="text-base titulaire-card__name">{{ titulaire.displayName }}</span>
-                <span class="text-xs titulaire-card__sub">{{ titulaire.email || titulaire.telephone || '—' }} · {{ titulaire.vehiclesCount ?? 0 }} véhicule(s)</span>
+                <span class="text-xs titulaire-card__sub">{{ titulaire.email || titulaire.telephone || '—' }} · {{ titulaire.vehiclesCount ?? 0 }} véhicule(s) · {{ titulaire.dossiersCount ?? 0 }} dossier(s)</span>
               </div>
               <div class="titulaire-badges">
                 <ds-badge variant="neutral">{{ titulaire.type === TitulaireType.Professionnel ? 'Pro' : 'Particulier' }}</ds-badge>
@@ -258,6 +262,10 @@
       <div class="stat-tile">
         <span class="text-2xl stat-tile__value">{{ t.vehiclesCount ?? '—' }}</span>
         <span class="text-xs stat-tile__label">Véhicules</span>
+      </div>
+      <div class="stat-tile">
+        <span class="text-2xl stat-tile__value">{{ t.dossiersCount ?? '—' }}</span>
+        <span class="text-xs stat-tile__label">Dossiers</span>
       </div>
     </div>
     <a [routerLink]="[t.id]" class="preview-full-link" (click)="closePreview()">

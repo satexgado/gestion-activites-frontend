@@ -1,0 +1,19 @@
+<app-modal-shell [open]="open()" [title]="title()" size="small" (closed)="closed.emit()">
+  <ds-searchable-select
+    label="Agent"
+    placeholder="Rechercher un agent…"
+    [options]="userOptions()"
+    [formControl]="userIdControl"
+    [required]="true"
+  />
+  <div class="modal-actions">
+    <button type="button" class="btn btn--secondary" (click)="closed.emit()">Annuler</button>
+    <button type="button" class="btn btn--primary" [disabled]="!userIdControl.value || saving()" (click)="submit()">
+      @if (saving()) {
+        <i class="fas fa-spinner fa-spin"></i> Assignation…
+      } @else {
+        Assigner
+      }
+    </button>
+  </div>
+</app-modal-shell>

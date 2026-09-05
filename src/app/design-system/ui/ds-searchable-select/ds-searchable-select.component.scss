@@ -48,11 +48,10 @@
 }
 
 .ds-searchable-select__panel {
-  position: absolute;
-  top: calc(100% + var(--space-1));
-  left: 0;
-  right: 0;
-  z-index: 40;
+  // Positioning (top/left/width/z-index) is handled by the CDK Overlay portal this panel is now
+  // rendered through (see the component's cdkConnectedOverlay template) rather than plain
+  // position:absolute in-flow — so it's never clipped by an ancestor with overflow:auto/hidden
+  // (small modals, drawers) the way an in-flow absolute panel would be.
   margin: 0;
   padding: var(--space-1);
   list-style: none;

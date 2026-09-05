@@ -1,0 +1,5 @@
+<app-modal-shell [open]="open()" title="Nouveau dossier" (closed)="closed.emit()">
+  @if (open()) {
+    <app-dossier-form [embedded]="true" [prefillClientId]="prefillClientId()" (created)="created.emit($event)" />
+  }
+</app-modal-shell>

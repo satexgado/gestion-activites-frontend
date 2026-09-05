@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { NonNullableFormBuilder, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
 import { DossierWorkflowService } from '../../data/dossier-workflow.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { NotificationService } from '../../../../core/services/notification.service';
@@ -53,9 +53,27 @@ export class FacturationCardComponent {
   protected readonly canDownloadInvoice = computed(
     () => this.dossier().statut === DossierStatus.Finalise && this.dossier().prix !== null
   );
+  /** Same "dossier actif" definition as the backend's Dossier::scopeActive() — gates whether the
+   * price can still be confirmed/edited at all. */
+  protected readonly canEditPrix = computed(
+    () => ![DossierStatus.Finalise, DossierStatus.Annule, DossierStatus.Rejete].includes(this.dossier().statut)
+  );
+
+  private readonly minTotalPayeValidator: ValidatorFn = (control) => {
+    let totalPaye: number | undefined;
+    try {
+      totalPaye = this.dossier()?.totalPaye;
+    } catch {
+      return null;
+    }
+    if (control.value == null || totalPaye == null) {
+      return null;
+    }
+    return control.value < totalPaye ? { belowTotalPaye: { min: totalPaye } } : null;
+  };
 
   protected readonly confirmForm = this.fb.group({
-    prix: this.fb.control<number | null>(null, [Validators.required, Validators.min(0)]),
+    prix: this.fb.control<number | null>(null, [Validators.required, Validators.min(0), this.minTotalPayeValidator]),
   });
 
   protected openPaiementsDrawer(): void {
@@ -75,7 +93,7 @@ export class FacturationCardComponent {
   }
 
   protected openConfirmForm(): void {
-    this.confirmForm.reset({ prix: null });
+    this.confirmForm.reset({ prix: this.dossier().prix });
     this.confirmFormOpen.set(true);
   }
 
@@ -89,12 +107,13 @@ export class FacturationCardComponent {
       return;
     }
 
+    const isEdit = this.dossier().prix !== null;
     const prix = this.confirmForm.getRawValue().prix!;
     this.confirming.set(true);
     this.workflowService.confirmPrix(this.dossier().id, prix, this.dossier().updatedAt).subscribe({
       next: (updated) => {
         this.dossierUpdated.emit(updated);
-        this.notifications.success('Prix confirmé.');
+        this.notifications.success(isEdit ? 'Prix modifié.' : 'Prix confirmé.');
         this.confirming.set(false);
         this.confirmFormOpen.set(false);
       },

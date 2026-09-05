@@ -1,0 +1,137 @@
+// Local fine-grained scale (not the app's 8pt token grid) — deliberate per plan doc Décision 2:
+// mirrors the reference mockup's own dense table density, colors still bound to app semantic
+// tokens (dark mode works "for free" through their [data-theme="dark"] redefinitions).
+:host {
+  display: contents;
+}
+
+.dossier-row {
+  display: grid;
+  grid-template-columns: 30px minmax(150px, 1.5fr) minmax(110px, 1.15fr) 84px minmax(140px, 1.4fr) 36px 90px minmax(120px, 1.2fr);
+  gap: 12px;
+  align-items: center;
+  height: 44px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--color-border);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-sunken);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px var(--focus-ring);
+  }
+}
+
+:host(.dossier-row--selected) .dossier-row {
+  background: var(--color-accent-tint);
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+
+.dossier-row__cell {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dossier-row__check {
+  display: flex;
+  justify-content: center;
+}
+
+.dossier-row__checkbox {
+  width: 14px;
+  height: 14px;
+  border-radius: 3.5px;
+  border: 1.5px solid var(--color-border-strong);
+  background: var(--color-surface);
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--color-on-accent);
+  font-size: 8px;
+}
+
+.dossier-row__checkbox--checked {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.dossier-row__dossier {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.dossier-row__ref {
+  color: var(--color-accent);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.dossier-row__demarche {
+  color: var(--color-text-tertiary);
+}
+
+.dossier-row__client {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dossier-row__tiers-badge {
+  flex-shrink: 0;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--color-sunken);
+  color: var(--color-text-secondary);
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.dossier-row__etape {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dossier-row__etape-label {
+  color: var(--color-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dossier-row__agent {
+  display: flex;
+  justify-content: center;
+}
+
+.dossier-row__reste {
+  text-align: right;
+  color: var(--color-text-tertiary);
+}
+
+.dossier-row__reste--due {
+  color: var(--color-warning-text);
+  font-weight: 600;
+}
+
+.dossier-row__etat {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dossier-row__retard {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--color-danger-tint);
+  color: var(--color-danger-text);
+  font-size: 10px;
+}

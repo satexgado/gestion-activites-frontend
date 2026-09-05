@@ -1,0 +1,240 @@
+<div class="pdt-page">
+  <div class="pdt-toolbar">
+    <div class="pdt-toolbar__row">
+      <h1 class="text-lg pdt-toolbar__title">Poste de travail</h1>
+      @if (meta(); as m) {
+        <span class="mono text-xs pdt-toolbar__count">{{ m.total }} dossier{{ m.total > 1 ? 's' : '' }}</span>
+      }
+
+      <form class="toolbar pdt-toolbar__search" (ngSubmit)="onSearch(searchInput.value)">
+        <i class="fas fa-search"></i>
+        <input
+          #searchInput
+          type="search"
+          class="toolbar__input"
+          placeholder="Référence, client, plaque…"
+          aria-label="Rechercher un dossier"
+          [value]="search()"
+          (input)="onSearch(searchInput.value)"
+        />
+      </form>
+
+      <div class="sort-control">
+        <select id="pdt-sort" [value]="sortField() ?? ''" (change)="onSortFieldChange($any($event.target).value)" aria-label="Trier par">
+          <option value="">Trier par…</option>
+          <option value="reference">Dossier</option>
+          <option value="prix">Prix</option>
+          <option value="reste_due">Reste dû</option>
+          <option value="created_at">Date de création</option>
+        </select>
+        @if (sortField()) {
+          <button type="button" class="icon-btn" (click)="toggleSortDirection()" [title]="sortDirection() === 'asc' ? 'Ordre croissant' : 'Ordre décroissant'">
+            <i class="fas" [class.fa-sort-amount-up]="sortDirection() === 'asc'" [class.fa-sort-amount-down]="sortDirection() === 'desc'"></i>
+          </button>
+        }
+      </div>
+
+      <div class="filters" #filtersRef>
+        <button type="button" class="btn btn--secondary" [class.btn--active]="filtersOpen()" (click)="toggleFiltersPanel()" title="Filtres" [attr.aria-expanded]="filtersOpen()">
+          <i class="fas fa-sliders-h"></i> Filtres
+          @if (activeFilterCount() > 0) {
+            <span class="filters__count">{{ activeFilterCount() }}</span>
+          }
+        </button>
+
+        @if (filtersOpen()) {
+          <div class="filters__panel">
+            @if (!authService.isFullAccess) {
+              <p class="text-xs filters__hint">Vue limitée à vos dossiers assignés.</p>
+            }
+            <div class="filters__field">
+              <label for="pdt-filter-status">État</label>
+              <select id="pdt-filter-status" [value]="statusFilter()" (change)="onStatusFilterChange($any($event.target).value)">
+                <option value="active">Actifs</option>
+                <option value="completed">Finalisés</option>
+                @for (opt of statusOptions; track opt.value) {
+                  <option [value]="opt.value">{{ opt.label }}</option>
+                }
+              </select>
+            </div>
+            <div class="filters__field">
+              <label for="pdt-filter-demarche">Démarche</label>
+              <select id="pdt-filter-demarche" [value]="processTemplateFilter()" (change)="onProcessTemplateFilterChange($any($event.target).value)">
+                <option value="">Toutes</option>
+                @for (t of processTemplates(); track t.id) {
+                  <option [value]="t.id">{{ t.label }}</option>
+                }
+              </select>
+            </div>
+            @if (authService.isFullAccess) {
+              <div class="filters__field">
+                <label for="pdt-filter-agent">Agent</label>
+                <select id="pdt-filter-agent" [value]="assigneeFilter()" (change)="onAssigneeFilterChange($any($event.target).value)">
+                  <option value="">Tous</option>
+                  @for (u of assignableUsers(); track u.id) {
+                    <option [value]="u.id">{{ u.name }}</option>
+                  }
+                </select>
+              </div>
+            } @else {
+              <div class="filters__field">
+                <label for="pdt-filter-agent">Agent</label>
+                <select id="pdt-filter-agent" [value]="assigneeFilter()" (change)="onAssigneeFilterChange($any($event.target).value)">
+                  <option value="">Tous mes dossiers</option>
+                  @if (authService.currentUser; as me) {
+                    <option [value]="me.id">Assignés à moi</option>
+                  }
+                </select>
+              </div>
+            }
+            <div class="filters__field">
+              <label for="pdt-filter-mois">Mois</label>
+              <select id="pdt-filter-mois" [value]="monthFilter()" (change)="onMonthFilterChange($any($event.target).value)">
+                <option value="">Tous</option>
+                @for (m of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]; track m) {
+                  <option [value]="m">{{ m }}</option>
+                }
+              </select>
+            </div>
+            <div class="filters__field">
+              <label for="pdt-filter-annee">Année</label>
+              <select id="pdt-filter-annee" [value]="yearFilter()" (change)="onYearFilterChange($any($event.target).value)">
+                <option value="">Toutes</option>
+                @for (y of years(); track y) {
+                  <option [value]="y">{{ y }}</option>
+                }
+              </select>
+            </div>
+            @if (activeFilterCount() > 0) {
+              <button type="button" class="filters__clear" (click)="clearFilters()">
+                <i class="fas fa-times"></i> Réinitialiser les filtres
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      <ds-dropdown-menu ariaLabel="Exporter" variant="labeled" label="Exporter" [busy]="exporting()">
+        <button type="button" class="ds-dropdown-menu__item" (click)="onExportExcel()">
+          <i class="fas fa-file-export"></i> Excel — résultats affichés
+        </button>
+        <button type="button" class="ds-dropdown-menu__item" (click)="onExportAll()">
+          <i class="fas fa-file-excel"></i> Excel — tous les dossiers
+        </button>
+      </ds-dropdown-menu>
+
+      <button type="button" class="btn btn--primary" (click)="openNouveauDossier()">
+        <i class="fas fa-plus"></i> Nouveau
+      </button>
+    </div>
+  </div>
+
+  <div class="pdt-body">
+    <!-- Desktop : tableau + panneau de détail fixe -->
+    <div class="pdt-desktop">
+      <div class="pdt-table-wrap" role="table" aria-label="Liste des dossiers">
+        @if (!loading() && rows().length === 0) {
+          <app-empty-state icon="fas fa-inbox" title="Aucun dossier" message="Aucun dossier ne correspond à cette recherche ou ces filtres." />
+        } @else {
+          <div class="pdt-table-head" role="row">
+            <button type="button" role="columnheader" class="dossier-row__checkbox" [class.dossier-row__checkbox--checked]="rows().length > 0 && rows().length === checked().size" aria-label="Tout sélectionner" (click)="toggleAllChecked()">
+              @if (rows().length > 0 && rows().length === checked().size) {
+                <i class="fas fa-check"></i>
+              }
+            </button>
+            <span role="columnheader">Dossier</span>
+            <span role="columnheader">Client</span>
+            <span role="columnheader">Véhicule</span>
+            <span role="columnheader">Étape</span>
+            <span role="columnheader">Agent</span>
+            <span role="columnheader">Reste dû</span>
+            <span role="columnheader">État</span>
+          </div>
+          <div class="pdt-table-body" role="rowgroup">
+            @for (d of rows(); track d.id) {
+              <app-dossier-row
+                [dossier]="d"
+                [selected]="d.id === selectedDossierId()"
+                [checked]="checked().has(d.id)"
+                (rowClick)="selectRow(d.id)"
+                (checkToggle)="toggleCheck(d.id)"
+              />
+            }
+          </div>
+          @if (checked().size > 0) {
+            <div class="pdt-group-bar">
+              <span class="text-sm">{{ checked().size }} sélectionné(s)</span>
+              @if (authService.isFullAccess) {
+                <button type="button" class="btn btn--secondary" (click)="bulkAssignModalOpen.set(true)">
+                  <i class="fas fa-user-check"></i> Assigner
+                </button>
+                <button type="button" class="btn btn--secondary" (click)="bulkChangeEtapeModalOpen.set(true)">
+                  <i class="fas fa-forward"></i> Changer d'étape
+                </button>
+              }
+              <button type="button" class="btn btn--ghost" (click)="clearSelection()">Désélectionner</button>
+            </div>
+          }
+        }
+      </div>
+      <app-dossier-detail-panel
+        [dossier]="selectedDossier()"
+        (dossierUpdated)="onDossierUpdated($event)"
+        (dossierDeleted)="onDossierDeleted($event)"
+        (openNouveauDossierPourClient)="openNouveauDossier($event)"
+      />
+    </div>
+
+    <!-- Mobile : liste de cartes -->
+    <div class="pdt-mobile">
+      @if (!loading() && rows().length === 0) {
+        <app-empty-state icon="fas fa-inbox" title="Aucun dossier" message="Aucun dossier ne correspond à cette recherche ou ces filtres." />
+      } @else {
+        <ul class="pdt-mobile-list">
+          @for (d of rows(); track d.id) {
+            <li>
+              <app-dossier-card [dossier]="d" (cardTap)="openMobileDetail(d.id)" (priorityAction)="openMobileDetail(d.id)" />
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  </div>
+
+  @if (meta(); as m) {
+    <ds-pagination [meta]="m" itemLabel="dossiers" (pageChange)="onPageChange($event)" />
+  }
+</div>
+
+<!-- Mobile : bottom-sheet de détail -->
+<app-modal-shell class="pdt-mobile" [open]="mobileDetailOpen()" [title]="selectedDossier()?.reference ?? 'Détail'" (closed)="mobileDetailOpen.set(false)">
+  @if (selectedDossier(); as d) {
+    <app-dossier-detail-content
+      [dossier]="d"
+      (dossierUpdated)="onDossierUpdated($event)"
+      (dossierDeleted)="onDossierDeleted($event)"
+      (openNouveauDossierPourClient)="openNouveauDossier($event)"
+    />
+  }
+</app-modal-shell>
+
+<app-nouveau-dossier-modal
+  [open]="nouveauDossierModalOpen()"
+  [prefillClientId]="nouveauDossierPrefillClientId()"
+  (closed)="nouveauDossierModalOpen.set(false)"
+  (created)="onDossierCreated($event)"
+/>
+
+<app-assign-dossier-modal
+  [open]="bulkAssignModalOpen()"
+  [dossierIds]="checkedIds()"
+  (closed)="bulkAssignModalOpen.set(false)"
+  (assigned)="onBulkAssigned($event)"
+/>
+
+<app-change-etape-modal
+  [open]="bulkChangeEtapeModalOpen()"
+  [dossiers]="checkedDossiers()"
+  (closed)="bulkChangeEtapeModalOpen.set(false)"
+  (changed)="onBulkEtapeChanged($event)"
+/>

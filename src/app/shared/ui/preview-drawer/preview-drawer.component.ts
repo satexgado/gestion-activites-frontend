@@ -1,4 +1,4 @@
-import { Component, HostListener, input, output } from '@angular/core';
+import { Component, HostListener, effect, input, output } from '@angular/core';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 
 /**
@@ -21,6 +21,21 @@ export class PreviewDrawerComponent {
   readonly title = input('');
 
   readonly closed = output<void>();
+
+  private lastFocusedElement: HTMLElement | null = null;
+
+  constructor() {
+    // Same focus-restore rationale as ModalShellComponent — cdkTrapFocus only handles the open
+    // side, nothing puts focus back on the trigger once the drawer closes.
+    effect(() => {
+      if (this.open()) {
+        this.lastFocusedElement = document.activeElement as HTMLElement;
+      } else {
+        this.lastFocusedElement?.focus();
+        this.lastFocusedElement = null;
+      }
+    });
+  }
 
   protected close(): void {
     this.closed.emit();

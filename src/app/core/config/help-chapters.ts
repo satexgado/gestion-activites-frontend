@@ -57,6 +57,14 @@ export const HELP_CHAPTERS: HelpChapter[] = [
     permissions: [Permission.DossiersRead],
   },
   {
+    id: 'poste-de-travail',
+    title: 'Poste de travail',
+    icon: 'fas fa-inbox',
+    mdFile: 'poste-de-travail.md',
+    route: '/poste-de-travail',
+    permissions: [Permission.DossiersRead],
+  },
+  {
     id: 'tarifs',
     title: 'Tarifs',
     icon: 'fas fa-tags',

@@ -23,6 +23,13 @@
     letter-spacing: -0.02em;
     color: var(--color-text-primary);
   }
+
+  // Embedded mode (Poste de travail's modal) drops the <h1> — modal-shell already carries the
+  // title — leaving this button as the row's only child; space-between would otherwise strand it
+  // on the left instead of the right.
+  > button:only-child {
+    margin-left: auto;
+  }
 }
 
 .dossier-edit-form {

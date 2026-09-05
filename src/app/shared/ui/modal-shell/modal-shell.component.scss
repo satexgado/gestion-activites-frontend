@@ -23,6 +23,12 @@
   animation: modal-shell-pop-in 0.15s ease-out;
 }
 
+.modal-shell__panel--small {
+  width: min(420px, 92vw);
+  height: auto;
+  max-height: min(80vh, 600px);
+}
+
 @keyframes modal-shell-pop-in {
   from { opacity: 0; transform: translate(-50%, -50%) scale(0.96); }
   to { opacity: 1; transform: translate(-50%, -50%) scale(1); }

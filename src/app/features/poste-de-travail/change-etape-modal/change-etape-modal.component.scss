@@ -1,0 +1,13 @@
+.modal-warning {
+  padding: var(--space-3);
+  background: var(--color-warning-tint);
+  color: var(--color-warning-text);
+  border-radius: var(--radius-md);
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}

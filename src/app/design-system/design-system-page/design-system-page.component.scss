@@ -176,6 +176,19 @@
   gap: var(--space-3);
 }
 
+.ds-fab-demo {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  border: none;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: 20px;
+  box-shadow: var(--shadow-lg);
+  cursor: pointer;
+}
+
 .ds-row--cards {
   align-items: stretch;
 

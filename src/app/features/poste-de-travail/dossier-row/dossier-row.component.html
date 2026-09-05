@@ -1,0 +1,53 @@
+<div class="dossier-row" role="row" tabindex="0" (click)="rowClick.emit()" (keydown.enter)="rowClick.emit()">
+  <span role="cell" class="dossier-row__cell dossier-row__check">
+    <button
+      type="button"
+      class="dossier-row__checkbox"
+      [class.dossier-row__checkbox--checked]="checked()"
+      [attr.aria-label]="'Sélectionner ' + dossier().reference"
+      (click)="$event.stopPropagation(); checkToggle.emit()"
+    >
+      @if (checked()) {
+        <i class="fas fa-check"></i>
+      }
+    </button>
+  </span>
+
+  <span role="cell" class="dossier-row__cell dossier-row__dossier">
+    <span class="dossier-row__ref mono">{{ dossier().reference }}</span>
+    <span class="dossier-row__demarche text-xs">{{ dossier().processTemplate?.label ?? '—' }}</span>
+  </span>
+
+  <span role="cell" class="dossier-row__cell dossier-row__client">
+    <span class="text-sm">{{ dossier().client?.displayName ?? '—' }}</span>
+    @if (view().isThirdPartyTitulaire) {
+      <span class="dossier-row__tiers-badge">tiers</span>
+    }
+  </span>
+
+  <span role="cell" class="dossier-row__cell dossier-row__vehicule mono text-sm">{{ dossier().vehicle?.immatriculation ?? '—' }}</span>
+
+  <span role="cell" class="dossier-row__cell dossier-row__etape">
+    <app-step-progress-gauge [totalSteps]="view().stepTotal" [filledCount]="view().stepFilledCount" [tone]="view().gaugeTone" />
+    <span class="text-xs dossier-row__etape-label">{{ view().stepCurrentLabel }}</span>
+  </span>
+
+  <span role="cell" class="dossier-row__cell dossier-row__agent">
+    @if (dossier().assignee; as agent) {
+      <ds-avatar [name]="agent.name" initials="double" variant="auto" size="sm" />
+    } @else {
+      <span class="text-xs">—</span>
+    }
+  </span>
+
+  <span role="cell" class="dossier-row__cell dossier-row__reste mono text-sm" [class.dossier-row__reste--due]="dossier().resteDue > 0">
+    {{ dossier().prix === null ? '—' : formatFcfa(dossier().resteDue) }}
+  </span>
+
+  <span role="cell" class="dossier-row__cell dossier-row__etat">
+    <ds-badge [variant]="statusVariant(dossier().statut)">{{ statusLabel(dossier().statut) }}</ds-badge>
+    @if (view().isLate) {
+      <span class="dossier-row__retard mono">{{ view().joursDepuisCreation }} j</span>
+    }
+  </span>
+</div>

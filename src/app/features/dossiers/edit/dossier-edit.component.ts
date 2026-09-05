@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { FormArray, FormGroup, FormsModule, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
@@ -34,6 +34,20 @@ export class DossierEditComponent implements OnInit {
 
   protected readonly GENERAL_SECTION = GENERAL_SECTION;
 
+  /** Set when embedded in a modal (e.g. from Poste de travail) — bypasses route-param loading in
+   * favor of loading this exact dossier directly. Leave null for the routed `/dossiers/:id/edit`
+   * page, which keeps resolving the id from the URL as before. */
+  readonly dossierId = input<number | null>(null);
+  /** Hides the page-only chrome (back-link) when rendered inside app-modal-shell, which already
+   * has its own title/close affordance. Defaults to false — the routed page is unaffected. */
+  readonly embedded = input(false);
+  /** Emitted alongside every dossier mutation (not the initial load) so an embedding modal can
+   * propagate the update to its own host without this component needing route/page context. */
+  readonly dossierUpdated = output<Dossier>();
+  /** Only meaningful when embedded — the "Annuler" action inside a modal should close it, not
+   * navigate the whole app away from wherever the modal was opened. */
+  readonly embeddedClosed = output<void>();
+
   protected readonly dossier = signal<Dossier | null>(null);
   protected readonly documentTypes = signal<Map<number, DocumentType>>(new Map());
   protected readonly loading = signal(true);
@@ -68,6 +82,12 @@ export class DossierEditComponent implements OnInit {
     this.documentTypeService.list({ per_page: 100 }).subscribe((response) => {
       this.documentTypes.set(new Map(response.data.map((dt) => [dt.id, dt])));
     });
+
+    const dossierId = this.dossierId();
+    if (dossierId != null) {
+      this.load(dossierId);
+      return;
+    }
 
     this.route.paramMap.subscribe((params) => {
       const id = Number(params.get('id'));
@@ -200,7 +220,9 @@ export class DossierEditComponent implements OnInit {
     this.addingDocument.set(true);
     this.workflowService.addDocumentSlot(dossier.id, typeId, this.newDocumentObligatoire(), etapeCode).subscribe({
       next: (doc) => {
-        this.dossier.set({ ...dossier, documents: [...dossier.documents, doc] });
+        const updated = { ...dossier, documents: [...dossier.documents, doc] };
+        this.dossier.set(updated);
+        this.dossierUpdated.emit(updated);
         this.addingDocumentSection.set(null);
         this.addingDocument.set(false);
         this.notifications.success('Pièce ajoutée.');
@@ -243,7 +265,9 @@ export class DossierEditComponent implements OnInit {
         this.removingDocumentId.set(doc.id);
         this.workflowService.removeDocumentSlot(dossier.id, doc.id).subscribe({
           next: () => {
-            this.dossier.set({ ...dossier, documents: dossier.documents.filter((d) => d.id !== doc.id) });
+            const updated = { ...dossier, documents: dossier.documents.filter((d) => d.id !== doc.id) };
+            this.dossier.set(updated);
+            this.dossierUpdated.emit(updated);
             this.removingDocumentId.set(null);
             this.notifications.success('Emplacement retiré.');
             this.refreshUpdatedAt(dossier.id);
@@ -279,6 +303,7 @@ export class DossierEditComponent implements OnInit {
     this.workflowService.updateEtapesSnapshot(dossier.id, etapes, dossier.updatedAt).subscribe({
       next: (updated) => {
         this.dossier.set(updated);
+        this.dossierUpdated.emit(updated);
         this.loadEtapesIntoForm(updated);
         this.savingEtapes.set(false);
         this.notifications.success('Étapes du dossier mises à jour.');
@@ -305,6 +330,7 @@ export class DossierEditComponent implements OnInit {
         this.workflowService.syncFromTemplate(dossier.id, dossier.updatedAt).subscribe({
           next: (result) => {
             this.dossier.set(result);
+            this.dossierUpdated.emit(result);
             this.loadEtapesIntoForm(result);
             this.syncing.set(false);
             this.notifications.success(
@@ -317,6 +343,10 @@ export class DossierEditComponent implements OnInit {
   }
 
   protected backToDossier(): void {
+    if (this.embedded()) {
+      this.embeddedClosed.emit();
+      return;
+    }
     const id = this.dossier()?.id;
     this.router.navigate(id ? ['/dossiers', id] : ['/dossiers']);
   }

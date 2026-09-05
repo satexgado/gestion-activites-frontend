@@ -1,16 +1,20 @@
 <div class="page-container">
-  @if (dossier(); as d) {
-    <a [routerLink]="['/dossiers', d.id]" class="back-link text-sm">
-      <i class="fas fa-arrow-left"></i> Retour au dossier {{ d.reference }}
-    </a>
-  } @else {
-    <a routerLink="/dossiers" class="back-link text-sm">
-      <i class="fas fa-arrow-left"></i> Dossiers
-    </a>
+  @if (!embedded()) {
+    @if (dossier(); as d) {
+      <a [routerLink]="['/dossiers', d.id]" class="back-link text-sm">
+        <i class="fas fa-arrow-left"></i> Retour au dossier {{ d.reference }}
+      </a>
+    } @else {
+      <a routerLink="/dossiers" class="back-link text-sm">
+        <i class="fas fa-arrow-left"></i> Dossiers
+      </a>
+    }
   }
 
   <div class="page-header">
-    <h1 class="text-3xl">Modifier le dossier {{ dossier()?.reference }}</h1>
+    @if (!embedded()) {
+      <h1 class="text-3xl">Modifier le dossier {{ dossier()?.reference }}</h1>
+    }
     <button type="button" class="btn btn--secondary" [disabled]="syncing() || loading()" (click)="syncFromTemplate()">
       @if (syncing()) {
         <i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Mise à jour…

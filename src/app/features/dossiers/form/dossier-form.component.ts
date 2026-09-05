@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { FormControl, FormGroup, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable, forkJoin, of } from 'rxjs';
@@ -15,6 +15,7 @@ import { TarifResolutionService } from '../../tarifs/data/tarif-resolution.servi
 import { FichierService } from '../../fichiers/data/fichier.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { Vehicle } from '../../../core/models/vehicle/vehicle.model';
+import { Dossier } from '../../../core/models/dossier/dossier.model';
 import { DocumentType } from '../../../core/models/document-type/document-type.model';
 import { DossierType, ProcessTemplate } from '../../../core/models/process-template/process-template.model';
 import { TarifResolutionSpecifique } from '../../../core/models/tarif/tarif-resolution.model';
@@ -74,6 +75,21 @@ export class DossierFormComponent implements OnInit {
   private readonly formDraftService = inject(FormDraftService);
   private readonly destroyRef = inject(DestroyRef);
   protected draft!: FormDraftHandle;
+
+  /**
+   * Optional prefill/embedding inputs — used when this component is hosted directly inside
+   * `app-modal-shell` (Poste de travail's "Nouveau" / "Nouveau dossier pour ce client") instead
+   * of being reached via its own `/dossiers/new` route. Take priority over the query-param
+   * prefill read in ngOnInit() below when provided; when omitted (the route usage, unchanged),
+   * behavior is 100% identical to before this addition. `embedded()` swaps the post-submit
+   * `router.navigate()` for the `created` output instead, so the host modal decides what happens
+   * next (close + patch the calling list) rather than navigating away from Poste de travail.
+   */
+  readonly prefillClientId = input<number | null>(null);
+  readonly prefillVehicleId = input<number | null>(null);
+  readonly prefillProcessTemplateId = input<number | null>(null);
+  readonly embedded = input(false);
+  readonly created = output<Dossier>();
 
   /** Reference to the Vehicle picker — used only to auto-open it when a prefilled client has several vehicles and none was explicitly chosen (see Bloc 8 prefill). */
   private readonly vehicleSelect = viewChild<DsSearchableSelectComponent>('vehicleSelect');
@@ -225,7 +241,12 @@ export class DossierFormComponent implements OnInit {
 
   ngOnInit(): void {
     this.draft = this.formDraftService.attach('dossier-form', this.form, this.destroyRef);
-    this.processTemplateService.listSortedByUsage({ per_page: 100 }).subscribe((templates) => this.processTemplates.set(templates));
+    this.processTemplateService.listSortedByUsage({ per_page: 100 }).subscribe((templates) => {
+      this.processTemplates.set(templates);
+      if (this.prefillProcessTemplateId() !== null) {
+        this.form.controls.processTemplateId.setValue(this.prefillProcessTemplateId());
+      }
+    });
     this.documentTypeService.list({ per_page: 100 }).subscribe((response) => this.documentTypes.set(response.data));
 
     // Prefill from a shortcut link (Bloc 8 — Véhicule/Client/Dossier/Fichier "Créer un dossier"),
@@ -233,8 +254,8 @@ export class DossierFormComponent implements OnInit {
     // both the explicit vehicleId selection and the "open the picker, ambiguous" fallback below
     // to just the first vehicle-list resolution after a prefilled client — a later manual
     // client change by the user falls back to the normal (unprefilled) behaviour.
-    const queryClientId = Number(this.route.snapshot.queryParamMap.get('clientId')) || null;
-    let prefillVehicleId = Number(this.route.snapshot.queryParamMap.get('vehicleId')) || null;
+    const queryClientId = this.prefillClientId() ?? (Number(this.route.snapshot.queryParamMap.get('clientId')) || null);
+    let prefillVehicleId = this.prefillVehicleId() ?? (Number(this.route.snapshot.queryParamMap.get('vehicleId')) || null);
     const prefillFichierId = Number(this.route.snapshot.queryParamMap.get('fichierId')) || null;
     let consumePrefill = !!queryClientId || !!prefillFichierId;
 
@@ -489,7 +510,7 @@ export class DossierFormComponent implements OnInit {
             next: () => {
               this.notifications.success('Dossier créé.');
               this.draft.clear();
-              this.router.navigate(['/dossiers', dossier.id]);
+              this.finishSubmit(dossier);
             },
             error: () => {
               this.saving.set(false);
@@ -497,12 +518,23 @@ export class DossierFormComponent implements OnInit {
                 "Dossier créé, mais certaines pièces jointes ou dépenses initiales n'ont pas pu être enregistrées."
               );
               this.draft.clear();
-              this.router.navigate(['/dossiers', dossier.id]);
+              this.finishSubmit(dossier);
             },
           });
         },
         error: () => this.saving.set(false),
       });
+  }
+
+  /** Embedded in a modal (Poste de travail) → let the host decide what happens next (close +
+   * patch its own list) instead of navigating away from it; routed usage (/dossiers/new,
+   * unchanged) still navigates to the new dossier's detail page as before. */
+  private finishSubmit(dossier: Dossier): void {
+    if (this.embedded()) {
+      this.created.emit(dossier);
+    } else {
+      this.router.navigate(['/dossiers', dossier.id]);
+    }
   }
 
   /** Same forkJoin-chaining pattern as attachPreselectedFiles() — the dossier doesn't exist

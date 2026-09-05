@@ -2,6 +2,7 @@
   <div class="modal-shell__backdrop" (click)="close()"></div>
   <div
     class="modal-shell__panel"
+    [class.modal-shell__panel--small]="size() === 'small'"
     role="dialog"
     aria-modal="true"
     [attr.aria-label]="title()"

@@ -1,5 +1,6 @@
-import { Component, ElementRef, HostListener, computed, effect, inject, input, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { ConnectedPosition, OverlayModule } from '@angular/cdk/overlay';
 import { Observable, Subject, of } from 'rxjs';
 import { debounceTime, distinctUntilChanged, switchMap } from 'rxjs/operators';
 import { normalizeForSearch } from '../../../core/utils/normalize-for-search.util';
@@ -59,6 +60,7 @@ let nextInstanceId = 0;
 @Component({
   selector: 'ds-searchable-select',
   standalone: true,
+  imports: [OverlayModule],
   templateUrl: './ds-searchable-select.component.html',
   styleUrl: './ds-searchable-select.component.scss',
   providers: [
@@ -147,6 +149,20 @@ export class DsSearchableSelectComponent implements ControlValueAccessor {
   protected readonly highlightedIndex = signal(-1);
   private readonly cvaDisabled = signal(false);
   protected readonly isDisabled = computed(() => this.cvaDisabled() || this.uiDisabled());
+
+  /** Options panel positioning — rendered through a CDK Overlay portal (see openPanel()/template)
+   * rather than plain `position: absolute` in-flow, so it's never clipped by an ancestor with
+   * `overflow: auto/hidden` (small modals, drawers — anything shorter than the panel's own
+   * max-height). Primary position matches the old CSS (below, left-aligned, 4px = --space-1 gap);
+   * the fallback (above) is new — the CDK picks whichever actually fits. */
+  protected readonly positions: ConnectedPosition[] = [
+    { originX: 'start', originY: 'bottom', overlayX: 'start', overlayY: 'top', offsetY: 4 },
+    { originX: 'start', originY: 'top', overlayX: 'start', overlayY: 'bottom', offsetY: -4 },
+  ];
+  /** Matches the panel's width to the control's — CDK doesn't do this automatically. The default
+   * is never actually seen (panel only renders once `open()` is true, by which point openPanel()
+   * has already set the real width). */
+  protected readonly controlWidth = signal(240);
 
   private readonly serverResults = signal<SearchableSelectOption[] | null>(null);
   private readonly suggestions = signal<SearchableSelectSuggestions | null>(null);
@@ -354,6 +370,7 @@ export class DsSearchableSelectComponent implements ControlValueAccessor {
     if (this.isDisabled()) {
       return;
     }
+    this.controlWidth.set(this.elementRef.nativeElement.offsetWidth);
     this.open.set(true);
     this.query.set('');
     this.highlightedIndex.set(-1);
@@ -435,13 +452,6 @@ export class DsSearchableSelectComponent implements ControlValueAccessor {
 
   protected optionId(index: number): string {
     return `${this.instanceId}-option-${index}`;
-  }
-
-  @HostListener('document:click', ['$event.target'])
-  protected onDocumentClick(target: EventTarget | null): void {
-    if (this.open() && target instanceof Node && !this.elementRef.nativeElement.contains(target)) {
-      this.close();
-    }
   }
 
   private moveHighlight(delta: number, length: number): void {

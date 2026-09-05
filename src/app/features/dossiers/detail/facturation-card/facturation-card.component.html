@@ -66,20 +66,22 @@
     </button>
   }
 
-  @if (dossier().prix === null && authService.hasPermission(Permission.DossiersWrite)) {
+  @if (canEditPrix() && authService.hasPermission(Permission.DossiersWrite)) {
     @if (!confirmFormOpen()) {
       <button type="button" class="btn btn--secondary facturation-card__confirm" (click)="openConfirmForm()">
-        <i class="fas fa-tag"></i> Confirmer le prix
+        <i class="fas fa-tag"></i> {{ dossier().prix === null ? 'Confirmer le prix' : 'Modifier le prix' }}
       </button>
     } @else {
       <form [formGroup]="confirmForm" (ngSubmit)="confirmPrix()" class="confirm-prix-form">
         <div class="field">
-          <label for="confirmPrixMontant">Prix à confirmer <span class="required">*</span></label>
+          <label for="confirmPrixMontant">{{ dossier().prix === null ? 'Prix à confirmer' : 'Prix' }} <span class="required">*</span></label>
           <div class="input-suffix">
             <input id="confirmPrixMontant" type="number" min="0" step="1" class="input" formControlName="prix" />
             <span class="input-suffix__unit">FCFA</span>
           </div>
-          @if (confirmForm.controls.prix.invalid && confirmForm.controls.prix.touched) {
+          @if (confirmForm.controls.prix.errors?.['belowTotalPaye']; as err) {
+            <span class="field-error" role="alert">Le prix ne peut pas être inférieur au montant déjà payé ({{ formatFcfa(err.min) }}).</span>
+          } @else if (confirmForm.controls.prix.invalid && confirmForm.controls.prix.touched) {
             <span class="field-error" role="alert">Montant requis (0 ou plus).</span>
           }
         </div>
@@ -87,7 +89,11 @@
         <div class="confirm-prix-form__actions">
           <button type="button" class="btn btn--secondary" (click)="cancelConfirmForm()">Annuler</button>
           <button type="submit" class="btn btn--primary" [disabled]="confirming()">
-            {{ confirming() ? 'Confirmation…' : 'Confirmer' }}
+            @if (confirming()) {
+              {{ dossier().prix === null ? 'Confirmation…' : 'Enregistrement…' }}
+            } @else {
+              {{ dossier().prix === null ? 'Confirmer' : 'Enregistrer' }}
+            }
           </button>
         </div>
       </form>

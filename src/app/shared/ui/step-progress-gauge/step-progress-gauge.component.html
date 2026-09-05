@@ -1,0 +1,5 @@
+<span class="step-gauge" role="img" [attr.aria-label]="ariaLabel()" [class.step-gauge--danger]="tone() === 'danger'" [class.step-gauge--neutral]="tone() === 'neutral'">
+  @for (filled of segments(); track $index) {
+    <span class="step-gauge__seg" aria-hidden="true" [class.step-gauge__seg--filled]="filled"></span>
+  }
+</span>

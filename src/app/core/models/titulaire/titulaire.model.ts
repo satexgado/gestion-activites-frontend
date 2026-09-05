@@ -24,6 +24,7 @@ export interface Titulaire {
   telephone?: string;
   adresse?: string;
   vehiclesCount?: number;
+  dossiersCount?: number;
   createdAt: string;
   updatedAt: string;
 }

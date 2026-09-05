@@ -1,0 +1,26 @@
+<app-modal-shell [open]="open()" [title]="title()" size="small" (closed)="closed.emit()">
+  @if (dossiers().length > 1 && commonSteps().length === 0) {
+    <p class="text-sm modal-warning">
+      Ces dossiers n'ont aucune étape commune (modèles de processus différents) — sélectionnez
+      des dossiers utilisant le même modèle pour changer leur étape en une seule fois.
+    </p>
+  } @else {
+    <ds-searchable-select
+      label="Étape cible"
+      placeholder="Rechercher une étape…"
+      [options]="stepOptions()"
+      [formControl]="selectedCodeControl"
+      [required]="true"
+    />
+  }
+  <div class="modal-actions">
+    <button type="button" class="btn btn--secondary" (click)="closed.emit()">Annuler</button>
+    <button type="button" class="btn btn--primary" [disabled]="!selectedCodeControl.value || saving()" (click)="submit()">
+      @if (saving()) {
+        <i class="fas fa-spinner fa-spin"></i> Application…
+      } @else {
+        Appliquer
+      }
+    </button>
+  </div>
+</app-modal-shell>
