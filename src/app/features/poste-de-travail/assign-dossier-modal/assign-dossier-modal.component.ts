@@ -1,4 +1,5 @@
 import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 import { switchMap } from 'rxjs/operators';
@@ -79,9 +80,9 @@ export class AssignDossierModalComponent {
           this.assigned.emit(dossiers);
           this.closed.emit();
         },
-        error: () => {
+        error: (err: HttpErrorResponse) => {
           this.saving.set(false);
-          this.notifications.error("L'assignation a échoué.");
+          this.notifications.error(err.error?.message ?? "L'assignation a échoué.");
         },
       });
   }

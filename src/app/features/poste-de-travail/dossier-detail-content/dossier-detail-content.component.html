@@ -16,8 +16,7 @@
       [class.pdt-priority-btn--warning]="priority().tone === 'warning'"
       [class.pdt-priority-btn--danger]="priority().tone === 'danger'"
       [class.pdt-priority-btn--done]="priority().done"
-      [disabled]="working() || (priority().action === 'rouvrir' && !authService.isFullAccess)"
-      [title]="priority().action === 'rouvrir' && !authService.isFullAccess ? 'Réservé aux utilisateurs à accès complet' : ''"
+      [disabled]="working()"
       (click)="runPriorityAction()"
     >
       <i [class]="priority().icon"></i>
@@ -27,18 +26,25 @@
     <p class="text-xs pdt-detail__why"><i class="fas fa-info-circle"></i> {{ priority().why }}</p>
 
     <div class="pdt-context-actions">
-      @if (authService.isFullAccess) {
+      @if (authService.hasPermission(Permission.DossiersWrite)) {
         <button
           type="button"
           class="pdt-context-btn"
-          [class.is-disabled]="isTerminal()"
-          [disabled]="isTerminal()"
-          [title]="isTerminal() ? 'Dossier annulé/rejeté — rouvrez-le d\'abord' : 'Modifier'"
+          [class.is-disabled]="isTerminal() || finaliseBlocked()"
+          [disabled]="isTerminal() || finaliseBlocked()"
+          [title]="finaliseBlocked() ? finaliseBlockedTitle : (isTerminal() ? 'Dossier annulé/rejeté — rouvrez-le d\'abord' : 'Modifier')"
           (click)="editDossierModalOpen.set(true)"
         >
           <i class="fas fa-pen"></i> Modifier
         </button>
-        <button type="button" class="pdt-context-btn" (click)="assignModalOpen.set(true)">
+        <button
+          type="button"
+          class="pdt-context-btn"
+          [class.is-disabled]="finaliseBlocked()"
+          [disabled]="finaliseBlocked()"
+          [title]="finaliseBlocked() ? finaliseBlockedTitle : ''"
+          (click)="assignModalOpen.set(true)"
+        >
           <i class="fas fa-user-check"></i> Assigner
         </button>
       }
@@ -57,8 +63,14 @@
             <i class="fas fa-user-check"></i> M'assigner
           </button>
         }
-        @if (authService.isFullAccess) {
-          <button type="button" class="ds-dropdown-menu__item" (click)="changeEtapeModalOpen.set(true)">
+        @if (authService.hasPermission(Permission.DossiersWrite)) {
+          <button
+            type="button"
+            class="ds-dropdown-menu__item"
+            [disabled]="finaliseBlocked()"
+            [title]="finaliseBlocked() ? finaliseBlockedTitle : ''"
+            (click)="changeEtapeModalOpen.set(true)"
+          >
             <i class="fas fa-forward"></i> Changer d'étape
           </button>
         }
@@ -103,8 +115,14 @@
             <i class="fas fa-times-circle"></i> Rejeter le dossier
           </button>
         }
-        @if (authService.isFullAccess) {
-          <button type="button" class="ds-dropdown-menu__item ds-dropdown-menu__item--danger" (click)="deleteDossier()">
+        @if (authService.hasPermission(Permission.DossiersWrite)) {
+          <button
+            type="button"
+            class="ds-dropdown-menu__item ds-dropdown-menu__item--danger"
+            [disabled]="!!deleteBlockedReason()"
+            [title]="deleteBlockedReason() ?? ''"
+            (click)="deleteDossier()"
+          >
             <i class="fas fa-trash"></i> Supprimer le dossier
           </button>
         }

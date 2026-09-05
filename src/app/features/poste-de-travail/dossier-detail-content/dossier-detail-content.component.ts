@@ -221,6 +221,24 @@ export class DossierDetailContentComponent {
     () => ![DossierStatus.Finalise, DossierStatus.Annule, DossierStatus.Rejete].includes(this.dossier().statut)
   );
 
+  /** Structural actions (Modifier/Assigner/Changer d'étape/Supprimer) require dossiers:write, but
+   * a finalisé dossier needs full access — mirrors DossierPolicy::manage()/delete() server-side. */
+  protected readonly finaliseBlocked = computed(
+    () => this.dossier().statut === DossierStatus.Finalise && !this.authService.isFullAccess
+  );
+  protected readonly finaliseBlockedTitle = 'Ce dossier est finalisé — seul un administrateur peut le modifier.';
+
+  /** Same convention as dossier-list.component.ts/dossier-detail.component.ts's own
+   * deleteBlockedReason() — mirrors DossierController::destroy()'s paiements/dépenses guard,
+   * plus the finalisé rule shared with the other structural actions above. */
+  protected deleteBlockedReason(): string | null {
+    const d = this.dossier();
+    if (d.paiements?.length) return 'Ce dossier a des paiements enregistrés — ne peut pas être supprimé';
+    if (d.depenses?.length) return 'Ce dossier a des dépenses enregistrées — ne peut pas être supprimé';
+    if (this.finaliseBlocked()) return 'Ce dossier est finalisé — seul un administrateur peut le supprimer.';
+    return null;
+  }
+
   /** The list row's abbreviated shape (see PosteDeTravailPageComponent.loadFullDossier) briefly
    * renders here before the full dossier (with real `documents`) arrives — `null` during that
    * flash. Counted straight off `documents` (always the full array once loaded, unlike the
@@ -858,7 +876,10 @@ export class DossierDetailContentComponent {
         const id = this.dossier().id;
         this.dossierService.delete(id).subscribe({
           next: () => this.dossierDeleted.emit(id),
-          error: () => this.notifications.error('Impossible de supprimer ce dossier — vérifiez qu\'il n\'a ni paiement ni dépense enregistrés.'),
+          error: (err: HttpErrorResponse) =>
+            this.notifications.error(
+              err.error?.message ?? 'Impossible de supprimer ce dossier — vérifiez qu\'il n\'a ni paiement ni dépense enregistrés.'
+            ),
         });
       });
   }

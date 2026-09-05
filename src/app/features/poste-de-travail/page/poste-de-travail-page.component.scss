@@ -215,6 +215,49 @@
   overflow-y: auto;
 }
 
+// Skeleton (loading()) — mêmes grid-template-columns/height/padding/border que .dossier-row
+// (dossier-row.component.scss), dupliqué ici car l'encapsulation de vue Angular empêche ces
+// styles de s'appliquer à un squelette rendu dans cette page plutôt que dans app-dossier-row.
+.pdt-table-row-skeleton {
+  display: grid;
+  grid-template-columns: 30px minmax(150px, 1.5fr) minmax(110px, 1.15fr) 84px minmax(140px, 1.4fr) 36px 90px minmax(120px, 1.2fr);
+  gap: 12px;
+  align-items: center;
+  height: 44px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.skeleton--checkbox {
+  width: 14px;
+  height: 14px;
+  border-radius: 3.5px;
+}
+
+.skeleton--ref { width: 70px; }
+.skeleton--client { width: 120px; }
+.skeleton--vehicule { width: 80px; }
+.skeleton--etape { width: 110px; }
+
+.skeleton--avatar {
+  // ds-avatar size="sm"
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.skeleton--reste {
+  width: 70px;
+  margin-left: auto;
+}
+
+.skeleton--badge {
+  width: 80px;
+  height: 22px;
+  border-radius: var(--radius-sm);
+}
+
 .pdt-group-bar {
   flex-shrink: 0;
   display: flex;
@@ -238,6 +281,60 @@
   flex-direction: column;
   gap: 10px;
 }
+
+// Skeleton (loading()) — mêmes règles que .dossier-card/__body/__header/__meta/__etape/
+// __action-band (dossier-card.component.scss), même raison de duplication que pour
+// .pdt-table-row-skeleton ci-dessus.
+.pdt-card-skeleton {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.pdt-card-skeleton__header,
+.pdt-card-skeleton__meta,
+.pdt-card-skeleton__etape {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+}
+
+.pdt-card-skeleton__header {
+  justify-content: space-between;
+  padding-top: 12px;
+}
+
+.pdt-card-skeleton__etape {
+  padding-bottom: 12px;
+}
+
+.pdt-card-skeleton__identity {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pdt-card-skeleton__action-band {
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  min-height: 44px;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface-2);
+}
+
+.skeleton--demarche { width: 140px; }
+.skeleton--plate { width: 70px; }
+
+.skeleton--gauge {
+  width: 60px;
+  height: 8px;
+  border-radius: var(--radius-sm);
+}
+
+.skeleton--action { width: 140px; }
 
 
 @include bp.until(md) {

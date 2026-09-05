@@ -17,6 +17,7 @@ import { AdminUserService } from '../../admin/users/data/admin-user.service';
 import { ImportExportService } from '../../admin/import-export/data/import-export.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { Permission } from '../../../core/models/auth/permission.enum';
 import { Dossier, DossierFilter, DossierStatus } from '../../../core/models/dossier/dossier.model';
 import { ProcessTemplate } from '../../../core/models/process-template/process-template.model';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
@@ -55,6 +56,7 @@ export class PosteDeTravailPageComponent {
   private readonly importExportService = inject(ImportExportService);
   protected readonly authService = inject(AuthService);
   private readonly notifications = inject(NotificationService);
+  protected readonly Permission = Permission;
 
   @ViewChild('filtersRef') private readonly filtersRef?: ElementRef<HTMLElement>;
 
@@ -62,6 +64,9 @@ export class PosteDeTravailPageComponent {
   protected readonly meta = signal<PaginationMeta | null>(null);
   protected readonly loading = signal(true);
   protected readonly exporting = signal(false);
+  /** Fixed-length placeholder array for skeleton rows/cards while loading() — même convention que
+   * dossier-list.component.ts/client-list.component.ts. */
+  protected readonly skeletonRows = Array.from({ length: 5 }, (_, i) => i);
 
   protected readonly search = signal('');
   protected readonly sortField = signal<string | null>(null);
@@ -96,6 +101,10 @@ export class PosteDeTravailPageComponent {
 
   protected readonly checked = signal<Set<number>>(new Set());
   protected readonly checkedDossiers = computed(() => this.rows().filter((d) => this.checked().has(d.id)));
+  /** Bulk Assigner/Changer d'étape require dossiers:write, but any checked dossier that's déjà
+   * finalisé needs full access — mirrors DossierPolicy::manage() server-side. */
+  protected readonly checkedHasFinalise = computed(() => this.checkedDossiers().some((d) => d.statut === DossierStatus.Finalise));
+  protected readonly finaliseBlockedTitle = 'Un ou plusieurs dossiers sélectionnés sont finalisés — seul un administrateur peut agir dessus.';
   protected readonly checkedIds = computed(() => this.checkedDossiers().map((d) => d.id));
 
   protected readonly mobileDetailOpen = signal(false);

@@ -1,4 +1,5 @@
 import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 import { ModalShellComponent } from '../../../shared/ui/modal-shell/modal-shell.component';
@@ -91,9 +92,9 @@ export class ChangeEtapeModalComponent {
         this.changed.emit(updated);
         this.closed.emit();
       },
-      error: () => {
+      error: (err: HttpErrorResponse) => {
         this.saving.set(false);
-        this.notifications.error("Le changement d'étape a échoué.");
+        this.notifications.error(err.error?.message ?? "Le changement d'étape a échoué.");
       },
     });
   }

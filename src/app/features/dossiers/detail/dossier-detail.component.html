@@ -115,8 +115,15 @@
         </button>
       }
 
-      @if (authService.isFullAccess) {
-        <a [routerLink]="['/dossiers', d.id, 'edit']" class="btn btn--secondary">
+      @if (authService.hasPermission(Permission.DossiersWrite)) {
+        <a
+          [routerLink]="d.statut === 'finalise' && !authService.isFullAccess ? null : ['/dossiers', d.id, 'edit']"
+          class="btn btn--secondary"
+          [class.is-disabled]="d.statut === 'finalise' && !authService.isFullAccess"
+          [attr.aria-disabled]="(d.statut === 'finalise' && !authService.isFullAccess) || null"
+          [attr.tabindex]="d.statut === 'finalise' && !authService.isFullAccess ? -1 : null"
+          [title]="d.statut === 'finalise' && !authService.isFullAccess ? 'Ce dossier est finalisé — seul un administrateur peut le modifier.' : null"
+        >
           <i class="fas fa-edit"></i> Modifier le dossier
         </a>
       }
@@ -195,16 +202,26 @@
           </div>
         }
 
-        @if (authService.isFullAccess && processTemplate(); as template) {
+        @if (authService.hasPermission(Permission.DossiersWrite) && processTemplate(); as template) {
           <div class="etape-override">
-            <label for="etape-override-select" class="text-xs etape-override__label">Aller directement à une étape (admin)</label>
+            <label for="etape-override-select" class="text-xs etape-override__label">Aller directement à une étape</label>
             <div class="etape-override__controls">
               <select id="etape-override-select" class="input" [value]="defaultEtapeCode()" (change)="onEtapeSelectionChange($any($event.target).value)">
                 @for (step of template.etapes; track step.code) {
                   <option [value]="step.code">{{ step.ordre }}. {{ step.label }}</option>
                 }
               </select>
-              <button type="button" class="btn btn--secondary" [disabled]="working() || writeBlocked()" [title]="writeBlocked() ? 'Indisponible hors-ligne' : null" (click)="goToEtape()">
+              <button
+                type="button"
+                class="btn btn--secondary"
+                [disabled]="working() || writeBlocked() || (d.statut === 'finalise' && !authService.isFullAccess)"
+                [title]="
+                  writeBlocked()
+                    ? 'Indisponible hors-ligne'
+                    : (d.statut === 'finalise' && !authService.isFullAccess ? 'Ce dossier est finalisé — seul un administrateur peut le modifier.' : null)
+                "
+                (click)="goToEtape()"
+              >
                 <i class="fas fa-random"></i> Aller à cette étape
               </button>
             </div>

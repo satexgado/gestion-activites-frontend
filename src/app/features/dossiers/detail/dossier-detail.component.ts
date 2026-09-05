@@ -1,6 +1,7 @@
 import { Component, DestroyRef, ElementRef, OnDestroy, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { DsProcessStepperComponent, ProcessStepView } from '../../../design-system/ui/ds-process-stepper/ds-process-stepper.component';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -28,7 +29,7 @@ import { NotificationService } from '../../../core/services/notification.service
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { DeferredDeleteService } from '../../../core/services/deferred-delete.service';
 import { Permission } from '../../../core/models/auth/permission.enum';
-import { Dossier, DossierDocument, DocumentStatus } from '../../../core/models/dossier/dossier.model';
+import { Dossier, DossierDocument, DocumentStatus, DossierStatus } from '../../../core/models/dossier/dossier.model';
 import { Client } from '../../../core/models/client/client.model';
 import { Vehicle } from '../../../core/models/vehicle/vehicle.model';
 import { DocumentType } from '../../../core/models/document-type/document-type.model';
@@ -431,10 +432,12 @@ export class DossierDetailComponent implements OnInit, OnDestroy {
             this.applyUpdatedDossier(updated);
             this.notifications.success('Étape mise à jour.');
           },
-          error: (err) => {
+          error: (err: HttpErrorResponse) => {
             this.working.set(false);
             this.notifications.error(
-              isNetworkFailure(err) ? "Hors-ligne — cette action ne peut pas être mise en file d'attente." : "Impossible de changer l'étape de ce dossier."
+              isNetworkFailure(err)
+                ? "Hors-ligne — cette action ne peut pas être mise en file d'attente."
+                : (err.error?.message ?? "Impossible de changer l'étape de ce dossier.")
             );
           },
         });
@@ -454,6 +457,9 @@ export class DossierDetailComponent implements OnInit, OnDestroy {
     if (!('paiements' in d)) return null;
     if (d.paiements?.length) return 'Ce dossier a des paiements enregistrés — ne peut pas être supprimé';
     if (d.depenses?.length) return 'Ce dossier a des dépenses enregistrées — ne peut pas être supprimé';
+    if (d.statut === DossierStatus.Finalise && !this.authService.isFullAccess) {
+      return 'Ce dossier est finalisé — seul un administrateur peut le supprimer.';
+    }
     return null;
   }
 
@@ -480,8 +486,12 @@ export class DossierDetailComponent implements OnInit, OnDestroy {
           message: `Dossier ${dossier.reference} supprimé.`,
           delete$: () => svc.delete(dossier.id),
           onUndo: () => this.router.navigate(['/dossiers', dossier.id]),
-          onError: (err) => {
-            this.notifications.error(isNetworkFailure(err) ? 'Hors-ligne — cette action ne peut pas être mise en file d\'attente.' : 'Impossible de supprimer ce dossier.');
+          onError: (err: unknown) => {
+            this.notifications.error(
+              isNetworkFailure(err)
+                ? 'Hors-ligne — cette action ne peut pas être mise en file d\'attente.'
+                : ((err as HttpErrorResponse).error?.message ?? 'Impossible de supprimer ce dossier.')
+            );
           },
         });
       });

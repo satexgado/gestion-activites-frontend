@@ -1,4 +1,5 @@
 import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormArray, FormGroup, FormsModule, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
@@ -228,7 +229,10 @@ export class DossierEditComponent implements OnInit {
         this.notifications.success('Pièce ajoutée.');
         this.refreshUpdatedAt(dossier.id);
       },
-      error: () => this.addingDocument.set(false),
+      error: (err: HttpErrorResponse) => {
+        this.addingDocument.set(false);
+        this.notifications.error(err.error?.message ?? "Impossible d'ajouter cette pièce.");
+      },
     });
   }
 
@@ -272,7 +276,10 @@ export class DossierEditComponent implements OnInit {
             this.notifications.success('Emplacement retiré.');
             this.refreshUpdatedAt(dossier.id);
           },
-          error: () => this.removingDocumentId.set(null),
+          error: (err: HttpErrorResponse) => {
+            this.removingDocumentId.set(null);
+            this.notifications.error(err.error?.message ?? "Impossible de retirer cet emplacement.");
+          },
         });
       });
   }
@@ -308,7 +315,10 @@ export class DossierEditComponent implements OnInit {
         this.savingEtapes.set(false);
         this.notifications.success('Étapes du dossier mises à jour.');
       },
-      error: () => this.savingEtapes.set(false),
+      error: (err: HttpErrorResponse) => {
+        this.savingEtapes.set(false);
+        this.notifications.error(err.error?.message ?? 'Impossible de mettre à jour les étapes du dossier.');
+      },
     });
   }
 
@@ -337,7 +347,10 @@ export class DossierEditComponent implements OnInit {
               `Synchronisé depuis le modèle : ${result.documentsAdded} pièce(s) ajoutée(s), ${result.documentsUpdated} mise(s) à jour.`
             );
           },
-          error: () => this.syncing.set(false),
+          error: (err: HttpErrorResponse) => {
+            this.syncing.set(false);
+            this.notifications.error(err.error?.message ?? 'Impossible de synchroniser depuis le modèle.');
+          },
         });
       });
   }

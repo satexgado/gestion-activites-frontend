@@ -133,7 +133,32 @@
     <!-- Desktop : tableau + panneau de détail fixe -->
     <div class="pdt-desktop">
       <div class="pdt-table-wrap" role="table" aria-label="Liste des dossiers">
-        @if (!loading() && rows().length === 0) {
+        @if (loading()) {
+          <div class="pdt-table-head" role="row">
+            <button type="button" role="columnheader" class="dossier-row__checkbox" aria-label="Tout sélectionner" disabled></button>
+            <span role="columnheader">Dossier</span>
+            <span role="columnheader">Client</span>
+            <span role="columnheader">Véhicule</span>
+            <span role="columnheader">Étape</span>
+            <span role="columnheader">Agent</span>
+            <span role="columnheader">Reste dû</span>
+            <span role="columnheader">État</span>
+          </div>
+          <div class="pdt-table-body" role="rowgroup">
+            @for (i of skeletonRows; track i) {
+              <div class="pdt-table-row-skeleton" role="row">
+                <span class="skeleton skeleton--checkbox"></span>
+                <span class="skeleton skeleton--text skeleton--ref"></span>
+                <span class="skeleton skeleton--text skeleton--client"></span>
+                <span class="skeleton skeleton--text skeleton--vehicule"></span>
+                <span class="skeleton skeleton--text skeleton--etape"></span>
+                <span class="skeleton skeleton--avatar"></span>
+                <span class="skeleton skeleton--text skeleton--reste"></span>
+                <span class="skeleton skeleton--badge"></span>
+              </div>
+            }
+          </div>
+        } @else if (rows().length === 0) {
           <app-empty-state icon="fas fa-inbox" title="Aucun dossier" message="Aucun dossier ne correspond à cette recherche ou ces filtres." />
         } @else {
           <div class="pdt-table-head" role="row">
@@ -164,11 +189,23 @@
           @if (checked().size > 0) {
             <div class="pdt-group-bar">
               <span class="text-sm">{{ checked().size }} sélectionné(s)</span>
-              @if (authService.isFullAccess) {
-                <button type="button" class="btn btn--secondary" (click)="bulkAssignModalOpen.set(true)">
+              @if (authService.hasPermission(Permission.DossiersWrite)) {
+                <button
+                  type="button"
+                  class="btn btn--secondary"
+                  [disabled]="checkedHasFinalise() && !authService.isFullAccess"
+                  [title]="checkedHasFinalise() && !authService.isFullAccess ? finaliseBlockedTitle : ''"
+                  (click)="bulkAssignModalOpen.set(true)"
+                >
                   <i class="fas fa-user-check"></i> Assigner
                 </button>
-                <button type="button" class="btn btn--secondary" (click)="bulkChangeEtapeModalOpen.set(true)">
+                <button
+                  type="button"
+                  class="btn btn--secondary"
+                  [disabled]="checkedHasFinalise() && !authService.isFullAccess"
+                  [title]="checkedHasFinalise() && !authService.isFullAccess ? finaliseBlockedTitle : ''"
+                  (click)="bulkChangeEtapeModalOpen.set(true)"
+                >
                   <i class="fas fa-forward"></i> Changer d'étape
                 </button>
               }
@@ -187,7 +224,34 @@
 
     <!-- Mobile : liste de cartes -->
     <div class="pdt-mobile">
-      @if (!loading() && rows().length === 0) {
+      @if (loading()) {
+        <ul class="pdt-mobile-list">
+          @for (i of skeletonRows; track i) {
+            <li>
+              <div class="pdt-card-skeleton">
+                <div class="pdt-card-skeleton__header">
+                  <div class="pdt-card-skeleton__identity">
+                    <span class="skeleton skeleton--text skeleton--ref"></span>
+                    <span class="skeleton skeleton--text skeleton--demarche"></span>
+                  </div>
+                  <span class="skeleton skeleton--avatar"></span>
+                </div>
+                <div class="pdt-card-skeleton__meta">
+                  <span class="skeleton skeleton--text skeleton--plate"></span>
+                  <span class="skeleton skeleton--badge"></span>
+                </div>
+                <div class="pdt-card-skeleton__etape">
+                  <span class="skeleton skeleton--gauge"></span>
+                  <span class="skeleton skeleton--text skeleton--etape"></span>
+                </div>
+                <div class="pdt-card-skeleton__action-band">
+                  <span class="skeleton skeleton--text skeleton--action"></span>
+                </div>
+              </div>
+            </li>
+          }
+        </ul>
+      } @else if (rows().length === 0) {
         <app-empty-state icon="fas fa-inbox" title="Aucun dossier" message="Aucun dossier ne correspond à cette recherche ou ces filtres." />
       } @else {
         <ul class="pdt-mobile-list">

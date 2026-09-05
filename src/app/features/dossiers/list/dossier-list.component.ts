@@ -1,5 +1,6 @@
 import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { finalize } from 'rxjs';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { EmptyStateComponent, PreviewDrawerComponent } from '../../../shared';
@@ -259,9 +260,12 @@ export class DossierListComponent implements OnInit, OnDestroy {
    * time, same convention as role-list's userCount tooltip. Narrow Pick<> (not the full Dossier)
    * so it also accepts OfflineDossier<DossierRow> rows — same reason deleteDossier() below only
    * takes Pick<Dossier, 'id' | 'reference'>. */
-  protected deleteBlockedReason(d: Pick<Dossier, 'paiementsCount' | 'depensesCount'>): string | null {
+  protected deleteBlockedReason(d: Pick<Dossier, 'paiementsCount' | 'depensesCount' | 'statut'>): string | null {
     if (d.paiementsCount) return 'Ce dossier a des paiements enregistrés — ne peut pas être supprimé';
     if (d.depensesCount) return 'Ce dossier a des dépenses enregistrées — ne peut pas être supprimé';
+    if (d.statut === DossierStatus.Finalise && !this.authService.isFullAccess) {
+      return 'Ce dossier est finalisé — seul un administrateur peut le supprimer.';
+    }
     return null;
   }
 
@@ -285,6 +289,7 @@ export class DossierListComponent implements OnInit, OnDestroy {
           message: `Dossier ${dossier.reference} supprimé.`,
           delete$: () => svc.delete(dossier.id),
           onDeleted: () => this.load(),
+          onError: (err) => this.notifications.error((err as HttpErrorResponse).error?.message ?? 'Impossible de supprimer ce dossier.'),
         });
       });
   }
