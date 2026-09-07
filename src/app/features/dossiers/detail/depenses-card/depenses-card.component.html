@@ -1,4 +1,4 @@
-@if (authService.hasPermission(Permission.DossiersWrite) && !formOpen()) {
+@if (authService.hasPermission(Permission.DepensesCreate) && !formOpen()) {
   <button type="button" class="btn btn--secondary depenses-card__add" (click)="openForm()">
     <i class="fas fa-plus"></i> Enregistrer une dépense
   </button>

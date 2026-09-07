@@ -29,6 +29,8 @@ import { OfflineReadCacheService } from '../../../core/services/offline-read-cac
 import { isNetworkFailure } from '../../../core/utils/http-network-failure.util';
 import { OfflineDossier, redactDossierFinancials } from '../../../core/utils/dossier-offline-redact.util';
 import { ScrollMemoryService } from '../../../core/services/scroll-memory.service';
+import { ProcessTemplateService } from '../../process-templates/data/process-template.service';
+import { ProcessTemplate } from '../../../core/models/process-template/process-template.model';
 
 /** "Statut financier" filter options — reuses displayFinancialStatusLabel() (single source for
  * these labels, shared with facturation-card.component.ts) rather than a fourth copy of the
@@ -76,6 +78,7 @@ export class DossierListComponent implements OnInit, OnDestroy {
   protected readonly router = inject(Router);
   private readonly dossierService = inject(DossierService);
   private readonly userService = inject(AdminUserService);
+  private readonly processTemplateService = inject(ProcessTemplateService);
   private readonly scrollMemory = inject(ScrollMemoryService);
   /** Same per-status/vehicle scoping as offlineCacheKey — "Dossiers actifs" and "Finalisés" must never share a scroll position. */
   private scrollKey = 'dossier-list';
@@ -115,9 +118,22 @@ export class DossierListComponent implements OnInit, OnDestroy {
   protected readonly assigneeFilter = signal<number | ''>('');
   protected readonly financialStatusFilter = signal<DisplayFinancialStatus | ''>('');
   protected readonly financialStatusFilters = FINANCIAL_STATUS_FILTERS;
+  protected readonly processTemplateFilter = signal<number | ''>('');
+  protected readonly etapeFilter = signal<string>('');
+  protected readonly processTemplates = signal<ProcessTemplate[]>([]);
+  /** Étapes of the currently-selected Démarche — the Étape filter select is only shown/relevant
+   * once a specific process template is chosen (see dossier-list.component.html). */
+  protected readonly currentEtapes = computed(
+    () => this.processTemplates().find((t) => t.id === this.processTemplateFilter())?.etapes ?? []
+  );
   protected readonly assignableUsers = signal<AdminUser[]>([]);
   protected readonly activeFilterCount = computed(
-    () => (this.statusFilter() ? 1 : 0) + (this.assigneeFilter() ? 1 : 0) + (this.financialStatusFilter() ? 1 : 0)
+    () =>
+      (this.statusFilter() ? 1 : 0) +
+      (this.assigneeFilter() ? 1 : 0) +
+      (this.financialStatusFilter() ? 1 : 0) +
+      (this.processTemplateFilter() ? 1 : 0) +
+      (this.etapeFilter() ? 1 : 0)
   );
   protected readonly DOSSIER_STATUS_OPTIONS = Object.entries(DOSSIER_STATUS_LABELS) as [DossierStatus, { label: string }][];
 
@@ -148,6 +164,10 @@ export class DossierListComponent implements OnInit, OnDestroy {
         this.assignableUsers.set(users.data.filter((u) => u.role !== 'client'));
       });
     }
+
+    this.processTemplateService.list({ per_page: 100 }).subscribe((response) => {
+      this.processTemplates.set(response.data);
+    });
 
     this.load(true);
   }
@@ -205,10 +225,25 @@ export class DossierListComponent implements OnInit, OnDestroy {
     this.applyFilters();
   }
 
+  protected onProcessTemplateFilterChange(value: string): void {
+    this.processTemplateFilter.set(value ? Number(value) : '');
+    // Changing (or clearing) the Démarche invalidates whatever Étape was selected — étape codes
+    // are only meaningful within the process template they belong to.
+    this.etapeFilter.set('');
+    this.applyFilters();
+  }
+
+  protected onEtapeFilterChange(value: string): void {
+    this.etapeFilter.set(value);
+    this.applyFilters();
+  }
+
   protected clearFilters(): void {
     this.statusFilter.set('');
     this.assigneeFilter.set('');
     this.financialStatusFilter.set('');
+    this.processTemplateFilter.set('');
+    this.etapeFilter.set('');
     this.applyFilters();
   }
 
@@ -219,6 +254,8 @@ export class DossierListComponent implements OnInit, OnDestroy {
       status: this.statusFilter() || this.routeStatus,
       assignee_id: assignee === '' ? undefined : assignee,
       financial_status: this.financialStatusFilter() || undefined,
+      process_template_id: this.processTemplateFilter() || undefined,
+      etape_courante: this.etapeFilter() || undefined,
       page: 1,
     };
     this.load();

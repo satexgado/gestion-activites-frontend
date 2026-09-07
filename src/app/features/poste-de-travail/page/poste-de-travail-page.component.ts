@@ -1,4 +1,5 @@
 import { Component, ElementRef, HostListener, ViewChild, computed, inject, signal } from '@angular/core';
+import { catchError, of } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/ds-pagination.component';
 import { DsDropdownMenuComponent } from '../../../design-system/ui/ds-dropdown-menu/ds-dropdown-menu.component';
@@ -22,6 +23,7 @@ import { Dossier, DossierFilter, DossierStatus, FinancialStatus } from '../../..
 import { ProcessTemplate } from '../../../core/models/process-template/process-template.model';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
 import { DOSSIER_STATUS_LABELS } from '../../../core/config/route-data.types';
+import { MONTHS } from '../../../core/config/months';
 import { downloadBlob } from '../../../core/utils/download-blob.util';
 import { DisplayFinancialStatus, PRIX_NON_DEFINI, displayFinancialStatusLabel } from '../../../core/utils/financial-status.util';
 
@@ -86,6 +88,7 @@ export class PosteDeTravailPageComponent {
 
   protected readonly statusFilter = signal<string>('active');
   protected readonly processTemplateFilter = signal<number | ''>('');
+  protected readonly etapeFilter = signal<string>('');
   protected readonly assigneeFilter = signal<number | ''>('');
   protected readonly monthFilter = signal<number | ''>('');
   protected readonly yearFilter = signal<number | ''>('');
@@ -96,6 +99,7 @@ export class PosteDeTravailPageComponent {
     () =>
       (this.statusFilter() !== 'active' ? 1 : 0) +
       (this.processTemplateFilter() ? 1 : 0) +
+      (this.etapeFilter() ? 1 : 0) +
       (this.assigneeFilter() ? 1 : 0) +
       (this.monthFilter() ? 1 : 0) +
       (this.yearFilter() ? 1 : 0) +
@@ -103,7 +107,13 @@ export class PosteDeTravailPageComponent {
   );
 
   protected readonly statusOptions = Object.entries(DOSSIER_STATUS_LABELS).map(([value, cfg]) => ({ value, label: cfg.label }));
+  protected readonly months = MONTHS;
   protected readonly processTemplates = signal<ProcessTemplate[]>([]);
+  /** Étapes of the currently-selected Démarche — the Étape filter select is only shown/relevant
+   * once a specific process template is chosen (see poste-de-travail-page.component.html). */
+  protected readonly currentEtapes = computed(
+    () => this.processTemplates().find((t) => t.id === this.processTemplateFilter())?.etapes ?? []
+  );
   protected readonly assignableUsers = signal<{ id: number; name: string }[]>([]);
   protected readonly years = computed(() => {
     const current = new Date().getFullYear();
@@ -132,9 +142,20 @@ export class PosteDeTravailPageComponent {
   constructor() {
     this.load();
     this.processTemplateService.list({ per_page: 100 }).subscribe((response) => this.processTemplates.set(response.data));
-    this.adminUserService.list({ per_page: 100 }).subscribe((response) => {
-      this.assignableUsers.set(response.data.filter((u) => u.role !== 'client').map((u) => ({ id: u.id, name: u.name })));
-    });
+    // assignableUsers is only ever rendered by the "Agent" filter's isFullAccess branch (the
+    // non-full-access branch below it uses "Assignés à moi" instead, no user list needed) — so
+    // skip the fetch entirely for anyone else. GET /api/admin/users is full-access/dossiers:assign
+    // -gated (see AdminUserController::index()); a non-full-access agent would otherwise 403 here
+    // on every Poste de travail visit for data their own template never uses. Same fix as
+    // assign-dossier-modal.component.ts's constructor.
+    if (this.authService.isFullAccess) {
+      this.adminUserService
+        .list({ per_page: 100 })
+        .pipe(catchError(() => of({ data: [], meta: { current_page: 1, last_page: 1, per_page: 0, total: 0 } })))
+        .subscribe((response) => {
+          this.assignableUsers.set(response.data.filter((u) => u.role !== 'client').map((u) => ({ id: u.id, name: u.name })));
+        });
+    }
   }
 
   private load(): void {
@@ -142,7 +163,7 @@ export class PosteDeTravailPageComponent {
     // A fresh list fetch always returns the abbreviated (no documents/paiements/depenses) shape
     // — any row previously upgraded to the full shape via loadFullDossier() must be re-fetched
     // again on next selection, never trusted as still-fresh.
-    this.fullyLoadedIds.clear();
+    this.loadedDossierIds.set(new Set());
     this.dossierService.list(this.filter).subscribe({
       next: (response) => {
         this.rows.set(response.data);
@@ -201,6 +222,14 @@ export class PosteDeTravailPageComponent {
 
   protected onProcessTemplateFilterChange(value: string): void {
     this.processTemplateFilter.set(value ? Number(value) : '');
+    // Changing (or clearing) the Démarche invalidates whatever Étape was selected — étape codes
+    // are only meaningful within the process template they belong to.
+    this.etapeFilter.set('');
+    this.applyFilters();
+  }
+
+  protected onEtapeFilterChange(value: string): void {
+    this.etapeFilter.set(value);
     this.applyFilters();
   }
 
@@ -227,6 +256,7 @@ export class PosteDeTravailPageComponent {
   protected clearFilters(): void {
     this.statusFilter.set('active');
     this.processTemplateFilter.set('');
+    this.etapeFilter.set('');
     this.assigneeFilter.set('');
     this.monthFilter.set('');
     this.yearFilter.set('');
@@ -240,6 +270,7 @@ export class PosteDeTravailPageComponent {
       page: 1,
       status: this.statusFilter() as DossierFilter['status'],
       process_template_id: this.processTemplateFilter() || undefined,
+      etape_courante: this.etapeFilter() || undefined,
       assignee_id: this.assigneeFilter() || undefined,
       month: this.monthFilter() || undefined,
       year: this.yearFilter() || undefined,
@@ -269,12 +300,19 @@ export class PosteDeTravailPageComponent {
     this.loadFullDossier(id);
   }
 
-  private readonly fullyLoadedIds = new Set<number>();
+  /** Reactive (unlike a plain Set) so selectedDossierLoaded below re-renders when it changes —
+   * needed to gate the priority-action button on it and avoid the "flip" bug: the panel used to
+   * render the abbreviated row's approximate priority immediately, then silently swap to the
+   * precise étape-scoped one once loadFullDossier() resolved a moment later. */
+  protected readonly loadedDossierIds = signal<Set<number>>(new Set());
+  protected readonly selectedDossierLoaded = computed(
+    () => this.selectedDossierId() !== null && this.loadedDossierIds().has(this.selectedDossierId()!)
+  );
 
   private loadFullDossier(id: number): void {
-    if (this.fullyLoadedIds.has(id)) return;
+    if (this.loadedDossierIds().has(id)) return;
     this.dossierService.get(id).subscribe((full) => {
-      this.fullyLoadedIds.add(id);
+      this.loadedDossierIds.update((ids) => new Set(ids).add(id));
       this.onDossierUpdated(full);
     });
   }
@@ -303,7 +341,7 @@ export class PosteDeTravailPageComponent {
     // PaiementService/DossierAssignmentService mutation response) returns the full shape
     // (documents/paiements/depenses included) — safe to mark as loaded either way, avoiding a
     // redundant re-fetch right after a mutation already delivered fresh full data.
-    this.fullyLoadedIds.add(updated.id);
+    this.loadedDossierIds.update((ids) => new Set(ids).add(updated.id));
     this.rows.update((rows) => rows.map((d) => (d.id === updated.id ? updated : d)));
   }
 

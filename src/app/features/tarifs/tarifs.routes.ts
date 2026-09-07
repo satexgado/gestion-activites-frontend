@@ -7,7 +7,7 @@ export const TARIFS_ROUTES: Routes = [
     path: '',
     loadComponent: () => import('./list/tarifs-list.component').then((m) => m.TarifsListComponent),
     canActivate: [permissionGuard],
-    data: { title: 'Tarifs', permissions: [Permission.TarifsManage] },
+    data: { title: 'Tarifs', permissions: [Permission.TarifsManage, Permission.FinancesRead] },
   },
   {
     path: 'base/new',

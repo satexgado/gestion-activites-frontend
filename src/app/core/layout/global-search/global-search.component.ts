@@ -3,7 +3,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
 import { Subject } from 'rxjs';
-import { debounceTime, distinctUntilChanged, switchMap } from 'rxjs/operators';
+import { catchError, debounceTime, distinctUntilChanged, switchMap } from 'rxjs/operators';
 import { forkJoin, of } from 'rxjs';
 import { ClientService } from '../../../features/clients/data/client.service';
 import { VehicleService } from '../../../features/vehicles/data/vehicle.service';
@@ -123,11 +123,19 @@ export class GlobalSearchComponent implements OnInit {
           }
           this.loading.set(true);
           this.recentSearches.record(value.trim());
+          // Each category is independently permission-gated (clients:read, vehicles:read,
+          // dossiers:read — titulaires piggybacks on vehicles:read). A user missing any one of
+          // them would otherwise 403 the whole forkJoin, which — worse than just that search
+          // coming back empty — kills this switchMap's outer subscription for the rest of the
+          // session (an error in a switchMap'd source unsubscribes the whole chain), silently
+          // breaking the search box for every keystroke after the first. Caught per-category so
+          // a missing permission just means that category contributes no results.
+          const empty = { data: [] as never[], meta: { current_page: 1, last_page: 1, per_page: 0, total: 0 } };
           return forkJoin({
-            clients: this.clientService.list({ search: value, per_page: RESULTS_PER_GROUP }),
-            vehicles: this.vehicleService.list({ search: value, per_page: RESULTS_PER_GROUP }),
-            dossiers: this.dossierService.list({ search: value, per_page: RESULTS_PER_GROUP }),
-            titulaires: this.titulaireService.list({ search: value, per_page: RESULTS_PER_GROUP }),
+            clients: this.clientService.list({ search: value, per_page: RESULTS_PER_GROUP }).pipe(catchError(() => of(empty))),
+            vehicles: this.vehicleService.list({ search: value, per_page: RESULTS_PER_GROUP }).pipe(catchError(() => of(empty))),
+            dossiers: this.dossierService.list({ search: value, per_page: RESULTS_PER_GROUP }).pipe(catchError(() => of(empty))),
+            titulaires: this.titulaireService.list({ search: value, per_page: RESULTS_PER_GROUP }).pipe(catchError(() => of(empty))),
           }).pipe(
             switchMap(({ clients, vehicles, dossiers, titulaires }) =>
               of({ clients: clients.data, vehicles: vehicles.data, dossiers: dossiers.data, titulaires: titulaires.data })

@@ -72,6 +72,31 @@ export function dossierPriorityAction(dossier: Dossier): DossierPriorityAction {
     };
   }
 
+  // Pièces à valider/manquantes priment sur "Brouillon" : un dossier fraîchement créé (toujours
+  // en Brouillon, voir CreateDossierAction) qui a besoin d'une pièce pour passer à l'étape
+  // suivante doit le signaler, pas juste inviter à avancer.
+  const { missing, toValidate } = relevantDocumentCounts(dossier);
+
+  if (toValidate > 0) {
+    return {
+      action: 'validerPieces',
+      label: toValidate > 1 ? `Valider ${toValidate} pièces` : 'Valider la pièce',
+      icon: 'fas fa-check-double',
+      tone: 'accent',
+      why: `${toValidate} pièce${toValidate > 1 ? 's ont' : ' a'} été déposée${toValidate > 1 ? 's' : ''} et attend${toValidate > 1 ? 'ent' : ''} d'être contrôlée${toValidate > 1 ? 's' : ''}.`,
+    };
+  }
+
+  if (missing > 0) {
+    return {
+      action: 'ajouterPiece',
+      label: missing > 1 ? `Ajouter ${missing} pièces` : 'Ajouter la pièce manquante',
+      icon: 'fas fa-file-upload',
+      tone: 'warning',
+      why: `${missing} pièce${missing > 1 ? 's' : ''} obligatoire${missing > 1 ? 's' : ''} manque${missing > 1 ? 'nt' : ''} encore pour cette étape.`,
+    };
+  }
+
   if (dossier.statut === DossierStatus.Brouillon) {
     return {
       action: 'advance',
@@ -100,28 +125,6 @@ export function dossierPriorityAction(dossier: Dossier): DossierPriorityAction {
       icon: 'fas fa-user-tag',
       tone: 'warning',
       why: "Ce changement de titulaire n'a pas encore de titulaire tiers renseigné sur le véhicule.",
-    };
-  }
-
-  const { missing, toValidate } = relevantDocumentCounts(dossier);
-
-  if (toValidate > 0) {
-    return {
-      action: 'validerPieces',
-      label: toValidate > 1 ? `Valider ${toValidate} pièces` : 'Valider la pièce',
-      icon: 'fas fa-check-double',
-      tone: 'accent',
-      why: `${toValidate} pièce${toValidate > 1 ? 's ont' : ' a'} été déposée${toValidate > 1 ? 's' : ''} et attend${toValidate > 1 ? 'ent' : ''} d'être contrôlée${toValidate > 1 ? 's' : ''}.`,
-    };
-  }
-
-  if (missing > 0) {
-    return {
-      action: 'ajouterPiece',
-      label: missing > 1 ? `Ajouter ${missing} pièces` : 'Ajouter la pièce manquante',
-      icon: 'fas fa-file-upload',
-      tone: 'warning',
-      why: `${missing} pièce${missing > 1 ? 's' : ''} obligatoire${missing > 1 ? 's' : ''} manque${missing > 1 ? 'nt' : ''} encore pour cette étape.`,
     };
   }
 

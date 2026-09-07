@@ -115,6 +115,19 @@
   }
 }
 
+// Loading placeholders for the two elements above, shown while the parent still has only the
+// list row's abbreviated (not étape-scoped) dossier shape — see loading input's own doc comment.
+.pdt-priority-btn-skeleton {
+  width: 100%;
+  height: 38px;
+  border-radius: 9px;
+}
+
+.pdt-detail__why-skeleton {
+  width: 70%;
+  margin-top: 6px;
+}
+
 .pdt-context-actions {
   display: flex;
   flex-wrap: wrap;

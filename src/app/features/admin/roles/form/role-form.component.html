@@ -80,15 +80,20 @@
               <h3 class="permission-group__title">{{ group.group }}</h3>
               <div class="permission-group__items">
                 @for (item of group.items; track item.id) {
-                  <label class="permission-item">
-                    <input
-                      type="checkbox"
-                      [checked]="isChecked(item.id)"
-                      [disabled]="isSystem()"
-                      (change)="togglePermission(item.id)"
-                    />
-                    {{ item.label }}
-                  </label>
+                  <div class="permission-item">
+                    <label class="permission-item__label">
+                      <input
+                        type="checkbox"
+                        [checked]="isChecked(item.id)"
+                        [disabled]="isSystem()"
+                        (change)="togglePermission(item.id)"
+                      />
+                      {{ item.label }}
+                    </label>
+                    @if (item.description) {
+                      <app-help-tooltip [text]="item.description" [label]="'À quoi sert ' + item.label + ' ?'" />
+                    }
+                  </div>
                 }
               </div>
             </div>

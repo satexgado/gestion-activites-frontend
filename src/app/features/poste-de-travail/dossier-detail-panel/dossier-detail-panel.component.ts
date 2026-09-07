@@ -13,6 +13,7 @@ import { Dossier } from '../../../core/models/dossier/dossier.model';
 })
 export class DossierDetailPanelComponent {
   readonly dossier = input<Dossier | null>(null);
+  readonly loading = input<boolean>(false);
 
   readonly dossierUpdated = output<Dossier>();
   readonly dossierDeleted = output<number>();

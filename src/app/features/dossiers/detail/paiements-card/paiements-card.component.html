@@ -1,10 +1,10 @@
-@if (authService.hasPermission(Permission.DossiersWrite) && dossier().prix !== null && !formOpen()) {
+@if (authService.hasPermission(Permission.PaiementsCreate) && dossier().prix !== null && !formOpen()) {
   <button type="button" class="btn btn--secondary paiements-card__add" (click)="openForm()">
     <i class="fas fa-plus"></i> Enregistrer un paiement
   </button>
 }
 
-@if (authService.hasPermission(Permission.DossiersWrite) && dossier().prix === null) {
+@if (authService.hasPermission(Permission.PaiementsCreate) && dossier().prix === null) {
   <p class="hint">Confirmez d'abord le prix du dossier (section Facturation) avant d'enregistrer un paiement.</p>
 }
 

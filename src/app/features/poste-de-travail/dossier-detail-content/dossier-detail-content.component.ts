@@ -97,6 +97,10 @@ export class DossierDetailContentComponent {
   private readonly sanitizer = inject(DomSanitizer);
 
   readonly dossier = input.required<Dossier>();
+  /** True while the parent is still fetching this dossier's full shape (loadFullDossier) — gates
+   * the priority-action button/why hint with a skeleton instead of showing the row's approximate
+   * (dossier-wide, not étape-scoped) priority and then silently swapping to the precise one. */
+  readonly loading = input<boolean>(false);
   readonly dossierUpdated = output<Dossier>();
   readonly dossierDeleted = output<number>();
   readonly openNouveauDossierPourClient = output<number>();
@@ -210,6 +214,22 @@ export class DossierDetailContentComponent {
   protected readonly pieceExpanded = signal<{ docId: number; mode: 'menu' | 'upload' | 'expiration' } | null>(null);
 
   protected readonly priority = computed(() => dossierPriorityAction(this.dossier()));
+  /** Names (not just the count) of the current étape's missing/rejected required pièces, for the
+   * "Manque : X." hint when priority().action === 'ajouterPiece' — mirrors
+   * dossier-detail.component.ts's missingRequiredDocuments(), scoped to Manquant/Rejete only
+   * (not EnAttente, which is the separate 'validerPieces' action/label). */
+  protected readonly missingPieceNames = computed<string[]>(() => {
+    const dossier = this.dossier();
+    const template = dossier.processTemplate;
+    if (!template) return [];
+    const steps = [...template.etapes].sort((a, b) => a.ordre - b.ordre);
+    const currentIndex = steps.findIndex((s) => s.code === dossier.etapeCourante);
+    const isFinalizing = currentIndex === -1 || currentIndex === steps.length - 1;
+    return dossier.documents
+      .filter((d) => d.obligatoire && (d.etapeCode === dossier.etapeCourante || (isFinalizing && !d.etapeCode)))
+      .filter((d) => d.statut === DocumentStatus.Manquant || d.statut === DocumentStatus.Rejete)
+      .map((d) => this.documentTypeLabel(d.documentTypeId));
+  });
   protected readonly processSteps = computed(() => buildProcessSteps(this.dossier(), this.datePipe));
   protected readonly isTerminal = computed(() =>
     [DossierStatus.Annule, DossierStatus.Rejete].includes(this.dossier().statut)

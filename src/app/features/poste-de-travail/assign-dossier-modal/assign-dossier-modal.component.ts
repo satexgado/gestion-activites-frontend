@@ -1,7 +1,7 @@
 import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { forkJoin } from 'rxjs';
+import { catchError, forkJoin, of } from 'rxjs';
 import { switchMap } from 'rxjs/operators';
 import { ModalShellComponent } from '../../../shared/ui/modal-shell/modal-shell.component';
 import { DsSearchableSelectComponent, SearchableSelectOption } from '../../../design-system/ui/ds-searchable-select/ds-searchable-select.component';
@@ -9,6 +9,8 @@ import { AdminUserService } from '../../admin/users/data/admin-user.service';
 import { DossierAssignmentService } from '../../admin/dossier-assignments/data/dossier-assignment.service';
 import { DossierService } from '../../dossiers/data/dossier.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { AuthService } from '../../../core/services/auth.service';
+import { Permission } from '../../../core/models/auth/permission.enum';
 import { Dossier } from '../../../core/models/dossier/dossier.model';
 
 /**
@@ -31,6 +33,7 @@ export class AssignDossierModalComponent {
   private readonly assignmentService = inject(DossierAssignmentService);
   private readonly dossierService = inject(DossierService);
   private readonly notifications = inject(NotificationService);
+  private readonly authService = inject(AuthService);
 
   readonly open = input(false);
   readonly dossierIds = input<number[]>([]);
@@ -47,13 +50,24 @@ export class AssignDossierModalComponent {
   );
 
   constructor() {
-    this.adminUserService.list({ per_page: 100 }).subscribe((response) => {
-      // Same candidate-list filter as dossier-assignment-list.component.ts — the real
-      // assignability rule (is_active && dossiers:write) is enforced server-side by reassign().
-      this.userOptions.set(
-        response.data.filter((u) => u.role !== 'client').map((u) => ({ id: u.id, label: u.name }))
-      );
-    });
+    // This component is mounted permanently (both here and in dossier-detail-content), whether
+    // or not its "Assigner" trigger is even visible — so this constructor runs for every Poste
+    // de travail visitor, not just the ones who can open the modal. GET /api/admin/users is
+    // dossiers:assign-gated (see AdminUserController::index()); skip it entirely for a user who
+    // could never open this modal anyway, and catch it regardless as defense in depth so a
+    // transient failure doesn't leave an unhandled rejection in the console.
+    if (this.authService.hasPermission(Permission.DossierAssign) || this.authService.isFullAccess) {
+      this.adminUserService
+        .list({ per_page: 100 })
+        .pipe(catchError(() => of({ data: [], meta: { current_page: 1, last_page: 1, per_page: 0, total: 0 } })))
+        .subscribe((response) => {
+          // Same candidate-list filter as dossier-assignment-list.component.ts — the real
+          // assignability rule (is_active && dossiers:write) is enforced server-side by reassign().
+          this.userOptions.set(
+            response.data.filter((u) => u.role !== 'client').map((u) => ({ id: u.id, label: u.name }))
+          );
+        });
+    }
 
     // Reset the selection every time the modal (re)opens, whether the host keeps this component
     // permanently mounted or recreates it — never carry a stale pick from a previous open.

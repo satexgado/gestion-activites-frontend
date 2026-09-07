@@ -10,20 +10,32 @@
       <ds-badge [variant]="statusVariant(dossier().statut)">{{ statusLabel() }}</ds-badge>
     </div>
 
-    <button
-      type="button"
-      class="pdt-priority-btn"
-      [class.pdt-priority-btn--warning]="priority().tone === 'warning'"
-      [class.pdt-priority-btn--danger]="priority().tone === 'danger'"
-      [class.pdt-priority-btn--done]="priority().done"
-      [disabled]="working()"
-      (click)="runPriorityAction()"
-    >
-      <i [class]="priority().icon"></i>
-      <span>{{ priority().label }}</span>
-      <i class="fas fa-arrow-right pdt-priority-btn__chevron"></i>
-    </button>
-    <p class="text-xs pdt-detail__why"><i class="fas fa-info-circle"></i> {{ priority().why }}</p>
+    @if (!loading()) {
+      <button
+        type="button"
+        class="pdt-priority-btn"
+        [class.pdt-priority-btn--warning]="priority().tone === 'warning'"
+        [class.pdt-priority-btn--danger]="priority().tone === 'danger'"
+        [class.pdt-priority-btn--done]="priority().done"
+        [disabled]="working()"
+        (click)="runPriorityAction()"
+      >
+        <i [class]="priority().icon"></i>
+        <span>{{ priority().label }}</span>
+        <i class="fas fa-arrow-right pdt-priority-btn__chevron"></i>
+      </button>
+      <p class="text-xs pdt-detail__why">
+        <i class="fas fa-info-circle"></i>
+        @if (priority().action === 'ajouterPiece') {
+          Manque : {{ missingPieceNames().join(', ') }}.
+        } @else {
+          {{ priority().why }}
+        }
+      </p>
+    } @else {
+      <span class="skeleton pdt-priority-btn-skeleton"></span>
+      <span class="skeleton skeleton--text pdt-detail__why-skeleton"></span>
+    }
 
     <div class="pdt-context-actions">
       @if (authService.hasPermission(Permission.DossiersWrite)) {
@@ -37,6 +49,8 @@
         >
           <i class="fas fa-pen"></i> Modifier
         </button>
+      }
+      @if (authService.hasPermission(Permission.DossierAssign)) {
         <button
           type="button"
           class="pdt-context-btn"
@@ -58,7 +72,7 @@
 
     @if (menuOpen()) {
       <div class="pdt-more-panel">
-        @if (dossier().assignee?.id !== authService.currentUser?.id) {
+        @if (authService.hasPermission(Permission.DossierAssign) && dossier().assignee?.id !== authService.currentUser?.id) {
           <button type="button" class="ds-dropdown-menu__item" [disabled]="working()" (click)="assignToMe()">
             <i class="fas fa-user-check"></i> M'assigner
           </button>
@@ -115,7 +129,7 @@
             <i class="fas fa-times-circle"></i> Rejeter le dossier
           </button>
         }
-        @if (authService.hasPermission(Permission.DossiersWrite)) {
+        @if (authService.hasPermission(Permission.DossiersDelete)) {
           <button
             type="button"
             class="ds-dropdown-menu__item ds-dropdown-menu__item--danger"

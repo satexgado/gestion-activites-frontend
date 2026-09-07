@@ -28,6 +28,11 @@
 
 .sidebar--collapsed {
   width: 56px;
+
+  .sidebar__user,
+  .sidebar__logout {
+    justify-content: center;
+  }
 }
 
 .sidebar__header {

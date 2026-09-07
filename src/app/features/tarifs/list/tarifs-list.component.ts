@@ -14,6 +14,8 @@ import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.co
 import { DsSearchableSelectComponent, SearchableSelectOption } from '../../../design-system/ui/ds-searchable-select/ds-searchable-select.component';
 import { EmptyStateComponent, HelpTooltipComponent, PreviewDrawerComponent } from '../../../shared';
 import { ScrollMemoryService } from '../../../core/services/scroll-memory.service';
+import { AuthService } from '../../../core/services/auth.service';
+import { Permission } from '../../../core/models/auth/permission.enum';
 
 interface TarifBaseGroup {
   processTemplate: ProcessTemplate;
@@ -48,6 +50,8 @@ export class TarifsListComponent implements OnInit, OnDestroy {
   private readonly tarifSpecifiqueService = inject(TarifSpecifiqueService);
   private readonly processTemplateService = inject(ProcessTemplateService);
   private readonly scrollMemory = inject(ScrollMemoryService);
+  protected readonly authService = inject(AuthService);
+  protected readonly Permission = Permission;
   private static readonly SCROLL_KEY = 'tarifs-list';
   /** True only for the very first loadTarifsSpecifiques() call (from ngOnInit) — later calls
    * (search/filter changes) must not re-trigger a scroll restore. */

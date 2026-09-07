@@ -4,4 +4,6 @@ export interface PermissionCatalogItem {
   name: string;
   label: string;
   group: string | null;
+  /** Scope/impact explanation shown via the role-form's per-permission help tooltip. */
+  description: string | null;
 }

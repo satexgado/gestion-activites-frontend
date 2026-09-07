@@ -70,6 +70,27 @@
         </select>
       </div>
 
+      <div class="filters__field">
+        <label for="filter-demarche">Démarche</label>
+        <select id="filter-demarche" [value]="processTemplateFilter()" (change)="onProcessTemplateFilterChange($any($event.target).value)">
+          <option value="">Toutes</option>
+          @for (t of processTemplates(); track t.id) {
+            <option [value]="t.id">{{ t.label }}</option>
+          }
+        </select>
+      </div>
+      @if (processTemplateFilter()) {
+        <div class="filters__field">
+          <label for="filter-etape">Étape</label>
+          <select id="filter-etape" [value]="etapeFilter()" (change)="onEtapeFilterChange($any($event.target).value)">
+            <option value="">Toutes</option>
+            @for (e of currentEtapes(); track e.code) {
+              <option [value]="e.code">{{ e.label }}</option>
+            }
+          </select>
+        </div>
+      }
+
       @if (authService.isFullAccess) {
         <div class="filters__field">
           <label for="filter-assignee">Agent assigné</label>
@@ -90,14 +111,16 @@
     </div>
   </div>
 
-  <ds-dropdown-menu ariaLabel="Exporter" variant="labeled" label="Exporter" [disabled]="offlineMode()" [busy]="exporting()">
-    <button type="button" class="ds-dropdown-menu__item" (click)="onExportExcel()">
-      <i class="fas fa-file-export"></i> Excel — résultats affichés
-    </button>
-    <button type="button" class="ds-dropdown-menu__item" (click)="onExportAll()">
-      <i class="fas fa-file-excel"></i> Excel — tous les dossiers
-    </button>
-  </ds-dropdown-menu>
+  @if (authService.hasPermission(Permission.ExportData) || authService.isFullAccess) {
+    <ds-dropdown-menu ariaLabel="Exporter" variant="labeled" label="Exporter" [disabled]="offlineMode()" [busy]="exporting()">
+      <button type="button" class="ds-dropdown-menu__item" (click)="onExportExcel()">
+        <i class="fas fa-file-export"></i> Excel — résultats affichés
+      </button>
+      <button type="button" class="ds-dropdown-menu__item" (click)="onExportAll()">
+        <i class="fas fa-file-excel"></i> Excel — tous les dossiers
+      </button>
+    </ds-dropdown-menu>
+  }
 </div>
 
 <ds-card class="list-card">
@@ -174,7 +197,7 @@
                   <a [routerLink]="['/dossiers', dossier.id]" class="icon-btn" title="Voir le détail" aria-label="Voir le détail">
                     <i class="fas fa-eye"></i>
                   </a>
-                  @if (authService.hasPermission(Permission.DossiersWrite)) {
+                  @if (authService.hasPermission(Permission.DossiersDelete)) {
                     <button
                       type="button"
                       class="icon-btn icon-btn--danger"
@@ -227,7 +250,7 @@
               <div class="dossier-card__actions">
                 <button type="button" class="icon-btn" title="Aperçu rapide" aria-label="Aperçu rapide" (click)="openDossierPreview(dossier)"><i class="fas fa-search-plus"></i></button>
                 <a [routerLink]="['/dossiers', dossier.id]" class="icon-btn" title="Voir le détail" aria-label="Voir le détail"><i class="fas fa-eye"></i></a>
-                @if (authService.hasPermission(Permission.DossiersWrite)) {
+                @if (authService.hasPermission(Permission.DossiersDelete)) {
                   <button
                     type="button"
                     class="icon-btn icon-btn--danger"

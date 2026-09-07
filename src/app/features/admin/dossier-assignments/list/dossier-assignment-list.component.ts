@@ -2,7 +2,7 @@ import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { catchError, forkJoin, of } from 'rxjs';
 import { EmptyStateComponent, PreviewDrawerComponent, UserLinkIconComponent } from '../../../../shared';
 import { DossierAssignmentService } from '../data/dossier-assignment.service';
 import { AdminUserService } from '../../users/data/admin-user.service';
@@ -88,10 +88,14 @@ export class DossierAssignmentListComponent implements OnInit, OnDestroy {
     // to "Non assigné" — same class of bug as the client-list Filtres
     // select fixed earlier (native <select> + async-populated <option>s).
     this.loading.set(true);
+    const emptyMeta = { current_page: 1, last_page: 1, per_page: 0, total: 0 };
     forkJoin({
       dossiers: this.assignmentService.list(this.filter),
-      users: this.userService.list({ per_page: 100 }),
-      processTemplates: this.processTemplateService.list({ per_page: 100 }),
+      // GET /api/admin/users accepts hasFullAccess() or dossiers:assign — still caught
+      // defensively (any other transient failure) so it degrades the assignee dropdown
+      // instead of blanking the whole dossier list below.
+      users: this.userService.list({ per_page: 100 }).pipe(catchError(() => of({ data: [], meta: emptyMeta }))),
+      processTemplates: this.processTemplateService.list({ per_page: 100 }).pipe(catchError(() => of({ data: [], meta: emptyMeta }))),
     }).subscribe({
       next: ({ dossiers, users, processTemplates }) => {
         // Portal (client) accounts are never valid dossier assignees — the

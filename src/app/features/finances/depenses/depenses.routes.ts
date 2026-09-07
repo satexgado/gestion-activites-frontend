@@ -7,6 +7,6 @@ export const DEPENSES_ROUTES: Routes = [
     path: '',
     loadComponent: () => import('./list/depense-list.component').then((m) => m.DepenseListComponent),
     canActivate: [permissionGuard],
-    data: { title: 'Dépenses', permissions: [Permission.DossiersRead] },
+    data: { title: 'Dépenses', permissions: [Permission.FinancesRead] },
   },
 ];

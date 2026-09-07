@@ -1,6 +1,7 @@
 @if (dossier(); as d) {
   <app-dossier-detail-content
     [dossier]="d"
+    [loading]="loading()"
     (dossierUpdated)="dossierUpdated.emit($event)"
     (dossierDeleted)="dossierDeleted.emit($event)"
     (openNouveauDossierPourClient)="openNouveauDossierPourClient.emit($event)"

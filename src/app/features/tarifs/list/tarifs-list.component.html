@@ -29,9 +29,11 @@
                 <ds-badge variant="info">★ le plus utilisé</ds-badge>
               }
             </span>
-            <a [routerLink]="['base', 'new']" [queryParams]="{ processTemplateId: group.processTemplate.id }" class="btn btn--secondary">
-              <i class="fas fa-plus"></i> Nouveau tarif
-            </a>
+            @if (authService.hasPermission(Permission.TarifsManage)) {
+              <a [routerLink]="['base', 'new']" [queryParams]="{ processTemplateId: group.processTemplate.id }" class="btn btn--secondary">
+                <i class="fas fa-plus"></i> Nouveau tarif
+              </a>
+            }
           </div>
 
           @if (group.tarif; as tarif) {
@@ -41,15 +43,17 @@
                 <span class="text-base mono tarif-row__label">{{ formatFcfa(tarif.montant) }}</span>
                 <span class="text-xs tarif-row__meta">À partir du {{ tarif.dateEffet | date: 'dd/MM/yyyy' }}</span>
               </div>
-              <a
-                [routerLink]="['base', 'new']"
-                [queryParams]="{ processTemplateId: group.processTemplate.id, montant: tarif.montant }"
-                class="icon-btn icon-btn--framed"
-                title="Dupliquer"
-                aria-label="Dupliquer"
-              >
-                <i class="fas fa-copy"></i>
-              </a>
+              @if (authService.hasPermission(Permission.TarifsManage)) {
+                <a
+                  [routerLink]="['base', 'new']"
+                  [queryParams]="{ processTemplateId: group.processTemplate.id, montant: tarif.montant }"
+                  class="icon-btn icon-btn--framed"
+                  title="Dupliquer"
+                  aria-label="Dupliquer"
+                >
+                  <i class="fas fa-copy"></i>
+                </a>
+              }
               <button type="button" class="icon-btn icon-btn--framed" title="Voir l'historique" aria-label="Voir l'historique" (click)="openBaseHistory(group.processTemplate)">
                 <i class="fas fa-history"></i>
               </button>
@@ -66,9 +70,11 @@
 <section class="tarifs-section">
   <div class="tarifs-section__header">
     <h2 class="text-xl">Tarifs spécifiques</h2>
-    <a routerLink="specifiques/new" class="btn btn--primary">
-      <i class="fas fa-plus"></i> Nouveau tarif spécifique
-    </a>
+    @if (authService.hasPermission(Permission.TarifsManage)) {
+      <a routerLink="specifiques/new" class="btn btn--primary">
+        <i class="fas fa-plus"></i> Nouveau tarif spécifique
+      </a>
+    }
   </div>
 
   <div class="list-toolbar">
@@ -122,24 +128,26 @@
               }
             </div>
             <div class="tarif-row__actions">
-              <a
-                [routerLink]="['specifiques', 'new']"
-                [queryParams]="{ clientId: tarif.clientId, clientLabel: tarif.clientDisplayName, processTemplateId: tarif.processTemplateId }"
-                class="icon-btn icon-btn--framed"
-                title="Nouveau tarif pour ce client et cette démarche"
-                aria-label="Nouveau tarif pour ce client et cette démarche"
-              >
-                <i class="fas fa-plus"></i>
-              </a>
-              <a
-                [routerLink]="['specifiques', 'new']"
-                [queryParams]="{ clientId: tarif.clientId, clientLabel: tarif.clientDisplayName, processTemplateId: tarif.processTemplateId, montant: tarif.montant }"
-                class="icon-btn icon-btn--framed"
-                title="Dupliquer"
-                aria-label="Dupliquer"
-              >
-                <i class="fas fa-copy"></i>
-              </a>
+              @if (authService.hasPermission(Permission.TarifsManage)) {
+                <a
+                  [routerLink]="['specifiques', 'new']"
+                  [queryParams]="{ clientId: tarif.clientId, clientLabel: tarif.clientDisplayName, processTemplateId: tarif.processTemplateId }"
+                  class="icon-btn icon-btn--framed"
+                  title="Nouveau tarif pour ce client et cette démarche"
+                  aria-label="Nouveau tarif pour ce client et cette démarche"
+                >
+                  <i class="fas fa-plus"></i>
+                </a>
+                <a
+                  [routerLink]="['specifiques', 'new']"
+                  [queryParams]="{ clientId: tarif.clientId, clientLabel: tarif.clientDisplayName, processTemplateId: tarif.processTemplateId, montant: tarif.montant }"
+                  class="icon-btn icon-btn--framed"
+                  title="Dupliquer"
+                  aria-label="Dupliquer"
+                >
+                  <i class="fas fa-copy"></i>
+                </a>
+              }
               <button type="button" class="icon-btn icon-btn--framed" title="Voir l'historique" aria-label="Voir l'historique" (click)="openSpecifiqueHistory(tarif)">
                 <i class="fas fa-history"></i>
               </button>

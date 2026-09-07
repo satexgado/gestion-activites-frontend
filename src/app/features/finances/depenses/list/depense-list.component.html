@@ -150,14 +150,16 @@
     }
   </div>
 
-  <ds-dropdown-menu ariaLabel="Exporter" variant="labeled" label="Exporter" [busy]="exporting()">
-    <button type="button" class="ds-dropdown-menu__item" (click)="onExportExcel()">
-      <i class="fas fa-file-export"></i> Excel — résultats affichés
-    </button>
-    <button type="button" class="ds-dropdown-menu__item" (click)="onExportAll()">
-      <i class="fas fa-file-excel"></i> Excel — toutes les dépenses
-    </button>
-  </ds-dropdown-menu>
+  @if (authService.hasPermission(Permission.ExportData) || authService.isFullAccess) {
+    <ds-dropdown-menu ariaLabel="Exporter" variant="labeled" label="Exporter" [busy]="exporting()">
+      <button type="button" class="ds-dropdown-menu__item" (click)="onExportExcel()">
+        <i class="fas fa-file-export"></i> Excel — résultats affichés
+      </button>
+      <button type="button" class="ds-dropdown-menu__item" (click)="onExportAll()">
+        <i class="fas fa-file-excel"></i> Excel — toutes les dépenses
+      </button>
+    </ds-dropdown-menu>
+  }
 </div>
 
 <div class="depenses-layout">

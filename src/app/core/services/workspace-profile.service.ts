@@ -113,7 +113,7 @@ export const DASHBOARD_WIDGET_CATALOG: DashboardWidgetMeta[] = [
     category: 'kpi',
     group: 'indicateurs',
     description: "Affiche la marge (chiffre d'affaires moins dépenses) réalisée ce mois-ci.",
-    requiredPermission: Permission.DossiersRead,
+    requiredPermission: Permission.FinancesRead,
   },
   {
     key: 'depensesParAgent',
@@ -121,7 +121,7 @@ export const DASHBOARD_WIDGET_CATALOG: DashboardWidgetMeta[] = [
     category: 'section',
     group: 'finances',
     description: 'Compare le total des dépenses enregistrées par chaque agent.',
-    requiredPermission: Permission.DossiersRead,
+    requiredPermission: Permission.FinancesRead,
   },
   {
     key: 'agedBalance',
@@ -129,7 +129,7 @@ export const DASHBOARD_WIDGET_CATALOG: DashboardWidgetMeta[] = [
     category: 'section',
     group: 'finances',
     description: "Répartit le restant dû en tranches d'ancienneté (0-15 / 15-30 / 30-60 / +60 jours).",
-    requiredPermission: Permission.DossiersRead,
+    requiredPermission: Permission.FinancesRead,
   },
   {
     key: 'topClients',
@@ -137,7 +137,7 @@ export const DASHBOARD_WIDGET_CATALOG: DashboardWidgetMeta[] = [
     category: 'section',
     group: 'finances',
     description: 'Les 5 clients avec le plus de restant dû, du plus ancien au plus récent.',
-    requiredPermission: Permission.DossiersRead,
+    requiredPermission: Permission.FinancesRead,
   },
   {
     key: 'margeParDemarche',
@@ -145,7 +145,7 @@ export const DASHBOARD_WIDGET_CATALOG: DashboardWidgetMeta[] = [
     category: 'section',
     group: 'finances',
     description: "Compare la marge moyenne de chaque type de démarche — en rouge sous le seuil de rentabilité paramétrable.",
-    requiredPermission: Permission.DossiersRead,
+    requiredPermission: Permission.FinancesRead,
   },
   {
     key: 'depensesHorsNormes',
@@ -153,7 +153,7 @@ export const DASHBOARD_WIDGET_CATALOG: DashboardWidgetMeta[] = [
     category: 'section',
     group: 'finances',
     description: 'Écritures dont le montant dépasse de plus de 50% la moyenne du même libellé — signal de saisie potentiellement erronée.',
-    requiredPermission: Permission.DossiersRead,
+    requiredPermission: Permission.FinancesRead,
   },
   {
     key: 'encaisseVsFacture',
@@ -161,7 +161,7 @@ export const DASHBOARD_WIDGET_CATALOG: DashboardWidgetMeta[] = [
     category: 'section',
     group: 'finances',
     description: "Deux courbes sur 14 jours pour visualiser l'écart qui se creuse éventuellement entre facturé et encaissé.",
-    requiredPermission: Permission.DossiersRead,
+    requiredPermission: Permission.FinancesRead,
   },
   {
     key: 'factureSparkline',
@@ -169,7 +169,7 @@ export const DASHBOARD_WIDGET_CATALOG: DashboardWidgetMeta[] = [
     category: 'section',
     group: 'finances',
     description: 'Montant facturé par jour sur les 14 derniers jours.',
-    requiredPermission: Permission.DossiersRead,
+    requiredPermission: Permission.FinancesRead,
   },
   {
     key: 'encaisseSparkline',
@@ -177,7 +177,7 @@ export const DASHBOARD_WIDGET_CATALOG: DashboardWidgetMeta[] = [
     category: 'section',
     group: 'finances',
     description: 'Montant encaissé par jour sur les 14 derniers jours.',
-    requiredPermission: Permission.DossiersRead,
+    requiredPermission: Permission.FinancesRead,
   },
   {
     key: 'depenseSparkline',
@@ -185,7 +185,7 @@ export const DASHBOARD_WIDGET_CATALOG: DashboardWidgetMeta[] = [
     category: 'section',
     group: 'finances',
     description: 'Montant dépensé par jour sur les 14 derniers jours.',
-    requiredPermission: Permission.DossiersRead,
+    requiredPermission: Permission.FinancesRead,
   },
   {
     key: 'relancesAFaire',
@@ -193,7 +193,7 @@ export const DASHBOARD_WIDGET_CATALOG: DashboardWidgetMeta[] = [
     category: 'section',
     group: 'finances',
     description: "Dossiers en retard de paiement, triés par ancienneté, avec un raccourci pour appeler ou contacter le client par WhatsApp.",
-    requiredPermission: Permission.DossiersRead,
+    requiredPermission: Permission.FinancesRead,
   },
   {
     key: 'echeancesAVenir',

@@ -49,11 +49,15 @@
             <div class="filters__field">
               <label for="pdt-filter-status">État</label>
               <select id="pdt-filter-status" [value]="statusFilter()" (change)="onStatusFilterChange($any($event.target).value)">
-                <option value="active">Actifs</option>
-                <option value="completed">Finalisés</option>
-                @for (opt of statusOptions; track opt.value) {
-                  <option [value]="opt.value">{{ opt.label }}</option>
-                }
+                <optgroup label="Vues">
+                  <option value="active">Actifs</option>
+                  <option value="completed">Finalisés</option>
+                </optgroup>
+                <optgroup label="Statut exact">
+                  @for (opt of statusOptions; track opt.value) {
+                    <option [value]="opt.value">{{ opt.label }}</option>
+                  }
+                </optgroup>
               </select>
             </div>
             <div class="filters__field">
@@ -73,6 +77,17 @@
                 }
               </select>
             </div>
+            @if (processTemplateFilter()) {
+              <div class="filters__field">
+                <label for="pdt-filter-etape">Étape</label>
+                <select id="pdt-filter-etape" [value]="etapeFilter()" (change)="onEtapeFilterChange($any($event.target).value)">
+                  <option value="">Toutes</option>
+                  @for (e of currentEtapes(); track e.code) {
+                    <option [value]="e.code">{{ e.label }}</option>
+                  }
+                </select>
+              </div>
+            }
             @if (authService.isFullAccess) {
               <div class="filters__field">
                 <label for="pdt-filter-agent">Agent</label>
@@ -98,8 +113,8 @@
               <label for="pdt-filter-mois">Mois</label>
               <select id="pdt-filter-mois" [value]="monthFilter()" (change)="onMonthFilterChange($any($event.target).value)">
                 <option value="">Tous</option>
-                @for (m of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]; track m) {
-                  <option [value]="m">{{ m }}</option>
+                @for (month of months; track month.value) {
+                  <option [value]="month.value">{{ month.label }}</option>
                 }
               </select>
             </div>
@@ -120,14 +135,16 @@
         </div>
       </div>
 
-      <ds-dropdown-menu ariaLabel="Exporter" variant="labeled" label="Exporter" [busy]="exporting()">
-        <button type="button" class="ds-dropdown-menu__item" (click)="onExportExcel()">
-          <i class="fas fa-file-export"></i> Excel — résultats affichés
-        </button>
-        <button type="button" class="ds-dropdown-menu__item" (click)="onExportAll()">
-          <i class="fas fa-file-excel"></i> Excel — tous les dossiers
-        </button>
-      </ds-dropdown-menu>
+      @if (authService.hasPermission(Permission.ExportData) || authService.isFullAccess) {
+        <ds-dropdown-menu ariaLabel="Exporter" variant="labeled" label="Exporter" [busy]="exporting()">
+          <button type="button" class="ds-dropdown-menu__item" (click)="onExportExcel()">
+            <i class="fas fa-file-export"></i> Excel — résultats affichés
+          </button>
+          <button type="button" class="ds-dropdown-menu__item" (click)="onExportAll()">
+            <i class="fas fa-file-excel"></i> Excel — tous les dossiers
+          </button>
+        </ds-dropdown-menu>
+      }
 
       <button type="button" class="btn btn--primary" (click)="openNouveauDossier()">
         <i class="fas fa-plus"></i> Nouveau
@@ -165,7 +182,11 @@
             }
           </div>
         } @else if (rows().length === 0) {
-          <app-empty-state icon="fas fa-inbox" title="Aucun dossier" message="Aucun dossier ne correspond à cette recherche ou ces filtres." />
+          @if (search() || activeFilterCount() > 0) {
+            <app-empty-state icon="fas fa-inbox" title="Aucun résultat" message="Aucun dossier ne correspond à cette recherche ou ces filtres." />
+          } @else {
+            <app-empty-state icon="fas fa-inbox" title="Aucun dossier" message="Les dossiers apparaissent ici dès qu'ils sont créés." />
+          }
         } @else {
           <div class="pdt-table-head" role="row">
             <button type="button" role="columnheader" class="dossier-row__checkbox" [class.dossier-row__checkbox--checked]="rows().length > 0 && rows().length === checked().size" aria-label="Tout sélectionner" (click)="toggleAllChecked()">
@@ -195,7 +216,7 @@
           @if (checked().size > 0) {
             <div class="pdt-group-bar">
               <span class="text-sm">{{ checked().size }} sélectionné(s)</span>
-              @if (authService.hasPermission(Permission.DossiersWrite)) {
+              @if (authService.hasPermission(Permission.DossierAssign)) {
                 <button
                   type="button"
                   class="btn btn--secondary"
@@ -205,6 +226,8 @@
                 >
                   <i class="fas fa-user-check"></i> Assigner
                 </button>
+              }
+              @if (authService.hasPermission(Permission.DossiersWrite)) {
                 <button
                   type="button"
                   class="btn btn--secondary"
@@ -222,6 +245,7 @@
       </div>
       <app-dossier-detail-panel
         [dossier]="selectedDossier()"
+        [loading]="!selectedDossierLoaded()"
         (dossierUpdated)="onDossierUpdated($event)"
         (dossierDeleted)="onDossierDeleted($event)"
         (openNouveauDossierPourClient)="openNouveauDossier($event)"
@@ -258,7 +282,11 @@
           }
         </ul>
       } @else if (rows().length === 0) {
-        <app-empty-state icon="fas fa-inbox" title="Aucun dossier" message="Aucun dossier ne correspond à cette recherche ou ces filtres." />
+        @if (search() || activeFilterCount() > 0) {
+          <app-empty-state icon="fas fa-inbox" title="Aucun résultat" message="Aucun dossier ne correspond à cette recherche ou ces filtres." />
+        } @else {
+          <app-empty-state icon="fas fa-inbox" title="Aucun dossier" message="Les dossiers apparaissent ici dès qu'ils sont créés." />
+        }
       } @else {
         <ul class="pdt-mobile-list">
           @for (d of rows(); track d.id) {
@@ -281,6 +309,7 @@
   @if (selectedDossier(); as d) {
     <app-dossier-detail-content
       [dossier]="d"
+      [loading]="!selectedDossierLoaded()"
       (dossierUpdated)="onDossierUpdated($event)"
       (dossierDeleted)="onDossierDeleted($event)"
       (openNouveauDossierPourClient)="openNouveauDossier($event)"

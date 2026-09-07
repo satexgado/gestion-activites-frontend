@@ -74,14 +74,16 @@
     }
   </div>
 
-  <ds-dropdown-menu ariaLabel="Exporter" variant="labeled" label="Exporter" [disabled]="offlineMode()" [busy]="exporting()">
-    <button type="button" class="ds-dropdown-menu__item" (click)="onExportExcel()">
-      <i class="fas fa-file-export"></i> Excel — résultats affichés
-    </button>
-    <button type="button" class="ds-dropdown-menu__item" (click)="onExportAll()">
-      <i class="fas fa-file-excel"></i> Excel — tous les véhicules
-    </button>
-  </ds-dropdown-menu>
+  @if (authService.hasPermission(Permission.ExportData) || authService.isFullAccess) {
+    <ds-dropdown-menu ariaLabel="Exporter" variant="labeled" label="Exporter" [disabled]="offlineMode()" [busy]="exporting()">
+      <button type="button" class="ds-dropdown-menu__item" (click)="onExportExcel()">
+        <i class="fas fa-file-export"></i> Excel — résultats affichés
+      </button>
+      <button type="button" class="ds-dropdown-menu__item" (click)="onExportAll()">
+        <i class="fas fa-file-excel"></i> Excel — tous les véhicules
+      </button>
+    </ds-dropdown-menu>
+  }
 </div>
 
 @if (!loading() && rows().length === 0) {
@@ -168,6 +170,8 @@
                   >
                     <i class="fas fa-pen"></i> Modifier
                   </a>
+                }
+                @if (authService.hasPermission(Permission.VehiclesDelete)) {
                   <div class="ds-dropdown-menu__divider"></div>
                   <button
                     type="button"

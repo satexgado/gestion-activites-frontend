@@ -146,6 +146,9 @@ export interface DossierFilter extends BaseFilter {
   assignee_id?: number;
   titulaire_id?: number;
   process_template_id?: number;
+  /** Filters on the dossier's current étape (etape_courante column) — only meaningful combined
+   * with process_template_id, since étape codes are only unique within one process template. */
+  etape_courante?: string;
   /** ISO date bounds (YYYY-MM-DD) on the dossier's created_at — Frais de dossier screen's month/year selector. */
   date_from?: string;
   date_to?: string;

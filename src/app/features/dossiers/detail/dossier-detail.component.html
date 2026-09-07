@@ -128,9 +128,9 @@
         </a>
       }
 
-      @if (authService.hasPermission(Permission.DossiersWrite)) {
+      @if (authService.hasPermission(Permission.DossiersWrite) || authService.hasPermission(Permission.DossiersDelete) || authService.hasPermission(Permission.DossierAssign)) {
         <ds-dropdown-menu ariaLabel="Actions sur ce dossier" align="start">
-          @if (d.statut !== 'finalise' && d.statut !== 'annule' && d.statut !== 'rejete') {
+          @if (authService.hasPermission(Permission.DossierAssign) && d.statut !== 'finalise' && d.statut !== 'annule' && d.statut !== 'rejete') {
             <button
               type="button"
               class="ds-dropdown-menu__item"
@@ -144,37 +144,41 @@
               }
             </button>
           }
-          <a
-            [routerLink]="writeBlocked() ? null : ['/dossiers', 'new']"
-            [queryParams]="{ clientId: d.clientId, vehicleId: d.vehicleId }"
-            class="ds-dropdown-menu__item"
-            [class.is-disabled]="writeBlocked()"
-            [attr.aria-disabled]="writeBlocked() || null"
-            [attr.tabindex]="writeBlocked() ? -1 : null"
-            [title]="writeBlocked() ? 'Indisponible hors-ligne' : null"
-          >
-            <i class="fas fa-plus"></i> Nouveau dossier pour ce client
-          </a>
-          @if (d.statut !== 'finalise' && d.statut !== 'annule' && d.statut !== 'rejete') {
-            <button type="button" class="ds-dropdown-menu__item" [disabled]="working() || writeBlocked()" [title]="writeBlocked() ? 'Indisponible hors-ligne' : null" (click)="cancelDossier()">
-              <i class="fas fa-ban"></i> Annuler
+          @if (authService.hasPermission(Permission.DossiersWrite)) {
+            <a
+              [routerLink]="writeBlocked() ? null : ['/dossiers', 'new']"
+              [queryParams]="{ clientId: d.clientId, vehicleId: d.vehicleId }"
+              class="ds-dropdown-menu__item"
+              [class.is-disabled]="writeBlocked()"
+              [attr.aria-disabled]="writeBlocked() || null"
+              [attr.tabindex]="writeBlocked() ? -1 : null"
+              [title]="writeBlocked() ? 'Indisponible hors-ligne' : null"
+            >
+              <i class="fas fa-plus"></i> Nouveau dossier pour ce client
+            </a>
+            @if (d.statut !== 'finalise' && d.statut !== 'annule' && d.statut !== 'rejete') {
+              <button type="button" class="ds-dropdown-menu__item" [disabled]="working() || writeBlocked()" [title]="writeBlocked() ? 'Indisponible hors-ligne' : null" (click)="cancelDossier()">
+                <i class="fas fa-ban"></i> Annuler
+              </button>
+            }
+            <div class="ds-dropdown-menu__divider"></div>
+            @if (d.statut !== 'finalise' && d.statut !== 'annule' && d.statut !== 'rejete') {
+              <button type="button" class="ds-dropdown-menu__item ds-dropdown-menu__item--danger" [disabled]="working() || writeBlocked()" [title]="writeBlocked() ? 'Indisponible hors-ligne' : null" (click)="rejectDossier()">
+                <i class="fas fa-times-circle"></i> Rejeter
+              </button>
+            }
+          }
+          @if (authService.hasPermission(Permission.DossiersDelete)) {
+            <button
+              type="button"
+              class="ds-dropdown-menu__item ds-dropdown-menu__item--danger"
+              [disabled]="writeBlocked() || !!deleteBlockedReason(d)"
+              [title]="writeBlocked() ? 'Indisponible hors-ligne' : deleteBlockedReason(d)"
+              (click)="deleteDossier()"
+            >
+              <i class="fas fa-trash"></i> Supprimer
             </button>
           }
-          <div class="ds-dropdown-menu__divider"></div>
-          @if (d.statut !== 'finalise' && d.statut !== 'annule' && d.statut !== 'rejete') {
-            <button type="button" class="ds-dropdown-menu__item ds-dropdown-menu__item--danger" [disabled]="working() || writeBlocked()" [title]="writeBlocked() ? 'Indisponible hors-ligne' : null" (click)="rejectDossier()">
-              <i class="fas fa-times-circle"></i> Rejeter
-            </button>
-          }
-          <button
-            type="button"
-            class="ds-dropdown-menu__item ds-dropdown-menu__item--danger"
-            [disabled]="writeBlocked() || !!deleteBlockedReason(d)"
-            [title]="writeBlocked() ? 'Indisponible hors-ligne' : deleteBlockedReason(d)"
-            (click)="deleteDossier()"
-          >
-            <i class="fas fa-trash"></i> Supprimer
-          </button>
         </ds-dropdown-menu>
       }
     </div>

@@ -107,7 +107,16 @@ ds-card.form-section {
   }
 }
 
+// Wraps the checkbox+label (.permission-item__label) and the optional help tooltip as siblings —
+// the tooltip's trigger button must NOT be inside the <label>, or clicking it would also toggle
+// the checkbox (native <label> behavior: any click inside it activates the associated control).
 .permission-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.permission-item__label {
   display: flex;
   align-items: center;
   gap: var(--space-2);

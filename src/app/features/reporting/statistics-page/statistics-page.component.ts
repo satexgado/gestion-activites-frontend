@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Observable, interval, switchMap, takeWhile } from 'rxjs';
+import { Observable, catchError, interval, of, switchMap, takeWhile } from 'rxjs';
 import { ChartBuilderComponent, ChartRendererComponent, EmptyStateComponent, DataTableComponent, TableColumn, PreviewDrawerComponent } from '../../../shared';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent, DsBadgeVariant } from '../../../design-system/ui/ds-badge/ds-badge.component';
@@ -30,6 +30,7 @@ import { ClientService } from '../../clients/data/client.service';
 import { StatisticsService, ProfitabilityRow } from '../data/statistics.service';
 import { SavedReportsService } from '../data/saved-reports.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { Permission } from '../../../core/models/auth/permission.enum';
 import { AppSettingService } from '../../../core/services/app-setting.service';
 import { DossierService } from '../../dossiers/data/dossier.service';
 import { formatFcfa } from '../../../core/utils/currency.util';
@@ -74,6 +75,19 @@ const METRICS: ChartOption[] = [
   { value: 'clients_count', label: 'Nombre de clients' },
   { value: 'clients_actifs_count', label: 'Nombre de clients actifs' },
 ];
+
+/** Metrics whose backing MetricCatalog entry requires "Voir Finances" (finances:read) —
+ * mirrors DASHBOARD_WIDGET_CATALOG's requiredPermission filtering pattern, adapted to this
+ * flat ChartOption[] shape rather than adding a field to the shared chart.model.ts type. */
+const FINANCIAL_METRIC_KEYS = new Set([
+  'dossiers_chiffre_affaires',
+  'dossiers_montant_encaisse',
+  'dossiers_montant_restant_du',
+  'dossiers_depenses',
+  'dossiers_marge',
+  'dossiers_cout_moyen',
+  'depenses_montant',
+]);
 
 const ENTITY_BY_METRIC: Record<string, ReportEntity> = {
   dossiers_count: 'dossiers',
@@ -150,7 +164,9 @@ export class StatisticsPageComponent implements OnInit {
   private readonly chartRenderer = viewChild(ChartRendererComponent);
 
   protected readonly ready = signal(false);
-  protected readonly metrics = METRICS;
+  protected readonly metrics = this.authService.hasPermission(Permission.FinancesRead)
+    ? METRICS
+    : METRICS.filter((m) => !FINANCIAL_METRIC_KEYS.has(m.value));
   protected readonly dimensions = signal<ChartOption[]>([]);
   protected readonly filterTypes = signal<ChartFilterTypeConfig[]>([]);
 
@@ -235,13 +251,21 @@ export class StatisticsPageComponent implements OnInit {
     this.loadReportLists();
 
     this.processTemplateService.list({ per_page: 100 }).subscribe((templates) => {
-      this.clientService.list({ per_page: 100 }).subscribe((clients) => {
-        this.buildVocabulary(
-          templates.data.map((t) => ({ value: String(t.id), label: t.label })),
-          clients.data.map((c) => ({ value: String(c.id), label: clientDisplayName(c) }))
-        );
-        this.ready.set(true);
-      });
+      // GET /api/clients is clients:read-gated — a finances:read-only user (dashboard:read,
+      // dossiers:read, finances:read, no clients:read) gets a 403 here. Caught so it degrades
+      // the "Client" report-filter dimension instead of leaving ready() permanently false,
+      // which used to blank the entire Statistiques page for exactly the role finances:read
+      // was added to support.
+      this.clientService
+        .list({ per_page: 100 })
+        .pipe(catchError(() => of({ data: [], meta: { current_page: 1, last_page: 1, per_page: 0, total: 0 } })))
+        .subscribe((clients) => {
+          this.buildVocabulary(
+            templates.data.map((t) => ({ value: String(t.id), label: t.label })),
+            clients.data.map((c) => ({ value: String(c.id), label: clientDisplayName(c) }))
+          );
+          this.ready.set(true);
+        });
     });
   }
 
