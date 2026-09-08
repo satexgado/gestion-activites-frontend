@@ -1,4 +1,5 @@
 import { Dossier, DossierStatus, DocumentStatus } from '../models/dossier/dossier.model';
+import { formatFcfa } from './currency.util';
 
 /** Dossier statuses that never advance further on their own — see Dossier::scopeActive() backend-side. */
 const TERMINAL_STATUSES: DossierStatus[] = [DossierStatus.Annule, DossierStatus.Rejete];
@@ -135,7 +136,7 @@ export function dossierPriorityAction(dossier: Dossier): DossierPriorityAction {
         label: 'Enregistrer un paiement',
         icon: 'fas fa-hand-holding-usd',
         tone: 'warning',
-        why: `Il reste ${dossier.resteDue.toLocaleString('fr-FR')} FCFA à encaisser sur ce dossier finalisé.`,
+        why: `Il reste ${formatFcfa(dossier.resteDue)} à encaisser sur ce dossier finalisé.`,
       };
     }
     return {

@@ -4,12 +4,13 @@ import { finalize } from 'rxjs';
 import { LoadingService } from '../services/loading.service';
 
 /**
- * Drives the global HTTP progress bar (ds-progress-bar in both shells) —
- * every request bumps LoadingService's 'global' key regardless of whether
- * the calling code also tracks its own per-screen loading state via
- * BaseApiService.trackLoading(). The two are independent consumers of the
- * same signal, never double-counted since LoadingService.start()/stop() use
- * a Set keyed by name, not a counter.
+ * Bumps LoadingService's 'global' key on every request, independently of
+ * whichever calling code also tracks its own per-screen loading state via
+ * BaseApiService.trackLoading() (never double-counted — LoadingService's
+ * start()/stop() use a per-key count, not a shared flag). Currently has no
+ * consumer of its own (the global progress bar UI that used to read
+ * LoadingService.globalLoading() was removed as unused) — kept as
+ * ready-to-use infrastructure for a future global loading indicator.
  */
 export const loadingInterceptor: HttpInterceptorFn = (req, next) => {
   const loadingService = inject(LoadingService);

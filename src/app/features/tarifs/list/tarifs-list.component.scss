@@ -113,7 +113,7 @@ ds-card.list-card {
 
 .tarif-row--stale .tarif-row__icon {
   background: var(--color-warning);
-  color: #fff;
+  color: var(--color-on-warning);
 }
 
 .tarif-row__body {

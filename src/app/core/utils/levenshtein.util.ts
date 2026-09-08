@@ -1,5 +1,5 @@
 /** Classic edit-distance DP, O(m·n) — fine for the short labels this app uses it on (option lists, search terms), never run on large corpora. */
-export function levenshteinDistance(a: string, b: string): number {
+function levenshteinDistance(a: string, b: string): number {
   const m = a.length;
   const n = b.length;
   if (m === 0) return n;

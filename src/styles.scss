@@ -6,10 +6,9 @@
 // custom components at https://material.angular.dev/guide/theming
 @use '@angular/material' as mat;
 
-// AutoSuivi redesign tokens (Fondations, step 1) — defines unused CSS custom
-// properties + utility classes only. Nothing existing reads them yet, so
-// this has zero visual effect until real screens are migrated to consume
-// them in a later step.
+// AutoSuivi redesign tokens (Fondations) — CSS custom properties + utility
+// classes consumed across the app (buttons, toolbars, forms, cards, etc. —
+// see _primitives.scss for the full list of shared classes).
 @import 'styles/tokens';
 @import 'styles/primitives';
 @import 'styles/breakpoints';

@@ -5,8 +5,7 @@ import { Component, input } from '@angular/core';
  * endpoint (types de processus, types de documents, tarifs de base, centre
  * d'aide) is actually being served from the service worker's cache rather
  * than the network (see NetworkStatusService.referenceDataFromCache).
- * Purely presentational, same pattern as ds-progress-bar: the caller
- * controls visibility via `active`.
+ * Purely presentational — the caller controls visibility via `active`.
  */
 @Component({
   selector: 'ds-offline-badge',
