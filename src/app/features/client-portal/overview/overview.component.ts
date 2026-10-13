@@ -12,10 +12,11 @@ import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.co
 import { EmptyStateComponent } from '../../../shared/ui/empty-state/empty-state.component';
 import { AgenceContact, PortalAgenceService } from '../data/portal-agence.service';
 import { AverageDuration, PortalDossierService } from '../data/portal-dossier.service';
+import { PortalSummary, PortalSummaryService } from '../data/portal-summary.service';
 import { PortalVehicleService } from '../data/portal-vehicle.service';
 import { estimateRemainingDays } from '../portal-estimate.util';
 import { portalHeadline, portalStateView, stepProgress } from '../portal-status.util';
-import { isOngoing, kpiHints, overviewKpis, overviewSummary } from '../portal-summary.util';
+import { kpiHints, overviewSummary } from '../portal-summary.util';
 
 interface VehicleCard {
   vehicle: Vehicle;
@@ -41,13 +42,14 @@ interface VehicleCard {
 })
 export class OverviewComponent implements OnInit {
   private readonly dossierService = inject(PortalDossierService);
+  private readonly summaryService = inject(PortalSummaryService);
   private readonly vehicleService = inject(PortalVehicleService);
   private readonly agenceService = inject(PortalAgenceService);
   private readonly authService = inject(AuthService);
 
   protected readonly loading = signal(true);
   protected readonly failed = signal(false);
-  protected readonly dossiers = signal<Dossier[]>([]);
+  protected readonly overview = signal<PortalSummary | null>(null);
   protected readonly vehicles = signal<Vehicle[]>([]);
   protected readonly agence = signal<AgenceContact | null>(null);
   private readonly averages = signal<AverageDuration[]>([]);
@@ -57,34 +59,38 @@ export class OverviewComponent implements OnInit {
   protected readonly stateView = portalStateView;
   protected readonly headline = portalHeadline;
 
-  protected readonly summary = computed(() => overviewSummary(this.dossiers()));
+  protected readonly summary = computed(() => {
+    const kpis = this.overview()?.kpis;
+    return kpis ? overviewSummary(kpis.enCours, kpis.total) : '';
+  });
   /** Same amount format as elsewhere, with a regular no-break space (the default narrow one sticks the digits together in this font). */
   protected readonly formatFcfa = (value: number): string => formatFcfa(value).replace(/\u202f/g, '\u00a0');
 
-  /** The four key figures under the greeting — hidden while the client has no dossier at all. */
+  /** The four key figures under the greeting (computed by the server) — hidden while the client has no dossier at all. */
   protected readonly kpis = computed(() => {
-    const dossiers = this.dossiers();
-    if (dossiers.length === 0) {
+    const kpis = this.overview()?.kpis;
+    if (!kpis || kpis.total === 0) {
       return null;
     }
-    const figures = overviewKpis(dossiers, this.vehicles().length);
+    const figures = { ...kpis, vehicules: this.vehicles().length };
     return { figures, hints: kpiHints(figures) };
   });
 
   protected readonly cards = computed<VehicleCard[]>(() => {
-    const dossiers = this.dossiers();
+    const byVehicle = new Map((this.overview()?.vehicles ?? []).map((v) => [v.vehicleId, v]));
     return this.vehicles()
       .map((vehicle) => {
-        const own = dossiers.filter((d) => d.vehicleId === vehicle.id);
-        const current = own.find(isOngoing) ?? null;
+        const own = byVehicle.get(vehicle.id);
+        const current = own?.current ?? null;
         const avg = current ? this.averages().find((a) => a.processTemplateId === current.processTemplateId)?.avgDays : undefined;
         return {
           vehicle,
           current,
           progress: current ? stepProgress(current) : null,
           remainingDays: current ? estimateRemainingDays(current, avg) : null,
-          otherOngoing: Math.max(0, own.filter(isOngoing).length - 1),
-          finishedCount: own.filter((d) => d.clientState === 'termine').length,
+          // Other démarches under way on the same vehicle (only the most recent is detailed on the card).
+          otherOngoing: Math.max(0, (own?.ongoing ?? 0) - 1),
+          finishedCount: own?.finished ?? 0,
           echeances: (vehicle.echeances ?? []).filter((e) => e.dateExpiration).map((e) => this.echeanceView(e)),
         };
       })
@@ -94,12 +100,12 @@ export class OverviewComponent implements OnInit {
 
   ngOnInit(): void {
     forkJoin({
-      dossiers: this.dossierService.listAll(),
+      overview: this.summaryService.get(),
       vehicles: this.vehicleService.list(),
       averages: this.dossierService.averageDurations().pipe(catchError(() => of({ data: [] as AverageDuration[] }))),
     }).subscribe({
-      next: ({ dossiers, vehicles, averages }) => {
-        this.dossiers.set(dossiers);
+      next: ({ overview, vehicles, averages }) => {
+        this.overview.set(overview);
         this.vehicles.set(vehicles);
         this.averages.set(averages.data);
         this.loading.set(false);
