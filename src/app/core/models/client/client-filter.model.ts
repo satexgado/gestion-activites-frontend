@@ -3,5 +3,8 @@ import { ClientType } from './client.model';
 
 export interface ClientFilter extends BaseFilter {
   type?: ClientType;
-  actif?: boolean;
+  /** Portal-account status — see ClientController::applyFilters(). */
+  compte?: ClientAccountFilter;
 }
+
+export type ClientAccountFilter = 'actif' | 'inactif' | 'sans_compte';

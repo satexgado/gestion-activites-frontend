@@ -42,7 +42,7 @@ function stepState(dossier: DossierWithProcessSteps, template: DossierProcessTem
 
 /** Reached-on event for a step: the creation event for the first step, otherwise the matching
  * "etape" event, if the dossier has already reached it. */
-function stepEvent(dossier: DossierWithProcessSteps, step: DossierStep, index: number): { createdAt: string; auteur: string; auteurId?: number | null } | null {
+function stepEvent(dossier: DossierWithProcessSteps, step: DossierStep, index: number): { createdAt: string; auteur?: string; auteurId?: number | null } | null {
   if (index === 0) {
     const creation = dossier.historique.find((e) => e.type === 'creation');
     return creation ?? { createdAt: dossier.dateCreation, auteur: '' };

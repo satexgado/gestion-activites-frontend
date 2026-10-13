@@ -1,0 +1,175 @@
+<div class="mt" data-tour="titulaires-page" [class.mt--compact]="compact()">
+  <section class="mt__list-col" aria-label="Liste de vos titulaires">
+    <header class="mt__tools">
+      @if (compact()) {
+        <h1 class="mt__title">Mes véhicules</h1>
+        <app-fleet-switch />
+      } @else {
+        <h1 class="mt__title">Mes titulaires</h1>
+      }
+      <div class="mt__search">
+        <i class="fas fa-search" aria-hidden="true"></i>
+        <input
+          #searchInput
+          type="search"
+          class="mt__search-input"
+          placeholder="Nom, plaque, véhicule, démarche…"
+          aria-label="Rechercher un titulaire"
+          autocomplete="off"
+          (input)="onSearch(searchInput.value)"
+        />
+      </div>
+    </header>
+
+    <div class="mt__rows">
+      @if (loading()) {
+        @for (i of [1, 2, 3]; track i) {
+          <div class="mt-row mt-row--skeleton"></div>
+        }
+      } @else if (failed()) {
+        <app-empty-state icon="fas fa-exclamation-triangle" title="Chargement impossible" message="Vos titulaires n'ont pas pu être chargés. Réessayez dans un instant." />
+      } @else if (titulaires().length === 0) {
+        <app-empty-state icon="fas fa-id-card" title="Aucun titulaire pour le moment" message="Les titulaires de vos véhicules apparaîtront ici dès que l'agence en aura enregistré un pour vous." />
+      } @else if (filtered().length === 0) {
+        <app-empty-state icon="fas fa-search" title="Aucun titulaire ne correspond" message="Modifiez votre recherche." />
+      } @else {
+        <ul class="mt__ul">
+          @for (t of filtered(); track t.id) {
+            <li>
+              <button type="button" class="mt-row" [class.mt-row--active]="!compact() && t.id === selectedId()" [attr.aria-current]="t.id === selectedId() ? 'true' : null" (click)="select(t)">
+                <span class="mt-avatar" [class.mt-avatar--self]="t.isSelf" aria-hidden="true">{{ initials(t.displayName) }}</span>
+                <span class="mt-row__text">
+                  <span class="mt-row__name">
+                    {{ t.displayName }}
+                    @if (t.isSelf) { <ds-badge variant="info">Vous</ds-badge> }
+                  </span>
+                  <span class="text-xs mt-row__meta">
+                    @if (kindLabel(t.type); as kind) { {{ kind }} · }{{ countLabel(t) }}
+                  </span>
+                  @if (compact() && plates(t).length > 0) {
+                    <span class="mt-plates">
+                      @for (p of plates(t); track p) { <span class="mt-plate mono">{{ p }}</span> }
+                    </span>
+                  }
+                </span>
+                @if (compact()) { <i class="fas fa-chevron-right mt-row__chevron" aria-hidden="true"></i> }
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  </section>
+
+  @if (!compact()) {
+    <section class="mt__detail" aria-label="Fiche du titulaire">
+      @if (selected(); as t) {
+        <ng-container *ngTemplateOutlet="fiche; context: { $implicit: t }" />
+      } @else if (!loading() && titulaires().length > 0) {
+        <app-empty-state icon="fas fa-id-card" title="Sélectionnez un titulaire" message="Son identité, ses véhicules, ses démarches et ses pièces s'afficheront ici." />
+      }
+    </section>
+  }
+</div>
+
+@if (compact()) {
+  <app-modal-shell [open]="sheetOpen() && !!selected()" title="Fiche du titulaire" size="sheet" (closed)="closeSheet()">
+    @if (selected(); as t) {
+      <ng-container *ngTemplateOutlet="fiche; context: { $implicit: t }" />
+    }
+  </app-modal-shell>
+}
+
+<app-preview-drawer [open]="!!drawerVehicle()" title="Fiche du véhicule" (closed)="closeDrawer()">
+  @if (drawerVehicle(); as v) {
+    <app-portal-vehicle-fiche [vehicle]="v" [dossiers]="drawerDossiers()" />
+  }
+</app-preview-drawer>
+
+<app-preview-drawer [open]="!!drawerFichier()" title="Document" (closed)="closeDrawer()">
+  @if (drawerFichier(); as f) {
+    <app-portal-document-fiche [fichier]="f" />
+  }
+</app-preview-drawer>
+
+<ng-template #fiche let-t>
+  <article class="mt-fiche">
+    <header class="mt-fiche__head">
+      <span class="mt-avatar mt-avatar--lg" [class.mt-avatar--self]="t.isSelf" aria-hidden="true">{{ initials(t.displayName) }}</span>
+      <div>
+        <h2 class="mt-fiche__name">{{ t.displayName }}</h2>
+        <p class="text-sm mt-fiche__sub">{{ t.isSelf ? 'Les véhicules à votre nom.' : 'Vous gérez ses démarches par procuration.' }}</p>
+      </div>
+    </header>
+
+    <div class="mt-fiche__grid">
+      <section class="mt-fiche__section">
+        <h3 class="mt-fiche__title">Identité</h3>
+        <dl class="mt-dl">
+          @if (kindLabel(t.type); as kind) { <div><dt>Type</dt><dd>{{ kind }}</dd></div> }
+          @if (t.telephone) { <div><dt>Téléphone</dt><dd class="mono">{{ t.telephone }}</dd></div> }
+          @if (t.email) { <div><dt>E-mail</dt><dd>{{ t.email }}</dd></div> }
+          @if (t.adresse) { <div><dt>Adresse</dt><dd>{{ t.adresse }}</dd></div> }
+        </dl>
+        <p class="text-xs mt-fiche__note"><i class="fas fa-lock" aria-hidden="true"></i> Pour corriger ces informations, contactez l'agence.</p>
+      </section>
+
+      <section class="mt-fiche__section">
+        <h3 class="mt-fiche__title">Véhicules à son nom</h3>
+        <ul class="mt-list">
+          @for (v of selectedVehicles(); track v.id) {
+            <li>
+              <button type="button" class="mt-item mt-item--button" (click)="openVehicle(v)" [attr.aria-label]="'Voir la fiche du véhicule ' + (v.immatriculation ?? vehicleTitle(v))">
+                <span class="mt-item__icon" aria-hidden="true"><i [class]="typeIcon(v.type)"></i></span>
+                <span class="mt-item__text">
+                  <span class="mt-item__label mono">{{ v.immatriculation ?? '—' }}</span>
+                  <span class="text-xs mt-fiche__sub">{{ vehicleTitle(v) }}@if (v.dateMiseEnCirculation) { · {{ v.dateMiseEnCirculation.slice(0, 4) }} }</span>
+                </span>
+                <span class="mt-item__link">Fiche</span>
+              </button>
+            </li>
+          }
+        </ul>
+      </section>
+    </div>
+
+    <section class="mt-fiche__section">
+      <h3 class="mt-fiche__title">Démarches</h3>
+      @if (selectedDossiers().length === 0) {
+        <p class="text-sm mt-fiche__sub">Aucune démarche pour ses véhicules.</p>
+      } @else {
+        <ul class="mt-list">
+          @for (d of selectedDossiers(); track d.id) {
+            @let sv = stateView(d);
+            <li>
+              <a class="mt-item" [routerLink]="['/portal/dossiers']" [queryParams]="{ dossier: d.id }">
+                <span class="mt-item__text">
+                  <span class="mt-item__label">{{ d.processTemplate?.label ?? 'Démarche' }}</span>
+                  <span class="text-xs mono mt-fiche__sub">{{ d.reference }} · {{ d.vehicle?.immatriculation ?? '' }} · {{ d.dateCreation | date: 'dd/MM/yyyy' }}</span>
+                </span>
+                <ds-badge [variant]="sv.variant">{{ sv.label }}</ds-badge>
+              </a>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    @if (selectedPieces().length > 0) {
+      <section class="mt-fiche__section">
+        <h3 class="mt-fiche__title">Pièces de ce titulaire</h3>
+        <ul class="mt-pieces">
+          @for (p of selectedPieces(); track p.fichierId + p.label) {
+            <li>
+              <button type="button" class="mt-piece" (click)="openPiece(p.fichierId)" [attr.aria-label]="'Voir le document ' + p.label">
+                <i class="fas fa-file-alt" aria-hidden="true"></i>
+                <span>{{ p.label }}</span>
+                @if (p.status; as st) { <ds-badge [variant]="statusViews[st].variant">{{ statusViews[st].label }}</ds-badge> }
+              </button>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  </article>
+</ng-template>

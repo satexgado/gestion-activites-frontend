@@ -3,7 +3,12 @@ import { Component, DestroyRef, OnInit, computed, inject, signal, viewChild } fr
 import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, catchError, interval, of, switchMap, takeWhile } from 'rxjs';
-import { ChartBuilderComponent, ChartRendererComponent, EmptyStateComponent, DataTableComponent, TableColumn, PreviewDrawerComponent } from '../../../shared';
+import { ChartBuilderComponent } from '../../../shared/ui/chart-builder/chart-builder.component';
+import { ChartRendererComponent } from '../../../shared/ui/chart-renderer/chart-renderer.component';
+import { EmptyStateComponent } from '../../../shared/ui/empty-state/empty-state.component';
+import { DataTableComponent } from '../../../shared/ui/data-table/data-table.component';
+import type { TableColumn } from '../../../shared/ui/data-table/data-table.component';
+import { PreviewDrawerComponent } from '../../../shared/ui/preview-drawer/preview-drawer.component';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent, DsBadgeVariant } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { vibrateTap } from '../../../core/utils/haptics.util';
@@ -73,7 +78,7 @@ const METRICS: ChartOption[] = [
   { value: 'vehicles_count', label: 'Nombre de véhicules' },
   { value: 'vehicles_tiers_count', label: 'Nombre de véhicules gérés pour un tiers' },
   { value: 'clients_count', label: 'Nombre de clients' },
-  { value: 'clients_actifs_count', label: 'Nombre de clients actifs' },
+  { value: 'clients_actifs_count', label: 'Nombre de clients avec compte actif' },
 ];
 
 /** Metrics whose backing MetricCatalog entry requires "Voir Finances" (finances:read) —

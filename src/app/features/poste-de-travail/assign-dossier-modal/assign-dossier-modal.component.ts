@@ -5,7 +5,6 @@ import { catchError, forkJoin, of } from 'rxjs';
 import { switchMap } from 'rxjs/operators';
 import { ModalShellComponent } from '../../../shared/ui/modal-shell/modal-shell.component';
 import { DsSearchableSelectComponent, SearchableSelectOption } from '../../../design-system/ui/ds-searchable-select/ds-searchable-select.component';
-import { AdminUserService } from '../../admin/users/data/admin-user.service';
 import { DossierAssignmentService } from '../../admin/dossier-assignments/data/dossier-assignment.service';
 import { DossierService } from '../../dossiers/data/dossier.service';
 import { NotificationService } from '../../../core/services/notification.service';
@@ -29,7 +28,6 @@ import { Dossier } from '../../../core/models/dossier/dossier.model';
   styleUrl: './assign-dossier-modal.component.scss',
 })
 export class AssignDossierModalComponent {
-  private readonly adminUserService = inject(AdminUserService);
   private readonly assignmentService = inject(DossierAssignmentService);
   private readonly dossierService = inject(DossierService);
   private readonly notifications = inject(NotificationService);
@@ -49,33 +47,36 @@ export class AssignDossierModalComponent {
     this.dossierIds().length > 1 ? `Assigner ${this.dossierIds().length} dossiers` : 'Assigner ce dossier'
   );
 
-  constructor() {
-    // This component is mounted permanently (both here and in dossier-detail-content), whether
-    // or not its "Assigner" trigger is even visible — so this constructor runs for every Poste
-    // de travail visitor, not just the ones who can open the modal. GET /api/admin/users is
-    // dossiers:assign-gated (see AdminUserController::index()); skip it entirely for a user who
-    // could never open this modal anyway, and catch it regardless as defense in depth so a
-    // transient failure doesn't leave an unhandled rejection in the console.
-    if (this.authService.hasPermission(Permission.DossierAssign) || this.authService.isFullAccess) {
-      this.adminUserService
-        .list({ per_page: 100 })
-        .pipe(catchError(() => of({ data: [], meta: { current_page: 1, last_page: 1, per_page: 0, total: 0 } })))
-        .subscribe((response) => {
-          // Same candidate-list filter as dossier-assignment-list.component.ts — the real
-          // assignability rule (is_active && dossiers:write) is enforced server-side by reassign().
-          this.userOptions.set(
-            response.data.filter((u) => u.role !== 'client').map((u) => ({ id: u.id, label: u.name }))
-          );
-        });
-    }
+  private usersRequested = false;
 
+  constructor() {
     // Reset the selection every time the modal (re)opens, whether the host keeps this component
     // permanently mounted or recreates it — never carry a stale pick from a previous open.
     effect(() => {
       if (this.open()) {
         this.userIdControl.reset(null);
+        this.loadUsersOnce();
       }
     });
+  }
+
+  /** This component is mounted permanently (here, in the page's bulk bar and in every
+   * dossier-detail-content), so fetching in the constructor ran GET the assignee list for every
+   * Poste de travail visitor and every selection. Loaded on first open instead. The endpoint is
+   * dossiers:assign-gated (see DossierAssignmentController::assignees()) — skipped for a user who could never
+   * open this modal anyway, and caught regardless so a transient failure doesn't leave an
+   * unhandled rejection in the console. */
+  private loadUsersOnce(): void {
+    if (this.usersRequested) return;
+    if (!this.authService.hasPermission(Permission.DossierAssign) && !this.authService.isFullAccess) return;
+    this.usersRequested = true;
+    this.assignmentService
+      .assignees()
+      .pipe(catchError(() => of({ data: [] as { id: number; name: string }[] })))
+      .subscribe((response) => {
+        // The real assignability rule (is_active && dossiers:write) is enforced server-side by reassign().
+        this.userOptions.set(response.data.map((u) => ({ id: u.id, label: u.name })));
+      });
   }
 
   protected submit(): void {

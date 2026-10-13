@@ -2,7 +2,8 @@ import { Component, ElementRef, HostListener, OnInit, inject, input, signal } fr
 import { Router } from '@angular/router';
 import { NotificationsFeedService } from '../../services/notifications-feed.service';
 import { AppNotification } from '../../models/notification/notification.model';
-import { UserLinkIconComponent } from '../../../shared';
+import { UserLinkIconComponent } from '../../../shared/ui/user-link-icon/user-link-icon.component';
+import { openDossierFromNotification } from '../../utils/notification-route.util';
 
 const TYPE_ICONS: Record<string, string> = {
   creation: 'fas fa-plus-circle',
@@ -82,7 +83,7 @@ export class NotificationsBellComponent implements OnInit {
       );
     }
     this.close();
-    this.router.navigate([this.basePath(), notification.dossierId]);
+    openDossierFromNotification(this.router, this.basePath(), notification.dossierId);
   }
 
   protected markAllRead(): void {

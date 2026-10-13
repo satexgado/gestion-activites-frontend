@@ -18,6 +18,7 @@ import { DOSSIER_STATUS_LABELS } from '../../config/route-data.types';
 import { dossierStatusVariant } from '../../utils/status-variant.util';
 import { FINANCIAL_STATUS_LABELS, financialStatusVariant } from '../../utils/financial-status.util';
 import { clientDisplayName } from '../../utils/client-display-name.util';
+import { matchesSearch } from '../../utils/normalize-for-search.util';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { PreviewDrawerComponent } from '../../../shared/ui/preview-drawer/preview-drawer.component';
 import { AuthService } from '../../services/auth.service';
@@ -94,11 +95,11 @@ export class GlobalSearchComponent implements OnInit {
   private readonly allCommands = buildCommandDefinitions().filter((c) => this.isCommandVisible(c));
 
   protected readonly matchedCommands = computed(() => {
-    const q = this.query().trim().toLowerCase();
+    const q = this.query().trim();
     if (q.length < MIN_QUERY_LENGTH) {
       return [];
     }
-    return this.allCommands.filter((c) => c.label.toLowerCase().includes(q));
+    return this.allCommands.filter((c) => matchesSearch([c.label], q));
   });
 
   protected readonly suggestions = signal<CommandPaletteSuggestions | null>(null);

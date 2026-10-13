@@ -5,7 +5,7 @@
 <div class="list-toolbar">
   <form class="toolbar" (ngSubmit)="onSearch(searchInput.value)">
     <i class="fas fa-search"></i>
-    <input #searchInput type="search" class="toolbar__input" placeholder="Rechercher un fichier…" aria-label="Rechercher un fichier" [value]="search()" (input)="onSearch(searchInput.value)" />
+    <input #searchInput type="search" class="toolbar__input" placeholder="Fichier, client, type, dossier, plaque…" aria-label="Rechercher un fichier" [value]="search()" (input)="onSearch(searchInput.value)" />
   </form>
 
   <div class="sort-control">

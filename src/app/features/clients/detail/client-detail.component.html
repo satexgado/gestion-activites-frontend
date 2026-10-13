@@ -85,8 +85,8 @@
         <h1 class="text-2xl">{{ displayName(c) }}</h1>
         <p class="text-sm title-block__email">{{ c.email }}</p>
       </div>
-      @if (c.actif !== undefined) {
-        <ds-badge [variant]="c.actif ? 'success' : 'neutral'">{{ c.actif ? 'Actif' : 'Inactif' }}</ds-badge>
+      @if (accountStatus(c); as status) {
+        <ds-badge [variant]="status.variant">{{ status.label }}</ds-badge>
       }
     </div>
     <div class="header-actions">

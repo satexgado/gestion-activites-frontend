@@ -16,8 +16,9 @@ export class ModalShellComponent {
   readonly open = input(false);
   readonly title = input('');
   /** 'small' fits its width/height to content (capped) — for a quick action with ≤3 fields and no
-   * supplementary info (e.g. assign, change-étape). Defaults to the original fixed large frame. */
-  readonly size = input<'small' | 'large'>('large');
+   * supplementary info (e.g. assign, change-étape). 'sheet' is the large frame on wide screens and a
+   * full-width bottom sheet on phones. Defaults to the original fixed large frame. */
+  readonly size = input<'small' | 'large' | 'sheet'>('large');
 
   readonly closed = output<void>();
 

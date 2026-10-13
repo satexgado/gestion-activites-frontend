@@ -41,13 +41,11 @@ import { DsAccordionComponent } from '../../design-system/ui/ds-accordion/ds-acc
 import { SavedReportsService } from '../reporting/data/saved-reports.service';
 import { StatisticsService, ProfitabilityRow } from '../reporting/data/statistics.service';
 import { DEFAULT_REPORT_CATEGORY_LABELS, SavedReport } from '../../core/models/reporting/reporting.model';
-import {
-  PreviewDrawerComponent,
-  SparklineComponent,
-  SparklinePoint,
-  HelpTooltipComponent,
-  MoneySparklineComponent,
-} from '../../shared';
+import { PreviewDrawerComponent } from '../../shared/ui/preview-drawer/preview-drawer.component';
+import { SparklineComponent } from '../../shared/ui/sparkline/sparkline.component';
+import type { SparklinePoint } from '../../shared/ui/sparkline/sparkline.component';
+import { HelpTooltipComponent } from '../../shared/ui/help-tooltip/help-tooltip.component';
+import { MoneySparklineComponent } from '../../shared/ui/money-sparkline/money-sparkline.component';
 import { environment } from '../../../environments/environment';
 
 type WidgetGroup = { type: 'kpi-row'; keys: string[] } | { type: 'section'; key: string };

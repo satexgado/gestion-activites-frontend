@@ -12,8 +12,9 @@ import { Dossier, DossierStatus } from '../../../core/models/dossier/dossier.mod
 /**
  * Mobile card — reproduces the reference mockup's mobile card literally: badge, plate, step
  * gauge, avatar, and a footer "next action" band (see plan doc Bloc 2/5). Tapping the card body
- * opens the detail bottom-sheet; tapping the footer band runs the priority action directly,
- * exactly as the reference file's own `c.onOpen`/dedicated footer `onClick` split.
+ * opens the detail bottom-sheet; tapping the footer band emits the priority action id so the host
+ * can open the sheet already positioned on what the band announces (the actions themselves live in
+ * the detail content). The checkbox feeds the same bulk selection as the desktop table's.
  */
 @Component({
   selector: 'app-dossier-card',
@@ -23,7 +24,9 @@ import { Dossier, DossierStatus } from '../../../core/models/dossier/dossier.mod
 })
 export class DossierCardComponent {
   readonly dossier = input.required<Dossier>();
+  readonly checked = input(false);
 
+  readonly checkToggle = output<void>();
   readonly cardTap = output<void>();
   readonly priorityAction = output<DossierPriorityActionId>();
 

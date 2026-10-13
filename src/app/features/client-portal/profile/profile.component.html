@@ -1,128 +1,120 @@
-@if (loading()) {
-  <div class="page-header">
-    <span class="skeleton skeleton--profile-avatar"></span>
-    <div class="page-header__meta">
-      <span class="skeleton skeleton--text skeleton--profile-name"></span>
-      <span class="skeleton skeleton--text skeleton--profile-email"></span>
-    </div>
-  </div>
-
-  <ds-card class="section-card">
-    <span class="skeleton skeleton--text skeleton--profile-section-title"></span>
-    <dl class="info-list">
-      @for (i of [1, 2, 3]; track i) {
-        <div class="info-list__row">
-          <dt><span class="skeleton skeleton--text skeleton--profile-label"></span></dt>
-          <dd><span class="skeleton skeleton--text skeleton--profile-value"></span></dd>
-        </div>
-      }
-    </dl>
-  </ds-card>
-} @else if (client(); as c) {
-  <div class="page-header" data-tour="profil-page">
-    <ds-avatar [name]="displayName(c)" size="lg" />
-    <div class="page-header__meta">
-      <h1 class="text-2xl">{{ displayName(c) }}</h1>
-      <p class="text-sm page-header__email">{{ c.email }}</p>
-    </div>
-  </div>
-
-  <ds-card class="section-card">
-    <div class="form-section__header">
-      <i class="fas fa-id-badge"></i>
-      <h2>Informations</h2>
-    </div>
-    <dl class="info-list">
-      <div class="info-list__row">
-        <dt class="text-xs">Type</dt>
-        <dd class="text-sm">{{ c.type === 'professionnel' ? 'Professionnel' : 'Particulier' }}</dd>
+<div class="pp">
+  @if (mustChangePassword()) {
+    <p class="pp__notice" role="status">Votre mot de passe a été défini par l'agence. Choisissez-en un nouveau pour continuer.</p>
+  }
+  @if (loading()) {
+    <div class="pp__hero" aria-busy="true">
+      <span class="skeleton skeleton--profile-avatar"></span>
+      <div class="pp__hero-meta">
+        <span class="skeleton skeleton--text skeleton--profile-name"></span>
+        <span class="skeleton skeleton--text skeleton--profile-email"></span>
       </div>
-      @if (c.nomLegal) {
-        <div class="info-list__row">
-          <dt class="text-xs">Nom légal</dt>
-          <dd class="text-sm">{{ c.nomLegal }}</dd>
-        </div>
-      }
-      @if (c.identifiantLegal) {
-        <div class="info-list__row">
-          <dt class="text-xs">Identifiant légal</dt>
-          <dd class="text-sm mono">{{ c.identifiantLegal }}</dd>
-        </div>
-      }
-    </dl>
-    <p class="hint">Ces informations d'identité sont gérées par notre équipe. Contactez-nous pour les modifier.</p>
-  </ds-card>
-
-  <ds-card class="section-card">
-    <div class="form-section__header">
-      <i class="fas fa-address-book"></i>
-      <h2>Coordonnées</h2>
     </div>
-    <form [formGroup]="form" (ngSubmit)="save()" class="profile-form">
-      <div class="field">
-        <label for="profile-telephone">Téléphone</label>
-        <input
-          id="profile-telephone"
-          type="tel"
-          class="input"
-          formControlName="telephone"
-          placeholder="—"
-          [readonly]="!authService.hasPermission(Permission.PortalProfileWrite)"
-        />
+  } @else if (client(); as c) {
+    <header class="pp__hero" data-tour="profil-page">
+      <ds-avatar [name]="displayName(c)" size="lg" />
+      <div class="pp__hero-meta">
+        <h1 class="pp__name">{{ displayName(c) }}</h1>
+        @if (c.email) {
+          <p class="text-sm pp__muted">{{ c.email }}</p>
+        }
+        <p class="text-xs pp__muted">Client depuis {{ clientSince(c) }}</p>
       </div>
-      <div class="field">
-        <label for="profile-adresse">Adresse</label>
-        <input
-          id="profile-adresse"
-          type="text"
-          class="input"
-          formControlName="adresse"
-          placeholder="—"
-          [readonly]="!authService.hasPermission(Permission.PortalProfileWrite)"
-        />
-      </div>
-      @if (authService.hasPermission(Permission.PortalProfileWrite)) {
-        <div class="profile-form__actions">
-          <button type="submit" class="btn btn--primary" [disabled]="saving()">
-            <i class="fas fa-check"></i> Enregistrer
-          </button>
-        </div>
-      }
-    </form>
-  </ds-card>
+    </header>
 
-  <ds-card class="section-card">
-    <div class="form-section__header">
-      <i class="far fa-envelope"></i>
-      <h2>Préférences email</h2>
-    </div>
-    <div class="toggle-row">
-      <div class="toggle-row__body">
-        <span class="toggle-row__title">Recevoir les emails de notification</span>
-        <span class="toggle-row__subtitle">Mises à jour de dossier, documents, paiements et rappels d'échéance</span>
-      </div>
-      @if (authService.hasPermission(Permission.PortalProfileWrite)) {
-        <div class="toggle-switch" (click)="toggleEmailNotifications()">
-          <input type="checkbox" [checked]="c.emailNotificationsEnabled" aria-label="Recevoir les emails de notification" readonly />
-          <span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span>
-        </div>
-      } @else {
-        <span class="text-sm">{{ c.emailNotificationsEnabled ? 'Activé' : 'Désactivé' }}</span>
-      }
-    </div>
-  </ds-card>
-} @else {
-  <app-empty-state
-    icon="fas fa-exclamation-triangle"
-    title="Profil indisponible"
-    message="Impossible de charger votre profil pour le moment."
-  />
-}
+    <div class="pp__grid">
+      <section class="pp-card" aria-labelledby="pp-info">
+        <h2 class="pp-card__title" id="pp-info">Informations</h2>
+        <dl class="pp-dl">
+          <div><dt>Nom</dt><dd>{{ displayName(c) }}</dd></div>
+          @if (c.email) {
+            <div><dt>E-mail</dt><dd>{{ c.email }}</dd></div>
+          }
+          <div><dt>Type</dt><dd>{{ c.type === ClientType.Professionnel ? 'Professionnel' : 'Particulier' }}</dd></div>
+          @if (c.nomLegal) {
+            <div><dt>Nom légal</dt><dd>{{ c.nomLegal }}</dd></div>
+          }
+          @if (c.identifiantLegal) {
+            <div><dt>Identifiant légal</dt><dd class="mono">{{ c.identifiantLegal }}</dd></div>
+          }
+        </dl>
+        <p class="text-xs pp__muted"><i class="fas fa-lock" aria-hidden="true"></i> Ces informations sont gérées par l'agence. Contactez-la pour les modifier.</p>
+      </section>
 
-<ds-card class="section-card">
-  <div class="form-section__header">
-    <i class="far fa-bell"></i>
-    <h2>Mes notifications</h2>
-  </div>
-  <app-profile-notifications-list [basePath]="'/portal'" />
-</ds-card>
+      <section class="pp-card" aria-labelledby="pp-contact">
+        <h2 class="pp-card__title" id="pp-contact">Coordonnées</h2>
+        <form [formGroup]="form" (ngSubmit)="save()" class="pp-form">
+          <div class="field">
+            <label for="profile-telephone">Téléphone</label>
+            <input id="profile-telephone" type="tel" class="input" formControlName="telephone" placeholder="—" autocomplete="tel" [readonly]="!canWrite()" />
+          </div>
+          <div class="field">
+            <label for="profile-adresse">Adresse</label>
+            <input id="profile-adresse" type="text" class="input" formControlName="adresse" placeholder="—" autocomplete="street-address" [readonly]="!canWrite()" />
+          </div>
+          @if (canWrite()) {
+            <div class="pp-form__actions">
+              <button type="submit" class="btn btn--primary" [disabled]="saving() || form.pristine">
+                <i class="fas fa-check" aria-hidden="true"></i> Enregistrer
+              </button>
+            </div>
+          }
+        </form>
+      </section>
+
+      @if (canWrite()) {
+        <section class="pp-card" aria-labelledby="pp-pass">
+          <h2 class="pp-card__title" id="pp-pass">Mot de passe</h2>
+          <form [formGroup]="passwordForm" (ngSubmit)="changePassword()" class="pp-form">
+            <div class="field">
+              <label for="pp-current">Mot de passe actuel</label>
+              <input id="pp-current" type="password" class="input" formControlName="currentPassword" autocomplete="current-password" />
+            </div>
+            <div class="field">
+              <label for="pp-new">Nouveau mot de passe</label>
+              <input id="pp-new" type="password" class="input" formControlName="password" autocomplete="new-password" />
+              @if (passwordForm.controls.password.touched && passwordForm.controls.password.invalid) {
+                <span class="text-xs pp__error">8 caractères minimum, avec au moins une lettre et un chiffre.</span>
+              }
+            </div>
+            <div class="field">
+              <label for="pp-confirm">Confirmer le nouveau mot de passe</label>
+              <input id="pp-confirm" type="password" class="input" formControlName="passwordConfirmation" autocomplete="new-password" />
+              @if (passwordForm.touched && passwordForm.hasError('mismatch')) {
+                <span class="text-xs pp__error">Les deux mots de passe ne correspondent pas.</span>
+              }
+            </div>
+            <div class="pp-form__actions">
+              <button type="submit" class="btn btn--primary" [disabled]="savingPassword()">Changer le mot de passe</button>
+            </div>
+          </form>
+        </section>
+      }
+
+      <section class="pp-card" aria-labelledby="pp-notif">
+        <h2 class="pp-card__title" id="pp-notif">Notifications</h2>
+        <div class="pp-toggle">
+          <div class="pp-toggle__body">
+            <span class="pp-toggle__title">Recevoir les e-mails de notification</span>
+            <span class="text-xs pp__muted">Mises à jour de dossier, documents, paiements et rappels d'échéance</span>
+          </div>
+          @if (canWrite()) {
+            <div class="toggle-switch" (click)="toggleEmailNotifications()">
+              <input type="checkbox" [checked]="c.emailNotificationsEnabled" aria-label="Recevoir les e-mails de notification" readonly />
+              <span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span>
+            </div>
+          } @else {
+            <span class="text-sm">{{ c.emailNotificationsEnabled ? 'Activé' : 'Désactivé' }}</span>
+          }
+        </div>
+      </section>
+    </div>
+  } @else {
+    <app-empty-state icon="fas fa-exclamation-triangle" title="Profil indisponible" message="Impossible de charger votre profil pour le moment." />
+  }
+
+  <section class="pp-card pp-card--wide" aria-labelledby="pp-history">
+    <h2 class="pp-card__title" id="pp-history">Mes notifications</h2>
+    <app-profile-notifications-list [basePath]="'/portal'" />
+  </section>
+</div>

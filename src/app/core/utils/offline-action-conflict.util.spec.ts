@@ -12,7 +12,8 @@ function makeDossier(overrides: Partial<Dossier> = {}): Dossier {
     statut: DossierStatus.EnCours,
     etapeCourante: 'validation',
     dateCreation: '2026-01-01',
-    documents: [{ id: 10, dossierId: 42, documentTypeId: 1, statut: DocumentStatus.EnAttente }],
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    documents: [{ id: 10, dossierId: 42, documentTypeId: 1, statut: DocumentStatus.EnAttente, obligatoire: true }],
     historique: [],
     prix: null,
     totalPaye: 0,
@@ -59,13 +60,13 @@ describe('decideReplay — assignToMe', () => {
 describe('decideReplay — validateDocument', () => {
   it('proceeds when the document is still pending', () => {
     const action = makeAction({ type: 'validateDocument', payload: { documentId: 10, statut: DocumentStatus.Valide } });
-    const dossier = makeDossier({ documents: [{ id: 10, dossierId: 42, documentTypeId: 1, statut: DocumentStatus.EnAttente }] });
+    const dossier = makeDossier({ documents: [{ id: 10, dossierId: 42, documentTypeId: 1, statut: DocumentStatus.EnAttente, obligatoire: true }] });
     expect(decideReplay(action, dossier)).toEqual({ outcome: 'success', callApi: true });
   });
 
   it('conflicts when the document was already validated by someone else', () => {
     const action = makeAction({ type: 'validateDocument', payload: { documentId: 10, statut: DocumentStatus.Valide } });
-    const dossier = makeDossier({ documents: [{ id: 10, dossierId: 42, documentTypeId: 1, statut: DocumentStatus.Valide }] });
+    const dossier = makeDossier({ documents: [{ id: 10, dossierId: 42, documentTypeId: 1, statut: DocumentStatus.Valide, obligatoire: true }] });
     const result = decideReplay(action, dossier);
     expect(result.outcome).toBe('conflict');
   });
@@ -80,13 +81,13 @@ describe('decideReplay — validateDocument', () => {
 describe('decideReplay — detachDocument', () => {
   it('proceeds when the file is still attached', () => {
     const action = makeAction({ type: 'detachDocument', payload: { documentId: 10 } });
-    const dossier = makeDossier({ documents: [{ id: 10, dossierId: 42, documentTypeId: 1, statut: DocumentStatus.Valide, fichierId: 5 }] });
+    const dossier = makeDossier({ documents: [{ id: 10, dossierId: 42, documentTypeId: 1, statut: DocumentStatus.Valide, fichierId: 5, obligatoire: true }] });
     expect(decideReplay(action, dossier)).toEqual({ outcome: 'success', callApi: true });
   });
 
   it('is a no-op when the file was already detached (intended end state already reached)', () => {
     const action = makeAction({ type: 'detachDocument', payload: { documentId: 10 } });
-    const dossier = makeDossier({ documents: [{ id: 10, dossierId: 42, documentTypeId: 1, statut: DocumentStatus.Manquant, fichierId: null }] });
+    const dossier = makeDossier({ documents: [{ id: 10, dossierId: 42, documentTypeId: 1, statut: DocumentStatus.Manquant, fichierId: null, obligatoire: true }] });
     expect(decideReplay(action, dossier)).toEqual({ outcome: 'success', callApi: false });
   });
 });
@@ -94,19 +95,19 @@ describe('decideReplay — detachDocument', () => {
 describe('decideReplay — attachDocument', () => {
   it('proceeds when the slot is still empty', () => {
     const action = makeAction({ type: 'attachDocument', payload: { documentId: 10, fichierId: 5 } });
-    const dossier = makeDossier({ documents: [{ id: 10, dossierId: 42, documentTypeId: 1, statut: DocumentStatus.Manquant, fichierId: null }] });
+    const dossier = makeDossier({ documents: [{ id: 10, dossierId: 42, documentTypeId: 1, statut: DocumentStatus.Manquant, fichierId: null, obligatoire: true }] });
     expect(decideReplay(action, dossier)).toEqual({ outcome: 'success', callApi: true });
   });
 
   it('is a no-op when the same file is already attached', () => {
     const action = makeAction({ type: 'attachDocument', payload: { documentId: 10, fichierId: 5 } });
-    const dossier = makeDossier({ documents: [{ id: 10, dossierId: 42, documentTypeId: 1, statut: DocumentStatus.Valide, fichierId: 5 }] });
+    const dossier = makeDossier({ documents: [{ id: 10, dossierId: 42, documentTypeId: 1, statut: DocumentStatus.Valide, fichierId: 5, obligatoire: true }] });
     expect(decideReplay(action, dossier)).toEqual({ outcome: 'success', callApi: false });
   });
 
   it('conflicts when a different file was attached in the meantime', () => {
     const action = makeAction({ type: 'attachDocument', payload: { documentId: 10, fichierId: 5 } });
-    const dossier = makeDossier({ documents: [{ id: 10, dossierId: 42, documentTypeId: 1, statut: DocumentStatus.Valide, fichierId: 999 }] });
+    const dossier = makeDossier({ documents: [{ id: 10, dossierId: 42, documentTypeId: 1, statut: DocumentStatus.Valide, fichierId: 999, obligatoire: true }] });
     const result = decideReplay(action, dossier);
     expect(result.outcome).toBe('conflict');
   });

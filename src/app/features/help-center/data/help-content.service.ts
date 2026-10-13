@@ -4,6 +4,7 @@ import { Observable, forkJoin, map, of, shareReplay, tap } from 'rxjs';
 import { HelpChapter } from '../../../core/config/help-chapters';
 import { HelpChapterContent, HelpSearchResult } from '../../../core/models/help/help-content.model';
 import { parseSimpleMarkdown } from '../../../core/utils/simple-markdown.util';
+import { matchesSearch, normalizeForSearch } from '../../../core/utils/normalize-for-search.util';
 import { NetworkStatusService } from '../../../core/services/network-status.service';
 
 /**
@@ -32,7 +33,7 @@ export class HelpContentService {
 
   /** Scans title + raw markdown of every visible chapter — good enough for a help center's worth of content. */
   search(chapters: HelpChapter[], term: string): Observable<HelpSearchResult[]> {
-    const normalized = term.trim().toLowerCase();
+    const normalized = term.trim();
     if (!normalized || chapters.length === 0) {
       return of([]);
     }
@@ -40,7 +41,7 @@ export class HelpContentService {
     return forkJoin(chapters.map((chapter) => this.getChapter(chapter))).pipe(
       map((contents) =>
         contents
-          .filter((content) => content.chapter.title.toLowerCase().includes(normalized) || content.markdown.toLowerCase().includes(normalized))
+          .filter((content) => matchesSearch([content.chapter.title, content.markdown], normalized))
           .map((content) => ({ chapter: content.chapter, excerpt: this.buildExcerpt(content.markdown, normalized) }))
       )
     );
@@ -48,7 +49,12 @@ export class HelpContentService {
 
   private buildExcerpt(markdown: string, term: string): string {
     const plain = markdown.replace(/[#*-]/g, ' ').replace(/\s+/g, ' ').trim();
-    const index = plain.toLowerCase().indexOf(term);
+    // Centre the excerpt on the first query word found (accent- and case-insensitive).
+    const folded = normalizeForSearch(plain);
+    const index = normalizeForSearch(term)
+      .split(/\s+/)
+      .map((word) => folded.indexOf(word))
+      .find((i) => i !== -1) ?? -1;
     if (index === -1) {
       return `${plain.slice(0, 120)}…`;
     }

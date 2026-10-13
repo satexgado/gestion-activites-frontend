@@ -1,4 +1,6 @@
 import { DatePipe } from '@angular/common';
+import { debouncedAction } from '../../../core/utils/debounced-action.util';
+import { Subscription } from 'rxjs';
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -12,7 +14,9 @@ import { formatFcfa } from '../../../core/utils/currency.util';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { DsSearchableSelectComponent, SearchableSelectOption } from '../../../design-system/ui/ds-searchable-select/ds-searchable-select.component';
-import { EmptyStateComponent, HelpTooltipComponent, PreviewDrawerComponent } from '../../../shared';
+import { EmptyStateComponent } from '../../../shared/ui/empty-state/empty-state.component';
+import { HelpTooltipComponent } from '../../../shared/ui/help-tooltip/help-tooltip.component';
+import { PreviewDrawerComponent } from '../../../shared/ui/preview-drawer/preview-drawer.component';
 import { ScrollMemoryService } from '../../../core/services/scroll-memory.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { Permission } from '../../../core/models/auth/permission.enum';
@@ -144,8 +148,11 @@ export class TarifsListComponent implements OnInit, OnDestroy {
 
   protected onSearch(value: string): void {
     this.search.set(value);
-    this.loadTarifsSpecifiques();
+    this.runSearch();
   }
+
+  /** One request ~250 ms after the last keystroke, not one per keystroke. */
+  private readonly runSearch = debouncedAction(() => this.loadTarifsSpecifiques());
 
   protected openBaseHistory(template: ProcessTemplate): void {
     this.previewBaseTemplate.set(template);
@@ -203,9 +210,12 @@ export class TarifsListComponent implements OnInit, OnDestroy {
     });
   }
 
+  private specifiquesSub?: Subscription;
+
   private loadTarifsSpecifiques(): void {
     this.tarifsSpecifiquesLoading.set(true);
-    this.tarifSpecifiqueService
+    this.specifiquesSub?.unsubscribe();
+    this.specifiquesSub = this.tarifSpecifiqueService
       .list({
         current: true,
         per_page: 100,

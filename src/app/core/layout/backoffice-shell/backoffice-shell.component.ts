@@ -109,9 +109,12 @@ export class BackofficeShellComponent {
   }
 
   protected logout(): void {
-    this.authService.logout().subscribe(() => {
+    // The local session is already cleared by logout(); leave for /login even if the server call failed
+    // (offline, expired session) rather than stranding the user in the shell.
+    const leave = () => {
       window.location.href = '/login';
-    });
+    };
+    this.authService.logout().subscribe({ next: leave, error: leave });
   }
 
   private computeIsMobile(): boolean {

@@ -1,4 +1,6 @@
 import { Component, ElementRef, HostListener, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { debouncedAction } from '../../../../core/utils/debounced-action.util';
+import { Subscription } from 'rxjs';
 import { finalize } from 'rxjs';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -7,7 +9,7 @@ import { DsBadgeComponent } from '../../../../design-system/ui/ds-badge/ds-badge
 import { DsPaginationComponent } from '../../../../design-system/ui/ds-pagination/ds-pagination.component';
 import { DsDropdownMenuComponent } from '../../../../design-system/ui/ds-dropdown-menu/ds-dropdown-menu.component';
 import { ModalShellComponent } from '../../../../shared/ui/modal-shell/modal-shell.component';
-import { EmptyStateComponent } from '../../../../shared';
+import { EmptyStateComponent } from '../../../../shared/ui/empty-state/empty-state.component';
 import { DossierService } from '../../../dossiers/data/dossier.service';
 import { Dossier, DossierFilter } from '../../../../core/models/dossier/dossier.model';
 import { PaginationMeta } from '../../../../core/models/common/pagination.model';
@@ -180,9 +182,14 @@ export class FraisDossierListComponent implements OnInit {
 
   protected onSearch(value: string): void {
     this.search.set(value);
+    this.runSearch();
+  }
+
+  /** One request ~250 ms after the last keystroke, not one per keystroke. */
+  private readonly runSearch = debouncedAction(() => {
     this.page.set(1);
     this.load();
-  }
+  });
 
   protected onSortFieldChange(field: string): void {
     this.sortField.set(field || null);
@@ -372,11 +379,15 @@ export class FraisDossierListComponent implements OnInit {
     return filter;
   }
 
+  private loadSub?: Subscription;
+
   private load(): void {
     this.loading.set(true);
     const filter = this.buildFilter();
 
-    this.dossierService.list(filter).subscribe({
+    this.loadSub?.unsubscribe();
+
+    this.loadSub = this.dossierService.list(filter).subscribe({
       next: (res) => {
         this.rows.set(res.data);
         this.meta.set(res.meta);

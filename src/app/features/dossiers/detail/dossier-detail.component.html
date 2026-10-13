@@ -443,7 +443,7 @@
             <li class="history-item">
               <span class="text-xs history-item__date">{{ event.createdAt | date: 'd MMM, HH:mm' }}</span>
               <span class="text-sm history-item__label">{{ event.libelle }}</span>
-              <span class="text-xs history-item__author"><app-user-link [userId]="event.auteurId ?? null" [name]="event.auteur" /></span>
+              <span class="text-xs history-item__author"><app-user-link [userId]="event.auteurId ?? null" [name]="event.auteur ?? ''" /></span>
             </li>
           }
         </ul>

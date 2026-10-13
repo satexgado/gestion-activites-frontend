@@ -670,12 +670,14 @@
   size="large"
   (closed)="editDossierModalOpen.set(false)"
 >
-  <app-dossier-edit
-    [dossierId]="dossier().id"
-    [embedded]="true"
-    (dossierUpdated)="onDossierEdited($event)"
-    (embeddedClosed)="editDossierModalOpen.set(false)"
-  />
+  @if (editDossierModalOpen()) {
+    <app-dossier-edit
+      [dossierId]="dossier().id"
+      [embedded]="true"
+      (dossierUpdated)="onDossierEdited($event)"
+      (embeddedClosed)="editDossierModalOpen.set(false)"
+    />
+  }
 </app-modal-shell>
 <app-renseigner-titulaire-modal
   [open]="renseignerTitulaireModalOpen()"

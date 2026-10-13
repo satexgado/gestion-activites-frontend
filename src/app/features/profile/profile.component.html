@@ -3,6 +3,12 @@
     <h1 class="text-3xl">Mon profil</h1>
   </div>
 
+  @if (mustChangePassword()) {
+    <p class="must-change" role="status">
+      Votre mot de passe a été défini par un administrateur. Choisissez-en un nouveau pour continuer.
+    </p>
+  }
+
   <ds-card class="form-section">
     <div class="form-section__header">
       <i class="fas fa-id-badge"></i>

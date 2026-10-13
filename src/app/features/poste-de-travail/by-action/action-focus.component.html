@@ -1,0 +1,181 @@
+<div class="af">
+  <div class="af__body">
+    <div class="af__identity">
+      <span class="mono af__ref">{{ item().dossier.reference }}</span>
+      <span class="text-sm af__sub">{{ item().dossier.demarche ?? '—' }} · {{ item().dossier.clientNom }}</span>
+    </div>
+
+    @switch (queue()) {
+      @case ('valider_pieces') {
+        <section class="af__card">
+          <h3 class="af__card-title">Pièce à contrôler</h3>
+          <app-fichier-inline-preview [fichierId]="validateDoc()?.fichierId ?? null" />
+          <p class="af__doc">{{ validateDoc()?.type ?? 'Pièce' }}</p>
+          <p class="text-sm af__muted">Déposée {{ deposeDepuis() }}</p>
+
+          @if (rejectOpen()) {
+            <div class="af__reject">
+              <label for="af-reject-motif" class="text-xs af__label">Motif du rejet (optionnel)</label>
+              <textarea
+                id="af-reject-motif"
+                class="input"
+                rows="3"
+                placeholder="Ex. document illisible"
+                [value]="rejectMotif()"
+                (input)="rejectMotif.set($any($event.target).value)"
+              ></textarea>
+            </div>
+          }
+        </section>
+      }
+
+      @case ('ajouter_pieces') {
+        <section class="af__card">
+          <h3 class="af__card-title">Pièce manquante</h3>
+          <p class="af__doc">{{ missingDoc()?.type ?? 'Pièce' }}</p>
+          <p class="text-sm af__muted">
+            @if (missingDoc()?.etapeRequise; as etape) {
+              Requise pour « {{ etape.label }} »
+            } @else {
+              Requise avant la finalisation
+            }
+          </p>
+          @if (missingDoc()?.statut === 'rejete') {
+            <p class="text-sm af__warning">
+              <i class="fas fa-exclamation-circle"></i> Pièce rejetée{{ missingDoc()?.commentaire ? ' : ' + missingDoc()?.commentaire : '.' }}
+            </p>
+          }
+          <app-file-upload [formControl]="fileControl" [accept]="accept()" [maxSizeMo]="maxSizeMo()" />
+          <button type="button" class="btn btn--ghost af__pick" [disabled]="busy()" (click)="openPicker()">
+            <i class="fas fa-folder-open"></i> Choisir un fichier existant
+          </button>
+        </section>
+      }
+
+      @case ('confirmer_prix') {
+        <section class="af__card">
+          <h3 class="af__card-title">Prix du dossier</h3>
+          <div class="input-suffix">
+            <input
+              id="af-prix"
+              type="text"
+              inputmode="decimal"
+              class="input af__amount"
+              aria-label="Prix du dossier"
+              placeholder="0"
+              [value]="prixText()"
+              (input)="prixText.set($any($event.target).value)"
+            />
+            <span class="input-suffix__unit">FCFA</span>
+          </div>
+          @if (prixError(); as error) {
+            <span class="field-error" role="alert">{{ error }}</span>
+          }
+          @if (item().prix?.tarifIndicatif; as tarif) {
+            <p class="text-xs af__muted">{{ tarif.libelle }} : {{ formatFcfa(tarif.montant) }}</p>
+          }
+        </section>
+      }
+
+      @case ('enregistrer_paiement') {
+        <section class="af__card">
+          <h3 class="af__card-title">Paiement</h3>
+          <div class="af__rest">
+            <span class="text-sm af__muted">Reste dû</span>
+            <span class="mono af__rest-value">{{ formatFcfa(item().paiement?.resteDue ?? 0) }}</span>
+          </div>
+          <div class="af__field">
+            <label for="af-montant" class="text-xs af__label">Montant <span class="required">*</span></label>
+            <div class="input-suffix">
+              <input
+                id="af-montant"
+                type="text"
+                inputmode="decimal"
+                class="input af__amount"
+                placeholder="0"
+                [value]="montantText()"
+                (input)="montantText.set($any($event.target).value)"
+              />
+              <span class="input-suffix__unit">FCFA</span>
+            </div>
+            @if (montantError(); as error) {
+              <span class="field-error" role="alert">{{ error }}</span>
+            }
+          </div>
+          <div class="af__field">
+            <label for="af-date" class="text-xs af__label">Date du paiement <span class="required">*</span></label>
+            <input id="af-date" type="date" class="input" [value]="datePaiement()" (input)="datePaiement.set($any($event.target).value)" />
+          </div>
+          <div class="af__field">
+            <label for="af-note" class="text-xs af__label">Note</label>
+            <input id="af-note" type="text" class="input" maxlength="500" [value]="note()" (input)="note.set($any($event.target).value)" />
+          </div>
+        </section>
+      }
+
+      @case ('etape_suivante') {
+        <section class="af__card">
+          <h3 class="af__card-title">Changement d'étape</h3>
+          <div class="af__etapes">
+            <span class="af__etape">{{ item().dossier.etapeCourante?.label ?? '—' }}</span>
+            <i class="fas fa-arrow-right af__etape-arrow"></i>
+            <span class="af__etape af__etape--to">{{ etapeCible() }}</span>
+          </div>
+          <p class="text-sm af__muted">{{ item().motif }}</p>
+        </section>
+      }
+    }
+  </div>
+
+  <div class="af__footer">
+    <div class="af__buttons">
+      <button type="button" class="btn btn--secondary" [disabled]="busy()" (click)="skip.emit()">Passer</button>
+
+      @if (queue() === 'valider_pieces') {
+        @if (rejectOpen()) {
+          <button type="button" class="btn btn--secondary" [disabled]="busy()" (click)="rejectOpen.set(false)">Annuler</button>
+          <button type="button" class="btn btn--danger af__grow" [disabled]="busy()" (click)="submitReject()">
+            @if (busy()) {
+              <i class="fas fa-spinner fa-spin"></i>
+            } @else {
+              <i class="fas fa-times"></i>
+            }
+            Confirmer le rejet
+          </button>
+        } @else {
+          <button type="button" class="btn btn--secondary af__reject-btn" [disabled]="busy()" (click)="rejectOpen.set(true)">Rejeter</button>
+        }
+      }
+
+      @if (!rejectOpen()) {
+        <button
+          type="button"
+          class="btn af__primary af__grow"
+          [class.af__primary--success]="queue() === 'valider_pieces'"
+          [class.af__primary--warning]="queue() === 'ajouter_pieces' || queue() === 'confirmer_prix' || queue() === 'enregistrer_paiement'"
+          [class.af__primary--accent]="queue() === 'etape_suivante'"
+          [disabled]="!canRunPrimary()"
+          (click)="primary()"
+        >
+          @if (busy()) {
+            <i class="fas fa-spinner fa-spin"></i>
+          }
+          <span>{{ primaryLabel() }}</span>
+          <i class="fas fa-arrow-right af__primary-arrow"></i>
+        </button>
+      }
+    </div>
+  </div>
+</div>
+
+<app-file-picker-drawer
+  [open]="pickerOpen()"
+  [files]="pickerFiles()"
+  [meta]="pickerMeta()"
+  [loading]="pickerLoading()"
+  [search]="pickerSearch()"
+  (closed)="pickerOpen.set(false)"
+  (picked)="onFilePicked($event)"
+  (pageChange)="onPickerPageChange($event)"
+  (searchChange)="onPickerSearch($event)"
+/>

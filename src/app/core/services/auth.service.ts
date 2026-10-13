@@ -1,7 +1,7 @@
 import { Inject, Injectable, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
+import { BehaviorSubject, Observable, Subject, of, throwError } from 'rxjs';
 import { tap, catchError, timeout, switchMap, map, shareReplay } from 'rxjs/operators';
 import { User } from '../models/auth/user.model';
 import { ProfileUpdatePayload } from '../models/auth/profile-update.model';
@@ -18,6 +18,16 @@ export class AuthService {
   private readonly rootUrl = environment.apiUrl.replace(/\/api$/, '');
   private readonly currentUserSubject = new BehaviorSubject<User | null>(null);
   readonly currentUser$ = this.currentUserSubject.asObservable();
+  /**
+   * Fires (with the leaving user's id) when a session really ends — manual logout, or a 401/419 from the API.
+   * Services holding per-user data (recent searches, the offline read cache) clear themselves on it.
+   * Deliberately NOT tied to clearSession(): that also runs at login and when the /user probe fails
+   * offline, where wiping data would be wrong. Form drafts and the offline action queue are never
+   * dropped here — they are per-user and meant to survive a session expiry.
+   */
+  readonly sessionEnded$ = new Subject<number | null>();
+  /** One-shot guard so N parallel 401s end the session (and toast, and redirect) once. */
+  private sessionEndHandled = false;
   private readonly isBrowser: boolean;
 
   /** Cached one-shot /user check so guards/resolvers don't re-hit the network on every navigation. Reset on clearSession(). */
@@ -38,6 +48,7 @@ export class AuthService {
   /** `login` may be an email, a username, or a phone number — see AuthController::login(). */
   login(login: string, password: string, remember = false): Observable<{ user: User }> {
     this.clearSession();
+    this.sessionEndHandled = false;
     return this.ensureCsrfCookie().pipe(
       switchMap(() =>
         this.http
@@ -62,6 +73,7 @@ export class AuthService {
     // clearSession() below would otherwise cause a late DELETE to 401 after the user has logged out.
     this.undoToast.flushAll();
     const request$ = this.http.post<void>(`${this.apiUrl}/logout`, {});
+    this.sessionEnded$.next(this.currentUserSubject.value?.id ?? null);
     this.clearSession();
     return request$;
   }
@@ -94,6 +106,7 @@ export class AuthService {
 
   /** Pushes a freshly-fetched user (e.g. from OnboardingService's PATCH) without a full re-login. */
   setCurrentUser(user: User): void {
+    this.sessionEndHandled = false;
     this.currentUserSubject.next(user);
   }
 
@@ -119,6 +132,20 @@ export class AuthService {
       );
     }
     return this.bootstrapSession$;
+  }
+
+  /**
+   * The API says the session is over (401, or 419 on a mutating call). Returns true only for the first
+   * such failure since the last login, so the caller toasts and redirects exactly once.
+   */
+  handleSessionExpiry(): boolean {
+    if (this.sessionEndHandled) {
+      return false;
+    }
+    this.sessionEndHandled = true;
+    this.sessionEnded$.next(this.currentUserSubject.value?.id ?? null);
+    this.clearSession();
+    return true;
   }
 
   clearSession(): void {

@@ -12,6 +12,16 @@ export class RecentSearchesService {
 
   readonly recent = signal<string[]>(this.load());
 
+  constructor() {
+    // The list is per user: reload whenever the signed-in user changes (a 401 followed by another login
+    // happens without a page reload), and erase the leaving user's terms when their session ends.
+    this.authService.currentUser$.subscribe(() => this.recent.set(this.load()));
+    this.authService.sessionEnded$.subscribe((userId) => {
+      this.storage.removeItem(`recent-searches:${userId ?? 'anon'}`);
+      this.recent.set([]);
+    });
+  }
+
   /** Moves an already-present term to the front instead of duplicating it. */
   record(term: string): void {
     const trimmed = term.trim();

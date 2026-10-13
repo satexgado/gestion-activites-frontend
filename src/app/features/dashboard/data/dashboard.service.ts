@@ -4,7 +4,8 @@ import { Observable, map } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { DashboardSummary } from '../../../core/models/dashboard/dashboard.model';
 import { ActivityLog } from '../../../core/models/admin/activity-log.model';
-import { SparklinePoint, MoneySparklinePoint } from '../../../shared';
+import type { SparklinePoint } from '../../../shared/ui/sparkline/sparkline.component';
+import type { MoneySparklinePoint } from '../../../shared/ui/money-sparkline/money-sparkline.component';
 
 export interface AgentDepenseRow {
   agentId: number;

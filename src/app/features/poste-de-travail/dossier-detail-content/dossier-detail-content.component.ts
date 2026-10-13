@@ -1,11 +1,14 @@
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, computed, inject, input, output, signal } from '@angular/core';
+import type { Subscription } from 'rxjs';
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { FormControl, NonNullableFormBuilder, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
-import { FileUploadComponent, FileUploadValue, FilePickerDrawerComponent } from '../../../shared';
+import { FileUploadComponent } from '../../../shared/ui/file-upload/file-upload.component';
+import type { FileUploadValue } from '../../../shared/ui/file-upload/file-upload.component';
+import { FilePickerDrawerComponent } from '../../../shared/ui/file-picker-drawer/file-picker-drawer.component';
 import { PaiementsCardComponent } from '../../dossiers/detail/paiements-card/paiements-card.component';
 import { DepensesCardComponent } from '../../dossiers/detail/depenses-card/depenses-card.component';
 import { PreviewDrawerComponent } from '../../../shared/ui/preview-drawer/preview-drawer.component';
@@ -33,7 +36,7 @@ import { financialStatusVariant, FINANCIAL_STATUS_LABELS } from '../../../core/u
 import { formatFcfa } from '../../../core/utils/currency.util';
 import { formatBytes } from '../../../core/utils/file-size.util';
 import { fileIcon } from '../../../core/utils/file-icon.util';
-import { filePreviewKind } from '../../../core/utils/file-preview-kind.util';
+import { filePreviewKind, previewBlob } from '../../../core/utils/file-preview-kind.util';
 import { DOSSIER_STATUS_LABELS } from '../../../core/config/route-data.types';
 import { buildAcceptAttribute, DEFAULT_UPLOAD_MAX_SIZE_MO } from '../../../core/utils/file-accept.util';
 import { buildProcessSteps } from '../../../core/utils/dossier-process-steps.util';
@@ -95,6 +98,9 @@ export class DossierDetailContentComponent {
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly sanitizer = inject(DomSanitizer);
+  /** The in-flight preview request(s): closing, switching file or leaving the screen cancels them, so a late response can't resurrect a closed preview or leak its object URL. */
+  private previewRequest: Subscription | null = null;
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly dossier = input.required<Dossier>();
   /** True while the parent is still fetching this dossier's full shape (loadFullDossier) — gates
@@ -274,6 +280,10 @@ export class DossierDetailContentComponent {
   });
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => {
+      this.previewRequest?.unsubscribe();
+      this.revokeFilePreviewMediaUrl();
+    });
     this.documentTypeService.list({ per_page: 100 }).subscribe((response) => {
       this.documentTypes.set(new Map(response.data.map((dt) => [dt.id, dt])));
     });
@@ -415,7 +425,7 @@ export class DossierDetailContentComponent {
         break;
       case 'validerPieces':
       case 'ajouterPiece':
-        document.getElementById(`pdt-pieces-${this.dossier().id}`)?.scrollIntoView({ behavior: 'smooth' });
+        this.host.nativeElement.querySelector(`#pdt-pieces-${this.dossier().id}`)?.scrollIntoView({ behavior: 'smooth' });
         break;
     }
   }
@@ -785,15 +795,16 @@ export class DossierDetailContentComponent {
     this.filePreviewOpen.set(true);
     this.filePreviewLoading.set(true);
     this.revokeFilePreviewMediaUrl();
-    this.fichierService.get(doc.fichierId).subscribe({
+    this.previewRequest?.unsubscribe();
+    this.previewRequest = this.fichierService.get(doc.fichierId).subscribe({
       next: (full) => {
         this.filePreviewFichier.set(full);
         this.filePreviewLoading.set(false);
         if (this.filePreviewKind() !== null) {
           this.filePreviewMediaLoading.set(true);
-          this.fichierService.fetchBlob(full.id).subscribe({
+          this.previewRequest = this.fichierService.fetchBlob(full.id).subscribe({
             next: (blob) => {
-              const objectUrl = URL.createObjectURL(blob);
+              const objectUrl = URL.createObjectURL(previewBlob(blob, this.filePreviewKind() ?? 'image'));
               this.filePreviewObjectUrl = objectUrl;
               this.filePreviewMediaUrl.set(this.filePreviewKind() === 'pdf' ? this.sanitizer.bypassSecurityTrustResourceUrl(objectUrl) : objectUrl);
               this.filePreviewMediaLoading.set(false);
@@ -814,6 +825,9 @@ export class DossierDetailContentComponent {
   }
 
   protected closeFilePreview(): void {
+    this.previewRequest?.unsubscribe();
+    this.previewRequest = null;
+    this.filePreviewMediaLoading.set(false);
     this.filePreviewOpen.set(false);
     this.filePreviewFichier.set(null);
     this.revokeFilePreviewMediaUrl();

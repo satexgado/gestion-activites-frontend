@@ -1,7 +1,13 @@
 import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { debouncedAction } from '../../../../core/utils/debounced-action.util';
+import { Subscription } from 'rxjs';
 import { DatePipe } from '@angular/common';
 import { forkJoin } from 'rxjs';
-import { EmptyStateComponent, SparklineComponent, SparklinePoint, UserLinkComponent, UserLinkIconComponent } from '../../../../shared';
+import { EmptyStateComponent } from '../../../../shared/ui/empty-state/empty-state.component';
+import { SparklineComponent } from '../../../../shared/ui/sparkline/sparkline.component';
+import type { SparklinePoint } from '../../../../shared/ui/sparkline/sparkline.component';
+import { UserLinkComponent } from '../../../../shared/ui/user-link/user-link.component';
+import { UserLinkIconComponent } from '../../../../shared/ui/user-link-icon/user-link-icon.component';
 import { ActivityLogService } from '../data/activity-log.service';
 import { AdminUserService } from '../../users/data/admin-user.service';
 import { ActivityLog, ActivityLogFilter, ActivityLogTopActor } from '../../../../core/models/admin/activity-log.model';
@@ -158,9 +164,15 @@ export class ActivityLogListComponent implements OnInit, OnDestroy {
 
   protected onSearch(value: string): void {
     this.search.set(value);
+    this.runSearch();
+  }
+
+  /** One request ~250 ms after the last keystroke, not one per keystroke. */
+  private readonly runSearch = debouncedAction(() => {
+    const value = this.search();
     this.filter = { ...this.filter, search: value, page: 1 };
     this.load();
-  }
+  });
 
   protected onActorFilterChange(value: string): void {
     this.actorFilter.set(value);
@@ -259,9 +271,12 @@ export class ActivityLogListComponent implements OnInit, OnDestroy {
     }));
   }
 
+  private loadSub?: Subscription;
+
   private load(): void {
     this.loading.set(true);
-    this.activityLogService.list(this.filter).subscribe({
+    this.loadSub?.unsubscribe();
+    this.loadSub = this.activityLogService.list(this.filter).subscribe({
       next: (response) => {
         this.rows.set(response.data);
         this.meta.set(response.meta);

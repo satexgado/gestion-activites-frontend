@@ -1,19 +1,16 @@
 ## À quoi sert cet écran
 
-La liste complète de vos démarches (dossiers), passées et en cours, avec leur statut d'avancement. En ouvrant un dossier, vous retrouvez son détail complet : étapes, documents, historique et facturation.
+La liste de toutes vos démarches (dossiers), passées et en cours. Sélectionnez-en une pour voir son détail à droite — sur téléphone, il s'ouvre dans une fenêtre en bas de l'écran.
 
 ## Actions principales
 
-- Consulter la liste de vos dossiers, filtrable par véhicule, avec le statut et l'étape en cours de chacun.
-- Estimer le délai restant d'un dossier en cours, calculé à partir de la durée moyenne observée pour ce type de démarche.
-- Exporter la liste de vos dossiers en PDF (bouton "Exporter (PDF)").
-- Relancer rapidement une démarche similaire à un dossier déjà terminé ("Refaire une demande similaire").
-- Ouvrir un dossier pour voir son avancement détaillé, déposer les pièces demandées (en les téléversant ou en choisissant un fichier déjà présent dans "Documents"), suivre le fil d'événements (dépôts, validations, rejets, changements d'étape) et, une fois le dossier finalisé et facturé, consulter la facturation.
-- Contacter l'agence par WhatsApp directement depuis le détail d'un dossier.
-- Annuler un dossier tant qu'il n'a pas encore été pris en charge par l'équipe.
+- Rechercher par référence, démarche, étape en cours, état (en cours, terminé, annulé), type de pièce, marque, modèle, plaque ou titulaire. Plusieurs mots s'additionnent dans n'importe quel ordre (« clio renault »), sans tenir compte des accents ni des tirets d'une plaque (« AA123BB »).
+- Filtrer par véhicule et par état (bouton « Filtres ») : En cours, Terminés, Annulés ou rejetés. Chaque état affiche son nombre de dossiers.
+- Trier du plus récent au plus ancien, ou l'inverse.
+- Dans le détail d'un dossier : l'avancement étape par étape, les pièces avec leur statut (reçue et validée, en vérification, refusée, non reçue) et un bouton « Voir » pour les ouvrir, les montants (prix, déjà réglé, reste à régler) et les coordonnées de l'agence.
 
 ## Pièges courants
 
-- Vous ne voyez que vos propres dossiers et véhicules — jamais ceux d'un autre client.
-- Une fois qu'un dossier est passé à l'étape "en cours" (ou au-delà), vous ne pouvez plus l'annuler vous-même ; contactez l'équipe.
-- Les pièces jointes que vous déposez doivent encore être validées par l'équipe avant que le dossier puisse avancer à l'étape suivante — un dépôt n'est pas une validation automatique.
+- Vous ne pouvez ni déposer de pièce ni annuler un dossier depuis cet espace : l'agence s'en charge. Contactez-la pour toute question.
+- « Non reçue » indique seulement que l'agence n'a pas encore enregistré cette pièce.
+- Un clic sur une notification ouvre directement le dossier concerné.

@@ -27,6 +27,14 @@ Toutes les vidéos se filment avec la base de données de test (seeder `AutoSuiv
 | Client portail | `fatou.ndiaye@example.com` | Fatou Ndiaye |
 | Client portail (professionnel) | `contact@transport-rapide.fr` | Transport Rapide - Contact |
 
+**Pour les vidéos du portail (17 à 22)**, ajoutez les données de démonstration de Jean Dupont — 14 véhicules, 10 titulaires tiers, 23 dossiers à tous les statuts, paiements et échéances :
+
+```bash
+php artisan db:seed --class=JeanDupontBulkDataSeeder
+```
+
+Le seeder est relançable (une plaque déjà présente est ignorée). Sans lui, Jean Dupont n'a que les deux véhicules ci-dessous et aucun titulaire tiers.
+
 Exemples concrets déjà seedés, réutilisés dans les scripts ci-dessous :
 
 - **Jean Dupont** (particulier, Paris) — véhicules Renault Clio `AA-123-BB` et Yamaha MT-07 `AB-456-CD`. Dossiers `DOS-00001` (Immatriculation neuve, Brouillon) et `DOS-00002` (Duplicata carte grise, En cours, assigné à Agent Martin).
@@ -59,12 +67,11 @@ Exemples concrets déjà seedés, réutilisés dans les scripts ci-dessous :
 | 15 | Journal d'activité | Back-office | `/admin/activity-log` | 1:20 |
 | 16 | Import / Export Excel | Back-office | `/admin/import-export` | 1:50 |
 | 17 | Vue d'ensemble | Portail | `/portal` | 1:00 |
-| 18 | Mes dossiers | Portail | `/portal/dossiers` | 1:50 |
-| 19 | Mes véhicules | Portail | `/portal/vehicules` | 1:30 |
-| 20 | Mes titulaires | Portail | `/portal/titulaires` | 1:10 |
+| 18 | Mes dossiers | Portail | `/portal/dossiers` | 1:30 |
+| 19 | Mes véhicules | Portail | `/portal/vehicules` | 1:20 |
+| 20 | Mes titulaires | Portail | `/portal/titulaires` | 1:40 |
 | 21 | Documents | Portail | `/portal/documents` | 1:10 |
-| 22 | Nouvelle demande | Portail | `/portal/demande` | 1:40 |
-| 23 | Mon profil | Portail | `/portal/profil` | 1:00 |
+| 22 | Mon profil | Portail | `/portal/profil` | 1:10 |
 
 ---
 
@@ -418,11 +425,13 @@ Exemples concrets déjà seedés, réutilisés dans les scripts ci-dessous :
 🖥️ *À l'écran :* cliquer sur l'icône loupe (Aperçu du rôle) sur Agent Martin, montrer le tiroir.
 
 **[01:00–01:20]**
-🎙️ *Narration :* « Pour créer un compte, "Nouvel utilisateur" en haut : nom, email, rôle. Et pour désactiver un accès sans supprimer le compte, ce bouton bascule Actif/Désactivé. »
+🎙️ *Narration :* « Pour créer un compte, "Nouvel utilisateur" en haut : nom, email, rôle et un mot de passe de départ — 8 caractères minimum, avec au moins une lettre et un chiffre. Et pour désactiver un accès sans supprimer le compte, ce bouton bascule Actif/Désactivé. »
 🖥️ *À l'écran :* cliquer sur "Nouvel utilisateur" pour montrer le formulaire ; revenir à la liste et montrer le bouton toggle actif/désactivé.
 
 **Pièges à mentionner / astuces :**
-- Désactiver un compte coupe l'accès immédiatement, sans perdre son historique d'actions.
+- Désactiver un compte coupe l'accès immédiatement, même s'il est connecté, sans perdre son historique d'actions.
+- Le mot de passe que vous saisissez est temporaire : à sa première connexion, la personne est conduite à son profil pour en choisir un nouveau.
+- Le dernier administrateur actif ne peut être ni désactivé ni rétrogradé : l'application refuse, pour ne jamais se retrouver sans administrateur.
 - Le rôle détermine tout ce que le compte peut voir et faire — voir la vidéo "Rôles & permissions" pour le détail.
 
 ---
@@ -480,6 +489,7 @@ Exemples concrets déjà seedés, réutilisés dans les scripts ci-dessous :
 **Pièges à mentionner / astuces :**
 - La réassignation est immédiate — pas de bouton "Enregistrer" séparé.
 - Utile en particulier lors des absences ou pour équilibrer la charge entre agents.
+- La liste des responsables ne propose que des comptes actifs pouvant traiter des dossiers ; le responsable actuel d'un dossier reste affiché même s'il a été désactivé.
 
 ---
 
@@ -508,6 +518,7 @@ Exemples concrets déjà seedés, réutilisés dans les scripts ci-dessous :
 **Pièges à mentionner / astuces :**
 - Cliquer sur le nom d'un acteur dans une ligne filtre directement le journal sur cette personne.
 - Les actions de suppression sont toujours visuellement distinguées — un bon réflexe de vérification.
+- Le journal garde aussi la trace des consultations de fichiers par l'équipe, des exports de données et des échecs de connexion sur un compte existant (jamais le mot de passe saisi).
 
 ---
 
@@ -540,202 +551,171 @@ Exemples concrets déjà seedés, réutilisés dans les scripts ci-dessous :
 **Pièges à mentionner / astuces :**
 - Toujours importer dans l'ordre : clients, puis véhicules, puis dossiers — chaque import suppose que la ressource parente existe déjà.
 - Utilisez systématiquement le modèle téléchargé depuis cette page, jamais un fichier recréé à la main.
+- L'export demande la permission « Export de données » et il est inscrit dans le journal d'activité ; un texte qui commencerait par =, +, - ou @ est exporté comme du texte, jamais comme une formule.
 
 ---
 
 ## Partie 2 — Espace portail client
 
+Le portail est un espace de **consultation** : le client suit ses démarches, retrouve ses véhicules, ses titulaires et ses documents, mais c'est l'agence qui fait avancer les dossiers. La seule chose que le client modifie lui-même, c'est son profil. Aucune vidéo ne montre donc de dépôt de pièce, d'annulation ou de nouvelle demande : ces actions n'existent pas dans le portail.
+
 ### Vidéo 17 — Vue d'ensemble
 
 **Public :** client portail — **Écran :** `/portal` — **Durée cible :** ~1:00
-**Objectif :** savoir lire le tableau de bord client en un coup d'œil.
+**Objectif :** savoir où en sont ses démarches en un coup d'œil.
 **Compte / données de test :** `jean.dupont@example.com`.
 
 **[00:00–00:20]**
-🎙️ *Narration :* « Voici votre espace personnel MAK-IMMAT. En un coup d'œil : vos dossiers en cours, ce qu'il vous reste à fournir, vos véhicules, et ce que vous devez encore régler. »
-🖥️ *À l'écran :* se connecter avec `jean.dupont@example.com`, arriver sur `/portal`, montrer les compteurs (Dossiers actifs, Pièces à fournir, Véhicules, Total dû).
+🎙️ *Narration :* « Voici votre espace personnel MAK-IMMAT : une page d'accueil pour voir, en un coup d'œil, où en sont vos démarches avec l'agence. Votre espace est en consultation — c'est l'agence qui fait avancer vos dossiers. »
+🖥️ *À l'écran :* se connecter avec `jean.dupont@example.com`, arriver sur `/portal`, montrer la phrase de synthèse (« Vous avez N démarches en cours »).
 
-**[00:20–00:40]**
-🎙️ *Narration :* « Juste en dessous, vos démarches en cours les plus récentes, avec un accès direct à leur détail. »
-🖥️ *À l'écran :* montrer la liste "Démarches en cours" (ex. Immatriculation neuve `DOS-00001`, Duplicata carte grise `DOS-00002`).
+**[00:20–00:45]**
+🎙️ *Narration :* « Une carte par véhicule : la démarche en cours avec sa barre d'avancement, l'étape — par exemple "Étape 3 sur 8" —, la date de dernière mise à jour et, à titre indicatif, le nombre de jours restants. »
+🖥️ *À l'écran :* pointer une carte de véhicule, sa barre d'avancement et le nombre de jours restants.
 
-**[00:40–01:00]**
-🎙️ *Narration :* « Et en bas, vos échéances les plus proches — carte grise, contrôle technique, assurance — classées de la plus urgente à la plus lointaine. Un clic ouvre directement le véhicule concerné. »
-🖥️ *À l'écran :* montrer le bloc "Échéances à venir", cliquer sur une échéance pour ouvrir la fiche véhicule.
+**[00:45–01:00]**
+🎙️ *Narration :* « Sur chaque carte, les échéances du véhicule — carte grise, contrôle technique, assurance — et, en bas de page, les coordonnées de l'agence. »
+🖥️ *À l'écran :* montrer les échéances d'une carte, puis les coordonnées (téléphone, WhatsApp).
 
 **Pièges à mentionner / astuces :**
-- Seules les échéances les plus proches sont affichées ici ; la liste complète est sur "Mes véhicules".
-- Le total dû ne concerne que les dossiers en cours, pas les dossiers déjà finalisés.
+- Le nombre de jours restants est une estimation calculée à partir de la durée moyenne de ce type de démarche : il n'engage pas l'agence.
+- Vous ne voyez que vos propres véhicules et dossiers — jamais ceux d'un autre client.
 
 ---
 
 ### Vidéo 18 — Mes dossiers
 
-**Public :** client portail — **Écran :** `/portal/dossiers` — **Durée cible :** ~1:50
-**Objectif :** savoir suivre l'avancement d'une démarche, déposer une pièce, et contacter l'agence.
-**Compte / données de test :** `jean.dupont@example.com`. Exemple : `DOS-00002` (Duplicata carte grise, en cours).
+**Public :** client portail — **Écran :** `/portal/dossiers` — **Durée cible :** ~1:30
+**Objectif :** savoir retrouver une démarche et lire son avancement.
+**Compte / données de test :** `jean.dupont@example.com` (avec les données de démonstration : dossiers à tous les statuts).
 
 **[00:00–00:20]**
-🎙️ *Narration :* « La liste complète de vos démarches, passées et en cours, avec leur statut d'avancement. »
-🖥️ *À l'écran :* ouvrir `/portal/dossiers`, montrer la liste.
+🎙️ *Narration :* « Voici la liste de toutes vos démarches, passées et en cours. Sélectionnez-en une : son détail s'affiche à droite — sur téléphone, il s'ouvre dans une fenêtre en bas de l'écran. »
+🖥️ *À l'écran :* ouvrir `/portal/dossiers`, cliquer sur un dossier, montrer le panneau de détail.
 
-**[00:20–00:40]**
-🎙️ *Narration :* « On peut filtrer par véhicule, et estimer le délai restant d'un dossier en cours — calculé sur la durée moyenne observée pour ce type de démarche. »
-🖥️ *À l'écran :* utiliser le filtre véhicule, pointer l'estimation de délai sur une ligne.
+**[00:20–00:45]**
+🎙️ *Narration :* « On recherche par référence, démarche, étape, état, type de pièce, marque, modèle, plaque ou titulaire — plusieurs mots, dans n'importe quel ordre, sans se soucier des accents ni des tirets d'une plaque. »
+🖥️ *À l'écran :* taper `clio renault`, puis `AA123BB`.
 
-**[00:40–01:05]**
-🎙️ *Narration :* « Ouvrons le duplicata de carte grise pour la moto. On y retrouve l'avancement détaillé, étape par étape. »
-🖥️ *À l'écran :* ouvrir `DOS-00002`, montrer le stepper d'étapes.
+**[00:45–01:05]**
+🎙️ *Narration :* « Le bouton "Filtres" permet de choisir un véhicule et un état — en cours, terminés, annulés ou rejetés —, avec le nombre de dossiers de chaque état. On peut aussi trier du plus récent au plus ancien, ou l'inverse. »
+🖥️ *À l'écran :* ouvrir "Filtres", choisir un état, montrer les compteurs ; inverser le tri.
 
 **[01:05–01:30]**
-🎙️ *Narration :* « Pour déposer une pièce demandée, on téléverse un nouveau fichier, ou on choisit un document déjà présent dans nos Documents — pas besoin de le re-uploader. »
-🖥️ *À l'écran :* montrer la zone de dépôt de pièce, ouvrir le sélecteur "Choisir un fichier existant".
-
-**[01:30–01:50]**
-🎙️ *Narration :* « Le fil d'événements retrace tout : dépôts, validations, changements d'étape. Et si besoin, un bouton contacte directement l'agence par WhatsApp. »
-🖥️ *À l'écran :* faire défiler jusqu'au fil d'événements, montrer le bouton WhatsApp.
+🎙️ *Narration :* « Dans le détail : l'avancement étape par étape, les pièces avec leur statut — validée, en vérification, refusée ou non reçue — avec un bouton "Voir" pour les ouvrir, les montants — prix, déjà réglé, reste à régler — et les coordonnées de l'agence. »
+🖥️ *À l'écran :* dérouler le détail d'un dossier, cliquer sur "Voir" sur une pièce, pointer les montants.
 
 **Pièges à mentionner / astuces :**
-- On ne voit que ses propres dossiers et véhicules — jamais ceux d'un autre client.
-- Une fois le dossier "en cours" ou au-delà, on ne peut plus l'annuler soi-même — il faut contacter l'équipe.
-- Un dépôt de pièce n'est pas une validation automatique : l'équipe doit encore la valider.
+- Vous ne pouvez ni déposer de pièce ni annuler un dossier depuis cet espace : l'agence s'en charge. Contactez-la pour toute question.
+- « Non reçue » indique seulement que l'agence n'a pas encore enregistré cette pièce.
+- Un clic sur une notification (la cloche) ouvre directement le dossier concerné.
 
 ---
 
 ### Vidéo 19 — Mes véhicules
 
-**Public :** client portail — **Écran :** `/portal/vehicules` — **Durée cible :** ~1:30
-**Objectif :** savoir suivre les échéances de ses véhicules et renouveler un document.
-**Compte / données de test :** `jean.dupont@example.com` (Renault Clio `AA-123-BB`, Yamaha MT-07 `AB-456-CD`).
+**Public :** client portail — **Écran :** `/portal/vehicules` — **Durée cible :** ~1:20
+**Objectif :** retrouver la fiche d'un véhicule et surveiller ses échéances.
+**Compte / données de test :** `jean.dupont@example.com` (Renault Clio `AA-123-BB`, Yamaha MT-07 `AB-456-CD`, et les véhicules des données de démonstration).
 
 **[00:00–00:20]**
-🎙️ *Narration :* « Vos véhicules, avec pour chacun le suivi des trois échéances les plus courantes : carte grise, contrôle technique, assurance. »
-🖥️ *À l'écran :* ouvrir `/portal/vehicules`, montrer la liste avec les deux véhicules.
+🎙️ *Narration :* « La liste de vos véhicules. Cherchez par marque, modèle, plaque, numéro de châssis, type — moto, utilitaire… —, année ou titulaire. »
+🖥️ *À l'écran :* ouvrir `/portal/vehicules`, taper `moto` puis une plaque.
 
-**[00:20–00:45]**
-🎙️ *Narration :* « Une échéance qui approche ou qui est dépassée est mise en avant visuellement — impossible de la manquer. »
-🖥️ *À l'écran :* pointer une échéance mise en avant (couleur d'alerte) sur la Clio.
+**[00:20–00:50]**
+🎙️ *Narration :* « Un point de couleur résume la pire échéance de chaque véhicule : rouge si l'une est dépassée, orange si l'une approche. La fiche détaille l'identité, "Au nom de" quand le titulaire est un tiers, et les trois échéances — carte grise, contrôle technique, assurance — avec leur état : à jour, expire bientôt, expiré. »
+🖥️ *À l'écran :* cliquer sur un véhicule, pointer le point de couleur puis la carte "Échéances".
 
-**[00:45–01:10]**
-🎙️ *Narration :* « Pour la renouveler, on dépose un nouveau fichier avec sa date d'expiration, ou on réutilise un document déjà présent dans nos Documents. »
-🖥️ *À l'écran :* cliquer sur "Renouveler" pour une échéance, montrer le formulaire (upload + date d'expiration, ou choix depuis Documents).
+**[00:50–01:10]**
+🎙️ *Narration :* « Plus bas, les démarches menées sur ce véhicule : un clic ouvre le dossier dans "Mes dossiers". »
+🖥️ *À l'écran :* cliquer sur une démarche de la fiche.
 
-**[01:10–01:30]**
-🎙️ *Narration :* « Et si un véhicule appartient en réalité à un tiers que vous gérez, sa fiche titulaire est accessible directement d'ici. »
-🖥️ *À l'écran :* si applicable pour ce compte, montrer le lien vers le titulaire ; sinon, mentionner à l'oral et passer aux dossiers liés au véhicule.
+**[01:10–01:20]**
+🎙️ *Narration :* « Sur téléphone, un sélecteur en haut de l'écran permet de passer de "Véhicules" à "Titulaires" ; sur ordinateur, "Mes titulaires" est un onglet à part. »
+🖥️ *À l'écran :* en affichage mobile, montrer le sélecteur Véhicules | Titulaires.
 
 **Pièges à mentionner / astuces :**
-- Un véhicule n'apparaît ici qu'à partir du moment où un dossier ou une demande y fait référence.
-- Le titulaire tiers (quand il diffère du client) n'a pas de compte séparé — sa fiche est en lecture seule.
+- Les dates d'échéance sont tenues à jour par l'agence à partir des pièces validées : contactez-la si l'une vous semble erronée.
+- Il n'y a ni dépôt de document ni "renouvellement" depuis le portail : l'agence met les échéances à jour.
 
 ---
 
 ### Vidéo 20 — Mes titulaires
 
-**Public :** client portail (gérant un véhicule pour un tiers) — **Écran :** `/portal/titulaires` — **Durée cible :** ~1:10
-**Objectif :** comprendre le cas d'usage "je gère un véhicule qui n'est pas à mon nom".
-**Compte / données de test :** `contact@transport-rapide.fr` — exemple concret : Sophie Moreau, titulaire de l'Iveco Daily `AG-159-MN`.
+**Public :** client portail — **Écran :** `/portal/titulaires` — **Durée cible :** ~1:40
+**Objectif :** comprendre à qui sont immatriculés ses véhicules et retrouver leurs démarches et leurs pièces.
+**Compte / données de test :** `jean.dupont@example.com` **avec** `JeanDupontBulkDataSeeder` (10 titulaires tiers, véhicules, démarches, pièces). Sinon, `contact@transport-rapide.fr` : Sophie Moreau, titulaire de l'Iveco Daily `AG-159-MN`.
 
 **[00:00–00:20]**
-🎙️ *Narration :* « Si vous gérez un véhicule pour le compte de quelqu'un d'autre — un cas fréquent pour une flotte professionnelle —, cet écran liste ces tiers. »
-🖥️ *À l'écran :* se connecter avec `contact@transport-rapide.fr`, ouvrir `/portal/titulaires`.
+🎙️ *Narration :* « Cet écran liste les personnes au nom desquelles sont immatriculés vos véhicules : vous-même, repéré par la pastille "Vous", et les titulaires tiers dont vous gérez les démarches par procuration. »
+🖥️ *À l'écran :* ouvrir `/portal/titulaires`, montrer « Vous » en tête de liste puis les tiers (type, nombre de véhicules).
 
-**[00:20–00:45]**
-🎙️ *Narration :* « Ici, Sophie Moreau : elle est la propriétaire légale de l'Iveco Daily, même si c'est Transport Rapide qui gère le véhicule au quotidien. »
-🖥️ *À l'écran :* ouvrir la fiche de Sophie Moreau, montrer son véhicule associé.
+**[00:20–00:50]**
+🎙️ *Narration :* « La recherche va loin : nom, téléphone, e-mail, adresse, type — particulier ou professionnel —, mais aussi la plaque, la marque ou le châssis d'un de ses véhicules, la référence d'une démarche, ou un type de pièce comme "assurance". »
+🖥️ *À l'écran :* taper `peugeot`, puis `dijon`, puis `assurance` : la liste se réduit à chaque fois.
 
-**[00:45–01:10]**
-🎙️ *Narration :* « On peut aussi indiquer qu'un nouveau véhicule appartient à un titulaire tiers directement depuis "Nouvelle demande" — pas besoin de passer par cet écran pour ça. »
-🖥️ *À l'écran :* mentionner à l'oral le lien avec le formulaire de nouvelle demande (pas besoin de naviguer dessus ici, développé dans la vidéo dédiée).
+**[00:50–01:15]**
+🎙️ *Narration :* « La fiche d'un titulaire montre son identité, les véhicules à son nom, les démarches menées dessus et ses pièces. Un clic sur "Fiche" ouvre le véhicule dans un tiroir à droite, sans quitter l'écran. »
+🖥️ *À l'écran :* ouvrir un titulaire tiers, cliquer sur "Fiche" d'un véhicule, montrer le tiroir (échéances, démarches), le fermer avec Échap.
+
+**[01:15–01:40]**
+🎙️ *Narration :* « Même principe pour les pièces : un clic sur "Assurance" ouvre le document dans un tiroir, avec l'aperçu du fichier, son état et les dossiers où il est utilisé. »
+🖥️ *À l'écran :* cliquer sur une pièce, montrer l'aperçu PDF, la ligne "Utilisé dans" ; fermer.
 
 **Pièges à mentionner / astuces :**
-- Vous-même n'apparaissez jamais dans cette liste — elle ne montre que les tiers, jamais vos propres véhicules.
-- Un même titulaire peut être partagé avec d'autres clients (véhicule de location, géré en famille) — sa fiche ne montre jamais ce que gère un autre client.
+- Cet écran est en lecture seule : pour corriger une information d'identité, contactez l'agence.
+- Le titulaire tiers n'a pas de compte dans le portail ; sa fiche ne montre que ce que **vous** gérez, jamais ce que gère un autre client.
+- Les pièces affichées sont celles rattachées aux véhicules du titulaire ; une pièce d'identité n'apparaît que si elle a été remise à l'agence pour un dossier.
 
 ---
 
 ### Vidéo 21 — Documents
 
 **Public :** client portail — **Écran :** `/portal/documents` — **Durée cible :** ~1:10
-**Objectif :** comprendre le "coffre-fort" de documents et savoir en déposer un nouveau.
+**Objectif :** retrouver un fichier remis à l'agence et voir où il est utilisé.
 **Compte / données de test :** `jean.dupont@example.com`.
 
 **[00:00–00:20]**
-🎙️ *Narration :* « Votre coffre-fort de documents : tous les fichiers que vous avez déposés, réutilisables d'un dossier ou d'un véhicule à l'autre sans les re-téléverser. »
+🎙️ *Narration :* « La bibliothèque de tous les fichiers remis à l'agence pour vos dossiers et vos véhicules. »
 🖥️ *À l'écran :* ouvrir `/portal/documents`, montrer la liste.
 
-**[00:20–00:40]**
-🎙️ *Narration :* « On recherche par nom, on filtre par véhicule associé. Chaque document affiche son statut — validé ou rejeté par l'équipe — et sa date d'expiration si elle existe. »
-🖥️ *À l'écran :* utiliser la recherche, pointer les colonnes statut et date d'expiration.
-
-**[00:40–01:00]**
-🎙️ *Narration :* « On peut déposer un nouveau document directement ici, sans passer par un dossier ou un véhicule précis. »
-🖥️ *À l'écran :* cliquer sur "Déposer un document", montrer le formulaire d'upload.
-
-**[01:00–01:10]**
-🎙️ *Narration :* « Et à tout moment, on prévisualise ou télécharge un document déjà déposé. »
-🖥️ *À l'écran :* cliquer sur un document, montrer l'aperçu/téléchargement.
-
-**Pièges à mentionner / astuces :**
-- Un même fichier peut être utilisé sur plusieurs dossiers ou échéances — attention en le supprimant.
-- Le statut "Validé"/"Rejeté" est décidé par l'équipe, pas automatique au moment du dépôt.
-
----
-
-### Vidéo 22 — Nouvelle demande
-
-**Public :** client portail — **Écran :** `/portal/demande` — **Durée cible :** ~1:40
-**Objectif :** savoir démarrer une nouvelle démarche de bout en bout.
-**Compte / données de test :** `jean.dupont@example.com`.
-
-**[00:00–00:20]**
-🎙️ *Narration :* « Ce formulaire démarre une nouvelle démarche : immatriculation, changement de titulaire, et bien d'autres. »
-🖥️ *À l'écran :* ouvrir `/portal/demande`.
-
 **[00:20–00:45]**
-🎙️ *Narration :* « On choisit d'abord un véhicule déjà enregistré — ou on en ajoute un nouveau directement depuis ce formulaire. »
-🖥️ *À l'écran :* montrer le sélecteur de véhicule (Clio / MT-07), puis l'option "Ajouter un véhicule".
+🎙️ *Narration :* « On recherche par nom, type de document, titulaire, véhicule ou référence de dossier, et on filtre par véhicule et par type depuis le bouton "Filtres". Chaque ligne affiche le type du document, son statut — validée, en vérification, refusée — et sa date d'expiration quand elle existe. »
+🖥️ *À l'écran :* utiliser la recherche, ouvrir "Filtres", pointer les badges de statut et d'expiration (rouge si dépassée, orange si elle approche).
 
-**[00:45–01:15]**
-🎙️ *Narration :* « Ensuite, le type de démarche. Dès qu'il est choisi, le délai total habituel s'affiche — pratique pour savoir à quoi s'attendre. »
-🖥️ *À l'écran :* sélectionner un type de démarche (ex. "Duplicata carte grise"), montrer le délai affiché.
-
-**[01:15–01:30]**
-🎙️ *Narration :* « En cas d'interruption, pas de panique : un brouillon est conservé automatiquement et proposé au retour. »
-🖥️ *À l'écran :* mentionner à l'oral, ou démontrer en rafraîchissant la page en cours de saisie et montrer la reprise du brouillon.
-
-**[01:30–01:40]**
-🎙️ *Narration :* « Une fois envoyée, la demande apparaît dans "Mes dossiers", en attente de prise en charge par l'équipe. »
-🖥️ *À l'écran :* envoyer la demande (ou simuler), naviguer vers "Mes dossiers" pour montrer la nouvelle entrée.
+**[00:45–01:10]**
+🎙️ *Narration :* « Un clic sur un fichier l'affiche — image ou PDF — avec un bouton de téléchargement, et la liste des endroits où il est utilisé : dossiers et véhicules. »
+🖥️ *À l'écran :* sélectionner un document, montrer l'aperçu et « Utilisé dans ».
 
 **Pièges à mentionner / astuces :**
-- Une demande envoyée n'est pas immédiatement traitée : elle attend d'abord la prise en charge de l'équipe.
-- Le brouillon auto-sauvegardé évite de tout ressaisir en cas de coupure ou de fermeture accidentelle.
+- Un même fichier peut servir à plusieurs dossiers : il n'apparaît qu'une fois ici, avec tous ses usages.
+- Vous ne pouvez ni ajouter ni supprimer de fichier depuis cet espace : remettez vos pièces à l'agence.
+- Le statut est décidé par l'équipe, pas automatiquement.
 
 ---
 
-### Vidéo 23 — Mon profil
+### Vidéo 22 — Mon profil
 
-**Public :** client portail — **Écran :** `/portal/profil` — **Durée cible :** ~1:00
-**Objectif :** savoir mettre à jour ses coordonnées et gérer ses notifications.
+**Public :** client portail — **Écran :** `/portal/profil` — **Durée cible :** ~1:10
+**Objectif :** savoir mettre à jour ses coordonnées, son mot de passe et ses notifications — le seul écran modifiable de l'espace.
 **Compte / données de test :** `jean.dupont@example.com`.
 
 **[00:00–00:20]**
-🎙️ *Narration :* « Votre profil regroupe vos informations personnelles, vos préférences de notification par email, et l'historique de vos notifications. »
+🎙️ *Narration :* « Votre profil regroupe vos informations personnelles, votre mot de passe, vos préférences de notification par e-mail et l'historique de vos notifications. C'est le seul écran de l'espace où vous pouvez modifier quelque chose. »
 🖥️ *À l'écran :* ouvrir `/portal/profil`.
 
 **[00:20–00:40]**
-🎙️ *Narration :* « On peut mettre à jour son téléphone et son adresse directement ici. »
-🖥️ *À l'écran :* modifier le champ téléphone, montrer l'enregistrement.
+🎙️ *Narration :* « On met à jour son téléphone et son adresse directement ici, puis "Enregistrer". Votre nom, votre e-mail et vos données légales, eux, sont gérés par l'agence — d'où le cadenas. »
+🖥️ *À l'écran :* modifier le champ téléphone, enregistrer, pointer le cadenas sur les champs verrouillés.
 
 **[00:40–00:55]**
-🎙️ *Narration :* « La carte "Préférences email" permet d'activer ou désactiver la réception des emails — mises à jour de dossier, documents, paiements, rappels d'échéance. »
-🖥️ *À l'écran :* montrer le toggle "Notifications par email".
+🎙️ *Narration :* « Pour changer de mot de passe, il faut saisir l'actuel : 8 caractères minimum, avec au moins une lettre et un chiffre. Et si l'agence a créé votre compte ou réinitialisé votre mot de passe, vous arrivez ici dès votre première connexion pour en choisir un nouveau. »
+🖥️ *À l'écran :* montrer les champs mot de passe et l'indication de la règle.
 
-**[00:55–01:00]**
-🎙️ *Narration :* « Et plus bas, l'historique de vos notifications passées, qu'on peut marquer comme lues. »
-🖥️ *À l'écran :* montrer la liste de notifications.
+**[00:55–01:10]**
+🎙️ *Narration :* « Les préférences e-mail activent ou coupent l'envoi des notifications, et plus bas l'historique des notifications permet d'ouvrir le dossier concerné d'un clic. »
+🖥️ *À l'écran :* montrer le toggle "Notifications par e-mail", puis cliquer sur une notification.
 
 **Pièges à mentionner / astuces :**
 - L'identité légale (nom, identifiant légal) n'est pas modifiable depuis le portail — contactez l'équipe pour la corriger.
-- Désactiver les emails ne désactive pas les notifications dans le portail lui-même, seulement leur envoi par email.
+- Désactiver les e-mails ne désactive pas les notifications dans le portail lui-même, seulement leur envoi par e-mail.

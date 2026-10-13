@@ -10,6 +10,11 @@
 // .ds-dropdown-menu-panel / __item / __divider live in src/styles/_primitives.scss
 // so other future consumers (once wired into real lists) don't duplicate the CSS.
 
+// Hosts needing a touch-sized trigger set --ds-dropdown-trigger-min-height; unset = the plain .btn height.
+.ds-dropdown-menu__labeled-trigger {
+  min-height: var(--ds-dropdown-trigger-min-height, 0);
+}
+
 .ds-dropdown-menu__labeled-trigger i {
   margin-left: var(--space-1);
   font-size: 0.8em;

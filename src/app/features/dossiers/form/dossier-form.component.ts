@@ -31,7 +31,8 @@ import {
   SearchableSelectOption,
   SearchableSelectSuggestions,
 } from '../../../design-system/ui/ds-searchable-select/ds-searchable-select.component';
-import { DraftRecoveryBannerComponent, FilePickerDrawerComponent } from '../../../shared';
+import { DraftRecoveryBannerComponent } from '../../../shared/ui/draft-recovery-banner/draft-recovery-banner.component';
+import { FilePickerDrawerComponent } from '../../../shared/ui/file-picker-drawer/file-picker-drawer.component';
 import { FormDraftHandle, FormDraftService } from '../../../core/services/form-draft.service';
 
 type FraisRowGroup = FormGroup<{ libelle: FormControl<string>; montant: FormControl<number | null> }>;
@@ -90,6 +91,8 @@ export class DossierFormComponent implements OnInit {
   readonly prefillProcessTemplateId = input<number | null>(null);
   readonly embedded = input(false);
   readonly created = output<Dossier>();
+  /** Embedded only: "Annuler" hands control back to the host (it closes its modal) instead of routing to /dossiers. */
+  readonly cancelled = output<void>();
 
   /** Reference to the Vehicle picker — used only to auto-open it when a prefilled client has several vehicles and none was explicitly chosen (see Bloc 8 prefill). */
   private readonly vehicleSelect = viewChild<DsSearchableSelectComponent>('vehicleSelect');

@@ -1,7 +1,10 @@
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
-import { EmptyStateComponent, PreviewDrawerComponent, UserLinkComponent, RefreshToastComponent } from '../../../shared';
+import { EmptyStateComponent } from '../../../shared/ui/empty-state/empty-state.component';
+import { PreviewDrawerComponent } from '../../../shared/ui/preview-drawer/preview-drawer.component';
+import { UserLinkComponent } from '../../../shared/ui/user-link/user-link.component';
+import { RefreshToastComponent } from '../../../shared/ui/refresh-toast/refresh-toast.component';
 import { RemoteUpdateWatcherService } from '../../../core/services/remote-update-watcher.service';
 import { ClientService } from '../data/client.service';
 import { VehicleService } from '../../vehicles/data/vehicle.service';
@@ -13,6 +16,7 @@ import { Vehicle } from '../../../core/models/vehicle/vehicle.model';
 import { Dossier, FinancialStatus } from '../../../core/models/dossier/dossier.model';
 import { ActivityLog } from '../../../core/models/admin/activity-log.model';
 import { clientDisplayName } from '../../../core/utils/client-display-name.util';
+import { clientAccountStatus } from '../../../core/utils/client-account-status.util';
 import { actionLabel, actionVariant } from '../../../core/utils/activity-log.util';
 import { AuthService } from '../../../core/services/auth.service';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
@@ -134,6 +138,7 @@ export class ClientDetailComponent implements OnInit {
   }
 
   protected readonly displayName = clientDisplayName;
+  protected readonly accountStatus = clientAccountStatus;
 
   protected deleteClient(): void {
     const client = this.client();

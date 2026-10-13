@@ -1,15 +1,16 @@
 ## À quoi sert cet écran
 
-La liste de vos véhicules, avec pour chacun le suivi de ses trois échéances les plus courantes : carte grise, contrôle technique et assurance.
+La liste de vos véhicules avec, pour chacun, sa fiche : identité, échéances des documents et démarches associées.
 
 ## Actions principales
 
-- Consulter la date d'échéance de chaque document par véhicule, avec une mise en avant visuelle quand une échéance approche ou est dépassée.
-- Renouveler une échéance : déposer un nouveau fichier avec sa date d'expiration, ou choisir un fichier déjà présent dans vos "Documents" plutôt que d'en re-téléverser un.
-- Accéder au titulaire du véhicule quand celui-ci diffère de vous-même (cas d'un véhicule que vous gérez pour un tiers) — sa fiche ne montre que les véhicules et dossiers qui vous concernent, vous.
-- Accéder rapidement aux dossiers liés à un véhicule donné.
+- Rechercher un véhicule par marque, modèle, plaque, numéro de châssis, type (moto, utilitaire…), année ou titulaire — plusieurs mots, dans n'importe quel ordre.
+- Ouvrir une fiche : marque, modèle, année de mise en circulation, plaque, numéro de châssis (VIN), et « Au nom de » lorsque le titulaire est un tiers.
+- Suivre les échéances (carte grise, contrôle technique, assurance) avec leur état : À jour, Expire bientôt (60 jours), Expiré.
+- Ouvrir une démarche du véhicule : elle s'affiche dans « Mes dossiers ».
+- Sur téléphone, passer de « Véhicules » à « Titulaires » avec le sélecteur en haut de l'écran ; sur ordinateur, « Mes titulaires » est un onglet à part.
 
 ## Pièges courants
 
-- Un véhicule n'apparaît ici qu'à partir du moment où un dossier ou une demande y fait référence — il n'y a pas d'ajout de véhicule "à vide" depuis cet écran.
-- Le "titulaire" d'un véhicule (quand il diffère de vous) n'a pas de compte séparé dans le portail ; sa fiche est une vue en lecture seule, accessible uniquement depuis un véhicule ou un dossier qui le concerne.
+- Le point de couleur d'un véhicule résume sa pire échéance : rouge si l'une est dépassée, orange si l'une approche.
+- Les dates d'échéance sont tenues à jour par l'agence à partir des pièces validées ; contactez-la si l'une vous semble erronée.

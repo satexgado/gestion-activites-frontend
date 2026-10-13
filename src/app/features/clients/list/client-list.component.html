@@ -20,7 +20,7 @@
 <div class="list-toolbar">
   <form class="toolbar" (ngSubmit)="onSearch(searchInput.value)">
     <i class="fas fa-search"></i>
-    <input #searchInput type="search" class="toolbar__input" placeholder="Rechercher un nom ou un email…" aria-label="Rechercher un client" [value]="search()" (input)="onSearch(searchInput.value)" />
+    <input #searchInput type="search" class="toolbar__input" placeholder="Nom, e-mail ou téléphone…" aria-label="Rechercher un client" [value]="search()" (input)="onSearch(searchInput.value)" />
   </form>
 
   <div class="sort-control">
@@ -63,11 +63,12 @@
         </div>
 
         <div class="filters__field">
-          <label for="filter-actif">Statut</label>
-          <select id="filter-actif" [value]="actifFilter()" (change)="onActifFilterChange($any($event.target).value)">
+          <label for="filter-compte">Statut du compte</label>
+          <select id="filter-compte" [value]="compteFilter()" (change)="onCompteFilterChange($any($event.target).value)">
             <option value="">Tous</option>
-            <option value="true">Actif</option>
-            <option value="false">Inactif</option>
+            <option value="actif">Actif</option>
+            <option value="inactif">Inactif</option>
+            <option value="sans_compte">Sans compte</option>
           </select>
         </div>
 
@@ -162,8 +163,8 @@
                 <td class="text-sm text-center-col">{{ client.vehiclesCount ?? '—' }}</td>
                 <td class="text-sm text-center-col">{{ client.dossiersCount ?? '—' }}</td>
                 <td>
-                  @if (client.actif !== undefined) {
-                    <ds-badge [variant]="client.actif ? 'success' : 'neutral'">{{ client.actif ? 'Actif' : 'Inactif' }}</ds-badge>
+                  @if (accountStatus(client); as status) {
+                    <ds-badge [variant]="status.variant">{{ status.label }}</ds-badge>
                   }
                 </td>
                 <td>
@@ -290,8 +291,8 @@
               <span class="text-base client-card__name">{{ displayName(client) }}</span>
               <span class="text-sm client-card__email">{{ client.email }}</span>
             </div>
-            @if (client.actif !== undefined) {
-              <ds-badge [variant]="client.actif ? 'success' : 'neutral'">{{ client.actif ? 'Actif' : 'Inactif' }}</ds-badge>
+            @if (accountStatus(client); as status) {
+              <ds-badge [variant]="status.variant">{{ status.label }}</ds-badge>
             }
             @if (authService.isFullAccess && client.hasAccount) {
               <a [routerLink]="['/admin/users', client.accountUserId, 'edit']" class="account-link" title="Voir le compte portail">
@@ -420,10 +421,10 @@
         <dt class="text-xs">Adresse</dt>
         <dd class="text-sm">{{ c.adresse || '—' }}</dd>
       </div>
-      @if (c.actif !== undefined) {
+      @if (accountStatus(c); as status) {
         <div class="info-list__row">
-          <dt class="text-xs">Statut</dt>
-          <dd class="text-sm"><ds-badge [variant]="c.actif ? 'success' : 'neutral'">{{ c.actif ? 'Actif' : 'Inactif' }}</ds-badge></dd>
+          <dt class="text-xs">Statut du compte</dt>
+          <dd class="text-sm"><ds-badge [variant]="status.variant">{{ status.label }}</ds-badge></dd>
         </div>
       }
     </dl>

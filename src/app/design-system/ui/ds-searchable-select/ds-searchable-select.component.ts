@@ -3,7 +3,7 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { ConnectedPosition, OverlayModule } from '@angular/cdk/overlay';
 import { Observable, Subject, of } from 'rxjs';
 import { debounceTime, distinctUntilChanged, switchMap } from 'rxjs/operators';
-import { normalizeForSearch } from '../../../core/utils/normalize-for-search.util';
+import { matchesSearch, normalizeForSearch } from '../../../core/utils/normalize-for-search.util';
 import { closestMatch } from '../../../core/utils/levenshtein.util';
 
 export interface SearchableSelectOption {
@@ -187,12 +187,13 @@ export class DsSearchableSelectComponent implements ControlValueAccessor {
   );
 
   private readonly filteredLocalOptions = computed<SearchableSelectOption[]>(() => {
-    const q = normalizeForSearch(this.query());
+    const q = this.query();
     const all = this.options();
-    if (!q) {
+    if (!normalizeForSearch(q)) {
       return all;
     }
-    return all.filter((o) => normalizeForSearch(o.label).includes(q));
+    // Every word, any order, accents and plate punctuation ignored ("clio renault", "aa123bb").
+    return all.filter((o) => matchesSearch([o.label], q));
   });
 
   protected readonly visibleOptions = computed<SearchableSelectOption[]>(() =>

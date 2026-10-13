@@ -1,6 +1,5 @@
 import { Component, DestroyRef, ElementRef, HostListener, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import Chart from 'chart.js/auto';
-import html2canvas from 'html2canvas';
 import { CHART_TYPE_ICONS, CHART_TYPE_LABELS, ChartSeries, ChartType } from '../../../core/models/common/chart.model';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ThemeService } from '../../../core/services/theme.service';
@@ -16,6 +15,9 @@ import { ChartSummaryComponent } from '../chart-summary/chart-summary.component'
  * element becomes available after the view initializes — a decorator-based
  * ViewChild wouldn't retrigger the effect on that transition.
  */
+/** html2canvas (~200 kB) is only needed when a chart image is exported or downloaded: load it then, not with every screen. */
+const loadHtml2canvas = () => import('html2canvas').then((m) => m.default);
+
 @Component({
   selector: 'app-chart-renderer',
   imports: [ChartSummaryComponent],
@@ -72,6 +74,9 @@ export class ChartRendererComponent {
     inject(DestroyRef).onDestroy(() => {
       window.removeEventListener('beforeprint', resizeChart);
       window.removeEventListener('afterprint', resizeChart);
+      // Without this the Chart.js instance (and its ResizeObserver) outlived the component.
+      this.chart?.destroy();
+      this.chart = null;
     });
 
     effect(() => {
@@ -151,7 +156,7 @@ export class ChartRendererComponent {
     if (!canvas) {
       return;
     }
-    html2canvas(canvas).then((rendered) => {
+    loadHtml2canvas().then((html2canvas) => html2canvas(canvas)).then((rendered) => {
       rendered.toBlob((blob) => {
         if (!blob) {
           return;
@@ -173,7 +178,7 @@ export class ChartRendererComponent {
     if (!canvas) {
       return Promise.resolve(null);
     }
-    return html2canvas(canvas).then((rendered) => rendered.toDataURL('image/png'));
+    return loadHtml2canvas().then((html2canvas) => html2canvas(canvas)).then((rendered) => rendered.toDataURL('image/png'));
   }
 
   /** Chart.js has no notion of our CSS custom properties, so axis ticks/gridlines default to a mid-gray tuned for a white canvas — reading the live computed token values keeps them legible once the surface flips dark. */

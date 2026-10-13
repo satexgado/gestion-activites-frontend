@@ -1,0 +1,182 @@
+@if (loadingQueues() && queues().length === 0) {
+  <div class="aw aw--loading" aria-busy="true">
+    <div class="aw__queues">
+      @for (i of [1, 2, 3, 4, 5]; track i) {
+        <span class="skeleton aw__queue-skeleton"></span>
+      }
+    </div>
+    <div class="aw__list">
+      @for (i of [1, 2, 3, 4]; track i) {
+        <span class="skeleton aw__row-skeleton"></span>
+      }
+    </div>
+  </div>
+} @else if (queuesFailed()) {
+  <div class="aw__message">
+    <app-empty-state icon="fas fa-exclamation-triangle" title="Chargement impossible" message="Les files de travail n'ont pas pu être chargées." />
+    <button type="button" class="btn btn--secondary" (click)="retry()"><i class="fas fa-redo"></i> Réessayer</button>
+  </div>
+} @else if (queues().length === 0) {
+  <div class="aw__message">
+    <app-empty-state
+      icon="fas fa-lock"
+      title="Aucune file disponible"
+      message="Votre rôle ne permet de traiter aucune des files de travail. Le mode Par dossier reste disponible."
+    />
+  </div>
+} @else {
+  <div class="aw" [class.aw--compact]="compact()">
+    <nav class="aw__queues" aria-label="Files de travail">
+      @if (!compact()) {
+        <p class="aw__queues-title">Files</p>
+      }
+      @for (queue of queues(); track queue.id) {
+        <button
+          type="button"
+          class="aw__queue"
+          [class.aw__queue--active]="queue.id === selectedId()"
+          [attr.aria-pressed]="queue.id === selectedId()"
+          (click)="selectQueue(queue.id)"
+        >
+          <span class="aw__queue-icon" [class.aw__queue-icon--warning]="styleOf(queue.id).tone === 'warning'">
+            <i [class]="styleOf(queue.id).icon"></i>
+          </span>
+          <span class="aw__queue-text">
+            <span class="aw__queue-label">{{ queue.label }}</span>
+            <span class="text-xs aw__queue-hint">{{ queue.hint }}</span>
+          </span>
+          <span class="mono aw__queue-count">{{ queue.count }}</span>
+        </button>
+      }
+
+      @if (!compact() && selectedId(); as queueId) {
+        <div class="aw__shortcuts">
+          <p class="aw__shortcuts-title">Raccourcis</p>
+          <p class="aw__shortcut">
+            <span class="aw__keys"><kbd>Ctrl</kbd><span class="aw__plus">+</span><kbd>↵</kbd></span>
+            <span class="aw__shortcut-label">{{ primaryLabels[queueId] }}</span>
+          </p>
+          <p class="aw__shortcut aw__shortcut--nav">
+            <span class="aw__shortcut-pair"><kbd>↑</kbd><span class="aw__shortcut-label">Précédent</span></span>
+            <span class="aw__shortcut-pair"><kbd>↓</kbd><span class="aw__shortcut-label">Suivant</span></span>
+          </p>
+        </div>
+      }
+    </nav>
+
+    <section class="aw__list" [attr.aria-label]="selectedQueue()?.label ?? 'Éléments de la file'">
+      <header class="aw__list-header">
+        <h2 class="aw__list-title">{{ selectedQueue()?.label }}</h2>
+        <span class="mono text-xs aw__progress-text">{{ progress().done }} / {{ progress().total }} traités</span>
+        <span class="aw__progress" aria-hidden="true"><span class="aw__progress-bar" [style.width.%]="progress().ratio * 100"></span></span>
+        <button type="button" class="icon-btn" title="Actualiser la file" aria-label="Actualiser la file" (click)="refresh()">
+          <i class="fas fa-sync-alt"></i>
+        </button>
+      </header>
+
+      @if (loadingItems()) {
+        <div class="aw__rows" aria-busy="true">
+          @for (i of [1, 2, 3, 4]; track i) {
+            <span class="skeleton aw__row-skeleton"></span>
+          }
+        </div>
+      } @else if (items().length === 0) {
+        <app-empty-state icon="fas fa-check-circle" title="File vide" message="Rien à traiter ici pour le moment." />
+      } @else {
+        @if (compact() && !allDone()) {
+          <button type="button" class="btn btn--primary aw__start" (click)="startWorking()">
+            <i class="fas fa-play"></i> Enchaîner ({{ items().length - progress().done }} à traiter)
+          </button>
+        }
+        @if (allDone()) {
+          <p class="aw__done"><i class="fas fa-check-circle"></i> File traitée — bien joué.</p>
+        }
+        <ul class="aw__rows">
+          @for (item of items(); track item.key) {
+            <li>
+              <button
+                type="button"
+                class="aw__row"
+                [class.aw__row--current]="item.key === currentKey() && !compact()"
+                [class.aw__row--done]="treated().has(item.key)"
+                [attr.aria-current]="item.key === currentKey() && !compact() ? 'true' : null"
+                (click)="openItem(item)"
+              >
+                <span class="aw__row-state" aria-hidden="true">
+                  @if (treated().has(item.key)) {
+                    <i class="fas fa-check"></i>
+                  } @else if (item.key === currentKey() && !compact()) {
+                    <i class="fas fa-play"></i>
+                  } @else {
+                    <span class="aw__row-dot"></span>
+                  }
+                </span>
+                <span class="mono aw__row-ref">{{ item.dossier.reference }}</span>
+                <span class="aw__row-client">{{ item.dossier.clientNom }}</span>
+                <span class="text-sm aw__row-detail">{{ detailOf(item) }}</span>
+                <span class="mono text-xs aw__row-age" [class.aw__row-age--late]="isLate(item)">{{ ageDays(item) }} j</span>
+              </button>
+            </li>
+          }
+        </ul>
+        @if (itemsCapped()) {
+          <p class="text-xs aw__cap">{{ itemsTotal() }} éléments au total — les {{ items().length }} plus anciens sont affichés.</p>
+        }
+      }
+    </section>
+
+    @if (!compact()) {
+      <aside class="aw__focus" aria-label="Enchaîner">
+        <header class="aw__focus-header">
+          <span class="aw__focus-title"><i class="fas fa-step-forward"></i> Enchaîner</span>
+          @if (current(); as c) {
+            <span class="mono text-xs aw__focus-position">{{ currentPosition() }} sur {{ items().length }}</span>
+          }
+        </header>
+        @if (current(); as item) {
+          @if (selectedId(); as queueId) {
+            <app-action-focus
+              [queue]="queueId"
+              [item]="item"
+              (completed)="onCompleted()"
+              (skip)="onSkipped()"
+              (conflict)="refresh()"
+            />
+          }
+        } @else if (!loadingItems()) {
+          <div class="aw__focus-empty">
+            <app-empty-state
+              [icon]="allDone() ? 'fas fa-check-circle' : 'fas fa-hand-pointer'"
+              [title]="allDone() ? 'File traitée' : 'Rien à enchaîner'"
+              [message]="allDone() ? 'Tous les éléments de cette file ont été traités.' : 'Choisissez une file qui contient des éléments.'"
+            />
+          </div>
+        }
+      </aside>
+    }
+  </div>
+
+  @if (compact()) {
+    <app-modal-shell
+      size="sheet"
+      [open]="sheetOpen()"
+      [title]="current()?.dossier?.reference ?? 'Enchaîner'"
+      (closed)="sheetOpen.set(false)"
+    >
+      @if (sheetOpen()) {
+        @if (current(); as item) {
+          @if (selectedId(); as queueId) {
+            <p class="mono text-xs aw__sheet-position">{{ currentPosition() }} sur {{ items().length }}</p>
+            <app-action-focus
+              [queue]="queueId"
+              [item]="item"
+              (completed)="onCompleted()"
+              (skip)="onSkipped()"
+              (conflict)="refresh()"
+            />
+          }
+        }
+      }
+    </app-modal-shell>
+  }
+}

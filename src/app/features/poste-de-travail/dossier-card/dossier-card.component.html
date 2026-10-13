@@ -1,6 +1,21 @@
-<div class="dossier-card">
+<div class="dossier-card" [class.dossier-card--checked]="checked()">
   <div class="dossier-card__body" role="button" tabindex="0" (click)="cardTap.emit()" (keydown.enter)="cardTap.emit()">
     <div class="dossier-card__header">
+      <button
+        type="button"
+        class="dossier-card__check"
+        role="checkbox"
+        [attr.aria-checked]="checked()"
+        [attr.aria-label]="'Sélectionner le dossier ' + dossier().reference"
+        (click)="$event.stopPropagation(); checkToggle.emit()"
+        (keydown.enter)="$event.stopPropagation()"
+      >
+        <span class="dossier-card__check-box" [class.dossier-card__check-box--on]="checked()">
+          @if (checked()) {
+            <i class="fas fa-check"></i>
+          }
+        </span>
+      </button>
       <div class="dossier-card__identity">
         <span class="dossier-card__ref mono">{{ dossier().reference }}</span>
         <span class="text-xs dossier-card__demarche">{{ dossier().processTemplate?.label ?? '—' }} · {{ dossier().client?.displayName ?? '—' }}</span>

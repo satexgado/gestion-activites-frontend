@@ -1,5 +1,7 @@
 import { Component, ElementRef, HostListener, inject, input, output, signal } from '@angular/core';
 import { ExportFormat } from '../../../core/models/reporting/reporting.model';
+import { Permission } from '../../../core/models/auth/permission.enum';
+import { AuthService } from '../../../core/services/auth.service';
 
 /**
  * 3-option export popover (CSV/Excel/PDF), projected into chart-renderer's
@@ -17,6 +19,9 @@ import { ExportFormat } from '../../../core/models/reporting/reporting.model';
 })
 export class ExportMenuComponent {
   private readonly elementRef = inject(ElementRef);
+
+  /** Exporting is its own permission (the API refuses it otherwise) — same rule as the list screens' export buttons. */
+  protected readonly canExport = ((auth) => auth.hasPermission(Permission.ExportData) || auth.isFullAccess)(inject(AuthService));
 
   /** Set while an async export job is running (see ReportExportController's >5000-row path) — null otherwise. */
   readonly progress = input<{ processedRows: number; totalRows: number } | null>(null);

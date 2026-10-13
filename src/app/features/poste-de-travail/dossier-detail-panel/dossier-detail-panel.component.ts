@@ -1,5 +1,5 @@
 import { Component, input, output } from '@angular/core';
-import { EmptyStateComponent } from '../../../shared';
+import { EmptyStateComponent } from '../../../shared/ui/empty-state/empty-state.component';
 import { DossierDetailContentComponent } from '../dossier-detail-content/dossier-detail-content.component';
 import { Dossier } from '../../../core/models/dossier/dossier.model';
 

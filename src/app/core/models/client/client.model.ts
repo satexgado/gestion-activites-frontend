@@ -21,7 +21,7 @@ export interface Client {
   /** Present only on list responses (see ClientController@index). */
   vehiclesCount?: number;
   dossiersCount?: number;
-  /** Derived: has at least one non-final dossier. Present only on list responses. */
+  /** Portal account is enabled (users.is_active). False both for a deactivated account and for no account — use `hasAccount` to tell them apart (see clientAccountStatus()). Present on list/detail responses. */
   actif?: boolean;
   /** Whether a portal-login user (role='client') is linked to this client. Present on list/detail responses (see ClientController@index/show). */
   hasAccount?: boolean;

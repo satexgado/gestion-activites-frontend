@@ -1,5 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { passwordPolicyValidator } from '../../../core/utils/password-policy.validator';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
@@ -20,7 +21,7 @@ export class ProfileInfoFormComponent implements OnInit {
   protected readonly form = this.fb.group({
     name: ['', [Validators.required, Validators.maxLength(255)]],
     currentPassword: [''],
-    password: ['', [Validators.minLength(8)]],
+    password: ['', [Validators.minLength(8), passwordPolicyValidator]],
     passwordConfirmation: [''],
   });
 

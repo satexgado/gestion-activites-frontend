@@ -1,85 +1,112 @@
-<div class="shell" [attr.data-theme]="themeService.theme()">
+<div class="pshell" [class.pshell--mobile]="isMobile()" [attr.data-theme]="themeService.theme()">
   <ds-offline-badge [active]="networkStatus.referenceDataFromCache()" />
   <a class="skip-link" href="#main-content">Aller au contenu principal</a>
-  <aside class="sidebar" [class.sidebar--open]="isMobile() && mobileOpen()">
-    <div class="sidebar__header">
-      <span class="sidebar__logo"><img src="logocrop.png" alt="MAK Services &amp; Solution" /></span>
-      <div class="sidebar__brand">
-        <span class="sidebar__brand-title">MAK-IMMAT</span>
-        <span class="sidebar__brand-sub">Espace client</span>
-      </div>
-    </div>
 
-    <nav class="sidebar__nav">
-      <ul>
-        @for (item of navItems; track item.route) {
-          <li>
-            <a
-              [routerLink]="item.route"
-              routerLinkActive="active"
-              [routerLinkActiveOptions]="{ exact: item.route === '/portal' }"
-              (click)="closeMobileMenu()"
-            >
-              <i class="sidebar__icon" [class]="item.icon"></i>
-              <span>{{ item.label }}</span>
-            </a>
-          </li>
-        }
-      </ul>
-    </nav>
+  @if (!isMobile()) {
+    <header class="ptop">
+      <a routerLink="/portal" class="ptop__brand" aria-label="MAK-IMMAT — Vue d'ensemble">
+        <img src="logocrop.png" alt="" class="ptop__logo" />
+        <span class="ptop__brand-name">MAK-IMMAT</span>
+      </a>
 
-    <div class="sidebar__footer">
-      @if (currentUser; as user) {
-        <div class="sidebar__user">
-          <span class="sidebar__avatar">{{ user.name.charAt(0) }}</span>
-          <div class="sidebar__user-meta">
-            <span class="sidebar__user-name">{{ user.name }}</span>
-            <span class="sidebar__user-role">{{ user.role }}</span>
-          </div>
-          <a routerLink="/portal/aide" class="topbar__icon-btn" title="Centre d'aide" aria-label="Centre d'aide">
-            <i class="fas fa-question-circle"></i>
+      <nav class="ptop__nav" aria-label="Espace client" data-tour="portal-nav">
+        @for (item of viewLinks; track item.route) {
+          <a
+            [routerLink]="item.route"
+            routerLinkActive="ptop__link--active"
+            [routerLinkActiveOptions]="{ exact: item.route === '/portal' }"
+            class="ptop__link"
+          >
+            {{ item.label }}
           </a>
-          <ds-sync-queue-badge />
-          <app-notifications-bell basePath="/portal" [sidebar]="true" />
-        </div>
-      }
-      <button type="button" class="sidebar__theme-toggle" (click)="themeService.toggle()">
-        <i class="fas" [class.fa-moon]="themeService.theme() === 'light'" [class.fa-sun]="themeService.theme() === 'dark'"></i>
-        {{ themeService.theme() === 'light' ? 'Mode sombre' : 'Mode clair' }}
-      </button>
-      <button type="button" class="sidebar__theme-toggle" (click)="restartTour()">
-        <i class="fas fa-map-signs"></i>
-        Revoir la visite guidée
-      </button>
-      <button type="button" class="sidebar__logout" (click)="logout()">
-        <i class="fas fa-sign-out-alt"></i>
-        <span>Se déconnecter</span>
-      </button>
-    </div>
-  </aside>
+        }
+      </nav>
 
-  <div class="sidebar__overlay" [class.sidebar__overlay--active]="isMobile() && mobileOpen()" (click)="closeMobileMenu()"></div>
+      <div class="ptop__actions">
+        <app-notifications-bell basePath="/portal" />
 
-  <div class="shell__main">
-    @if (isMobile()) {
-      <header class="mobile-topbar">
+        <ng-container *ngTemplateOutlet="profileMenu" />
+      </div>
+    </header>
+  } @else {
+    <header class="pmobile">
+      <a routerLink="/portal" class="ptop__brand" aria-label="MAK-IMMAT — Accueil">
+        <img src="logocrop.png" alt="" class="ptop__logo" />
+        <span class="ptop__brand-name">MAK-IMMAT</span>
+      </a>
+      <div class="ptop__actions">
+        <app-notifications-bell basePath="/portal" />
+        <ng-container *ngTemplateOutlet="profileMenu" />
+      </div>
+    </header>
+  }
+
+  <ng-template #profileMenu>
+    @if (currentUser) {
+      <div class="pmenu" #menuRef>
         <button
           type="button"
-          class="mobile-topbar__toggle"
-          (click)="toggleMobileMenu()"
-          aria-label="Ouvrir/fermer le menu"
-          [attr.aria-expanded]="mobileOpen()"
+          class="pmenu__trigger"
+          [attr.aria-expanded]="menuOpen()"
+          aria-haspopup="menu"
+          aria-label="Mon profil"
+          data-tour="portal-menu"
+          (click)="toggleMenu()"
         >
-          <i class="fas fa-bars"></i>
+          <span class="pmenu__avatar">{{ initials() }}</span>
+          <span class="pmenu__label">Mon profil</span>
+          <i class="fas fa-chevron-down pmenu__chevron"></i>
         </button>
-        <span class="mobile-topbar__brand"><img src="logocrop.png" alt="MAK Services &amp; Solution" /> MAK-IMMAT</span>
-      </header>
+        @if (menuOpen()) {
+          <div class="pmenu__panel" role="menu">
+            <div class="pmenu__who">
+              <span class="pmenu__name">{{ currentUser.name }}</span>
+              @if (currentUser.email) {
+                <span class="pmenu__email">{{ currentUser.email }}</span>
+              }
+            </div>
+            <a routerLink="/portal/profil" class="pmenu__item" role="menuitem" (click)="menuOpen.set(false)">
+              <i class="fas fa-user"></i> Mon profil
+            </a>
+            <a routerLink="/portal/aide" class="pmenu__item" role="menuitem" title="Centre d'aide" (click)="menuOpen.set(false)">
+              <i class="fas fa-question-circle"></i> Centre d'aide
+            </a>
+            <button type="button" class="pmenu__item" role="menuitem" (click)="toggleTheme()">
+              <i class="fas" [class.fa-moon]="themeService.theme() === 'light'" [class.fa-sun]="themeService.theme() === 'dark'"></i>
+              {{ themeService.theme() === 'light' ? 'Mode sombre' : 'Mode clair' }}
+            </button>
+            <button type="button" class="pmenu__item" role="menuitem" (click)="restartTour()">
+              <i class="fas fa-map-signs"></i> Revoir la visite guidée
+            </button>
+            <button type="button" class="pmenu__item pmenu__item--danger" role="menuitem" (click)="logout()">
+              <i class="fas fa-sign-out-alt"></i> Se déconnecter
+            </button>
+          </div>
+        }
+      </div>
     }
+  </ng-template>
 
-    <main class="shell__content" id="main-content">
-      <router-outlet />
-    </main>
-  </div>
+  <main class="pshell__content" id="main-content">
+    <router-outlet />
+  </main>
+
+  @if (isMobile()) {
+    <nav class="ptabs" aria-label="Espace client" data-tour="portal-nav">
+      @for (item of tabs; track item.route) {
+        <a
+          [routerLink]="item.route"
+          routerLinkActive="ptabs__tab--active"
+          [routerLinkActiveOptions]="{ exact: item.route === '/portal' }"
+          [class.ptabs__tab--sibling]="isAlsoActive(item)"
+          class="ptabs__tab"
+        >
+          <i [class]="item.icon"></i>
+          <span>{{ item.shortLabel ?? item.label }}</span>
+        </a>
+      }
+    </nav>
+  }
 
   @if (!onboardingService.tourCompleted()) {
     <app-onboarding-tour [steps]="onboardingSteps" />

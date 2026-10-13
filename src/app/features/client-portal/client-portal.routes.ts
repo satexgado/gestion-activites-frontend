@@ -1,8 +1,9 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
 import { permissionGuard } from '../../core/guards/permission.guard';
 import { Permission } from '../../core/models/auth/permission.enum';
 
-/** Mounted under /portal, behind AuthGuard + PortalGuard (see app.routes.ts). */
+/** Mounted under /portal, behind AuthGuard + PortalGuard (see app.routes.ts). The space is read-only except for the profile. */
 export const CLIENT_PORTAL_ROUTES: Routes = [
   {
     path: '',
@@ -11,7 +12,6 @@ export const CLIENT_PORTAL_ROUTES: Routes = [
     data: { title: "Vue d'ensemble", permissions: [Permission.PortalRead] },
   },
   {
-    // Must stay before ':id' below — see the 'demande'/'aide' comment further down.
     path: 'dossiers',
     loadComponent: () => import('./my-dossiers/my-dossiers.component').then((m) => m.MyDossiersComponent),
     canActivate: [permissionGuard],
@@ -22,6 +22,12 @@ export const CLIENT_PORTAL_ROUTES: Routes = [
     loadComponent: () => import('./my-vehicles/my-vehicles.component').then((m) => m.MyVehiclesComponent),
     canActivate: [permissionGuard],
     data: { title: 'Mes véhicules', permissions: [Permission.PortalRead] },
+  },
+  {
+    path: 'titulaires',
+    loadComponent: () => import('./my-titulaires/my-titulaires.component').then((m) => m.MyTitulairesComponent),
+    canActivate: [permissionGuard],
+    data: { title: 'Mes titulaires', permissions: [Permission.PortalRead] },
   },
   {
     path: 'documents',
@@ -36,40 +42,15 @@ export const CLIENT_PORTAL_ROUTES: Routes = [
     data: { title: 'Mon profil', permissions: [Permission.PortalRead] },
   },
   {
-    // Must stay before the ':id' catch-all below — otherwise ':id' would
-    // capture the literal segment 'demande' as a dossier id.
-    path: 'demande',
-    loadComponent: () => import('./request/dossier-request.component').then((m) => m.DossierRequestComponent),
-    canActivate: [permissionGuard],
-    data: { title: 'Nouvelle demande', permissions: [Permission.PortalRequest] },
-  },
-  {
-    // Same ordering caveat as 'demande' above — must stay before ':id'.
     path: 'aide',
     loadComponent: () => import('../help-center/help-center.component').then((m) => m.HelpCenterComponent),
     canActivate: [permissionGuard],
     data: { title: "Centre d'aide", permissions: [Permission.PortalRead] },
   },
   {
-    // Same ordering caveat as 'demande'/'aide' above — must stay before ':id'.
-    path: 'titulaires',
-    loadComponent: () =>
-      import('./titulaires-list/portal-titulaires-list.component').then((m) => m.PortalTitulairesListComponent),
-    canActivate: [permissionGuard],
-    data: { title: 'Mes titulaires', permissions: [Permission.PortalRead] },
-  },
-  {
-    // Same ordering caveat as 'demande'/'aide' above — must stay before ':id'.
-    path: 'titulaires/:id',
-    loadComponent: () =>
-      import('./titulaire-detail/portal-titulaire-detail.component').then((m) => m.PortalTitulaireDetailComponent),
-    canActivate: [permissionGuard],
-    data: { title: 'Titulaire', permissions: [Permission.PortalRead] },
-  },
-  {
+    // Old bookmarks / e-mail links to /portal/<id>: the detail now lives in the "Mes dossiers" panel,
+    // opened on that dossier (same /portal/dossiers?dossier=<id> target as the in-app notifications).
     path: ':id',
-    loadComponent: () => import('./dossier-view/dossier-view.component').then((m) => m.DossierViewComponent),
-    canActivate: [permissionGuard],
-    data: { title: 'Dossier', permissions: [Permission.PortalRead] },
+    redirectTo: ({ params }) => inject(Router).createUrlTree(['/portal/dossiers'], { queryParams: { dossier: params['id'] } }),
   },
 ];

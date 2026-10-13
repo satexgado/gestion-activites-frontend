@@ -234,7 +234,11 @@
         </span>
       }
       <div class="form-footer__actions">
-        <a routerLink="/dossiers" class="btn btn--secondary">Annuler</a>
+        @if (embedded()) {
+          <button type="button" class="btn btn--secondary" (click)="cancelled.emit()">Annuler</button>
+        } @else {
+          <a routerLink="/dossiers" class="btn btn--secondary">Annuler</a>
+        }
         <button type="submit" class="btn btn--primary" [disabled]="saving()">
           {{ saving() ? 'Création…' : 'Créer le dossier' }}
         </button>

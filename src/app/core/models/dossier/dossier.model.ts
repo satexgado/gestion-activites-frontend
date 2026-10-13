@@ -47,11 +47,15 @@ export interface DossierDocument {
   etapeCode?: string | null;
 }
 
+/** How a dossier reads from the client's side — see ClientDossierState server-side. Portal responses only. */
+export type ClientDossierState = 'en_cours' | 'termine' | 'annule';
+
 export interface DossierEvent {
   id: number;
   type: string;
   libelle: string;
-  auteur: string;
+  /** Staff-side only: portal responses never say which staff member acted. */
+  auteur?: string;
   /** Null for client-portal-triggered events, or events created before this field existed. */
   auteurId?: number | null;
   createdAt: string;
@@ -102,6 +106,8 @@ export interface Dossier {
   vehicleId: number;
   processTemplateId: number;
   statut: DossierStatus;
+  /** Portal responses only (PortalDossierController) — the bucket behind the "Mes dossiers" chips. */
+  clientState?: ClientDossierState;
   etapeCourante: string;
   assigneeId?: number;
   dateCreation: string;

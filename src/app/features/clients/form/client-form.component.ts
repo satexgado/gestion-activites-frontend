@@ -6,7 +6,7 @@ import { TitulaireService } from '../../vehicles/data/titulaire.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { Client, ClientType } from '../../../core/models/client/client.model';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
-import { DraftRecoveryBannerComponent } from '../../../shared';
+import { DraftRecoveryBannerComponent } from '../../../shared/ui/draft-recovery-banner/draft-recovery-banner.component';
 import { FormDraftHandle, FormDraftService } from '../../../core/services/form-draft.service';
 
 @Component({

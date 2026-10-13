@@ -11,7 +11,10 @@ import {
   NG_VALUE_ACCESSOR,
 } from '@angular/forms';
 import { ModalShellComponent } from '../modal-shell/modal-shell.component';
-import { DocumentScannerComponent, ScanSessionResult } from '../document-scanner';
+// Component and type imported separately, from their own files (not the barrel): the scanner (jsPDF, image
+// processing) is only used inside the @defer block, and a mixed import statement kept it in the initial bundle.
+import { DocumentScannerComponent } from '../document-scanner/document-scanner.component';
+import type { ScanSessionResult } from '../document-scanner/models/scanner.types';
 
 export interface FileUploadValue {
   file: File;

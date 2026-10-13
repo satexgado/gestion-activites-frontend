@@ -1,4 +1,5 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
+import { AuthService } from './auth.service';
 
 interface OfflineEntry<T> {
   data: T;
@@ -19,6 +20,11 @@ interface OfflineEntry<T> {
 @Injectable({ providedIn: 'root' })
 export class OfflineReadCacheService {
   private readonly store = new Map<string, OfflineEntry<unknown>>();
+
+  constructor() {
+    // Snapshots hold client/vehicle data of whoever was signed in: never carry them over to the next session.
+    inject(AuthService).sessionEnded$.subscribe(() => this.store.clear());
+  }
 
   save<T>(key: string, data: T): void {
     this.store.set(key, { data, syncedAt: new Date() });

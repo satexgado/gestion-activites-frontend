@@ -24,7 +24,5 @@ export enum Permission {
   FichiersGlobalAccess = 'fichiers:global-access',
   ExportData = 'export:data',
   PortalRead = 'portal:read',
-  PortalUpload = 'portal:upload',
-  PortalRequest = 'portal:request',
   PortalProfileWrite = 'portal:profile-write',
 }

@@ -2,7 +2,6 @@ import { ApplicationConfig, isDevMode, provideBrowserGlobalErrorListeners } from
 import { provideRouter } from '@angular/router';
 
 import { routes } from './app.routes';
-import { provideAnimations } from '@angular/platform-browser/animations';
 import { provideClientHydration, withEventReplay } from '@angular/platform-browser';
 import { provideHttpClient, withInterceptors, withXsrfConfiguration } from '@angular/common/http';
 import { provideServiceWorker } from '@angular/service-worker';
@@ -20,8 +19,7 @@ export const appConfig: ApplicationConfig = {
       withInterceptors([authInterceptor, loadingInterceptor, errorInterceptor]),
       withXsrfConfiguration({ cookieName: 'XSRF-TOKEN', headerName: 'X-XSRF-TOKEN' })
     ),
-    provideAnimations(),
-    provideToastr(),
+    provideToastr({ preventDuplicates: true }),
     // Bloc 1-2 PWA — app-shell/asset caching + reference-data/tarifs-base/help-center data
     // groups (see ngsw-config.json). AppUpdateService (app.ts) rides this same registration.
     // no-ops server-side (isPlatformBrowser-guarded internally) and in dev builds.

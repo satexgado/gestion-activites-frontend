@@ -1,5 +1,6 @@
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { passwordPolicyValidator } from '../../../../core/utils/password-policy.validator';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
@@ -17,7 +18,7 @@ import {
   SearchableSelectOption,
   SearchableSelectSuggestions,
 } from '../../../../design-system/ui/ds-searchable-select/ds-searchable-select.component';
-import { DraftRecoveryBannerComponent } from '../../../../shared';
+import { DraftRecoveryBannerComponent } from '../../../../shared/ui/draft-recovery-banner/draft-recovery-banner.component';
 import { FormDraftHandle, FormDraftService } from '../../../../core/services/form-draft.service';
 
 @Component({
@@ -99,7 +100,7 @@ export class AdminUserFormComponent implements OnInit {
           role: presetRole,
           clientId: presetClientId ? Number(presetClientId) : null,
         });
-        this.form.controls.password.addValidators([Validators.required, Validators.minLength(8)]);
+        this.form.controls.password.addValidators([Validators.required, Validators.minLength(8), passwordPolicyValidator]);
         this.form.controls.password.updateValueAndValidity();
         this.clientInitialOption.set(null);
         this.draft = this.formDraftService.attach('admin-user-form', this.form, this.destroyRef, { excludeKeys: ['password'] });
@@ -118,7 +119,7 @@ export class AdminUserFormComponent implements OnInit {
       });
       // Password isn't required (or returned) when editing — leaving it blank keeps the current one.
       this.form.controls.password.clearValidators();
-      this.form.controls.password.addValidators(Validators.minLength(8));
+      this.form.controls.password.addValidators([Validators.minLength(8), passwordPolicyValidator]);
       this.form.controls.password.updateValueAndValidity();
       this.userService.get(id).subscribe((user) => {
         this.form.patchValue({

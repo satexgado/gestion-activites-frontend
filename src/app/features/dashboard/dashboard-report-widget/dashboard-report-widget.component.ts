@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, input, output, signal } from '@angular/core';
 import { ChartSeries, ChartType } from '../../../core/models/common/chart.model';
 import { SavedReportsService } from '../../reporting/data/saved-reports.service';
-import { ChartRendererComponent } from '../../../shared';
+import { ChartRendererComponent } from '../../../shared/ui/chart-renderer/chart-renderer.component';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 
 /**

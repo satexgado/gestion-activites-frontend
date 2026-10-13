@@ -3,9 +3,11 @@ import { Router } from '@angular/router';
 import { NotificationsFeedService } from '../../../core/services/notifications-feed.service';
 import { AppNotification } from '../../../core/models/notification/notification.model';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
-import { EmptyStateComponent, UserLinkIconComponent } from '../../../shared';
+import { EmptyStateComponent } from '../../../shared/ui/empty-state/empty-state.component';
+import { UserLinkIconComponent } from '../../../shared/ui/user-link-icon/user-link-icon.component';
 import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/ds-pagination.component';
 import { ScrollMemoryService } from '../../../core/services/scroll-memory.service';
+import { openDossierFromNotification } from '../../../core/utils/notification-route.util';
 
 const TYPE_ICONS: Record<string, string> = {
   creation: 'fas fa-plus-circle',
@@ -79,7 +81,7 @@ export class ProfileNotificationsListComponent implements OnInit, OnDestroy {
         this.flashError(id)
       );
     }
-    this.router.navigate([this.basePath(), notification.dossierId]);
+    openDossierFromNotification(this.router, this.basePath(), notification.dossierId);
   }
 
   protected markAllRead(): void {

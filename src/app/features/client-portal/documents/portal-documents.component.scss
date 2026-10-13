@@ -1,284 +1,249 @@
-@use '../../../../styles/breakpoints' as bp;
+.pdoc {
+  display: grid;
+  grid-template-columns: minmax(340px, 440px) minmax(0, 1fr);
+  height: calc(100dvh - var(--pchrome, 64px));
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
 
-.portal-greeting {
-  margin-bottom: var(--space-6);
-
-  h1 {
-    margin: 0 0 var(--space-2);
-    font-weight: var(--font-weight-extrabold);
-    letter-spacing: -0.02em;
-    color: var(--color-text-primary);
+  &--compact {
+    display: block;
+    height: auto;
   }
 }
 
-.portal-greeting__sub {
-  margin: 0;
-  color: var(--color-text-secondary);
-}
-
-// ---- Toolbar — search + vehicle filter + upload, full width (no max-width
-// cap — see the "trop d'espace à droite" fixes already made this session on
-// Mes véhicules/Mes dossiers; this screen shouldn't reintroduce it). ----
-.portal-toolbar {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-  margin-bottom: var(--space-5);
-
-  .select {
-    max-width: 280px;
-  }
-}
-
-.documents-toolbar__search {
-  flex: 1;
-  min-width: 200px;
-  max-width: 360px;
-}
-
-// ---- Local small-button modifier — no global .btn--sm exists yet, scoped
-// here via Angular's emulated encapsulation (same pattern as my-vehicles/overview). ----
-.btn--sm {
-  height: 30px;
-  padding: 0 var(--space-3);
-  font-size: var(--text-xs);
-}
-
-.documents-card {
-  display: block;
-}
-
-// ---- Desktop table ----
-.documents-table {
-  overflow-x: auto;
-
-  table {
-    width: 100%;
-    border-collapse: collapse;
-  }
-
-  th,
-  td {
-    text-align: left;
-    padding: var(--space-3);
-    border-bottom: 1px solid var(--color-border);
-  }
-
-  th {
-    color: var(--color-text-tertiary);
-    font-weight: var(--font-weight-semibold);
-    font-size: var(--text-xs);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-  }
-
-  tbody tr:last-child td {
-    border-bottom: none;
-  }
-}
-
-.documents-row--rejected {
-  background: var(--color-danger-tint);
-
-  td {
-    color: var(--color-danger-text);
-  }
-}
-
-.documents-row--clickable {
-  cursor: pointer;
-}
-
-tr.documents-row--clickable:not(.documents-row--rejected):hover {
-  background: var(--color-surface-2);
-}
-
-.documents-card-item.documents-row--clickable:not(.documents-card-item--rejected):hover {
-  border-color: var(--color-accent);
-}
-
-.documents-row__icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-sm);
-  background: var(--color-sunken);
-  color: var(--color-accent);
-}
-
-.documents-row--rejected .documents-row__icon {
-  background: transparent;
-  color: var(--color-danger);
-}
-
-.documents-row__name {
-  color: var(--color-text-primary);
-  font-weight: var(--font-weight-medium);
-}
-
-.documents-row__hint {
-  margin-left: var(--space-1);
-  color: var(--color-text-tertiary);
-  font-weight: var(--font-weight-normal);
-}
-
-.documents-row--rejected .documents-row__hint {
-  color: inherit;
-  opacity: 0.8;
-}
-
-.documents-row__actions {
-  text-align: right;
-}
-
-@include bp.until(md) {
-  .documents-table {
-    display: none;
-  }
-}
-
-// ---- Mobile stacked cards ----
-.documents-cards {
-  display: none;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.documents-card-item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  padding: var(--space-3) var(--space-4);
-}
-
-.documents-card-item--rejected {
-  background: var(--color-danger-tint);
-  border-color: transparent;
-
-  .documents-card-item__meta,
-  .documents-row__name {
-    color: var(--color-danger-text);
-  }
-}
-
-.documents-card-item__body {
-  flex: 1;
-  min-width: 0;
+.pdoc__list-col {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-}
+  min-height: 0;
+  border-right: 1px solid var(--color-border);
+  background: var(--color-bg);
 
-.documents-card-item__meta {
-  color: var(--color-text-tertiary);
-}
-
-@include bp.until(md) {
-  .documents-cards {
-    display: flex;
+  .pdoc--compact & {
+    border-right: none;
   }
 }
 
-// ---- Loading skeleton ----
-.skeleton--icon-sm {
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-sm);
-}
-
-.skeleton--doc-name { width: 160px; }
-.skeleton--doc-vehicle { width: 100px; }
-.skeleton--doc-date { width: 80px; }
-
-.skeleton--badge {
-  width: 90px;
-  height: 22px;
-  border-radius: var(--radius-full);
-}
-
-@media (max-width: 640px) {
-  .documents-toolbar__add {
-    margin-left: 0;
-  }
-}
-
-// ---- Preview drawer content — "Utilisations" list. .preview-section-title/
-// .preview-note are shared (styles/_primitives.scss); .preview-user-list* is
-// NOT (verified absent there despite fichier-list.component.scss's stale
-// comment claiming otherwise) — redefined locally here, same as every other
-// screen that needs it (see role-list.component.scss). ----
-.fichier-preview__header {
+.pdoc__tools {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: var(--space-3);
-  margin-bottom: var(--space-2);
+  padding: var(--space-5) var(--space-5) var(--space-3);
+
+  .pdoc--compact & {
+    padding: var(--space-4);
+  }
 }
 
-.fichier-preview__name {
+.pdoc__title {
   margin: 0;
+  font-size: var(--text-xl);
   font-weight: var(--font-weight-bold);
   color: var(--color-text-primary);
 }
 
-.documents-preview__meta {
-  color: var(--color-text-tertiary);
-  margin: 0 0 var(--space-5);
-}
-
-.documents-preview__usage-icon {
+.pdoc__search {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--color-sunken);
-  color: var(--color-text-tertiary);
+
+  > i {
+    position: absolute;
+    left: var(--space-3);
+    color: var(--color-text-tertiary);
+    pointer-events: none;
+  }
 }
 
-.preview-user-list {
+.pdoc__search-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--space-3) 0 calc(var(--space-3) * 2 + 12px);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--text-sm);
+
+  &:focus-visible {
+    outline: none;
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 3px var(--focus-ring);
+  }
+}
+
+.pdoc__rows {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-2) var(--space-5) var(--space-5);
+
+  .pdoc--compact & {
+    overflow: visible;
+    padding: var(--space-2) var(--space-4) var(--space-4);
+  }
+}
+
+.pdoc__ul {
   list-style: none;
-  margin: 0 0 var(--space-5);
+  margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 
-.preview-user-list__item {
+.pdoc-row {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-2);
-  border-radius: var(--radius-md);
-  text-decoration: none;
+  width: 100%;
+  min-height: 56px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
   color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-surface-2);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--focus-ring);
+  }
+
+  &--active {
+    border-color: var(--color-accent);
+    background: var(--color-accent-tint);
+  }
+
+  &--skeleton {
+    height: 64px;
+    cursor: default;
+    background: linear-gradient(90deg, var(--color-surface-2), var(--color-sunken), var(--color-surface-2));
+    background-size: 200% 100%;
+    animation: pdoc-shimmer 1.4s linear infinite;
+  }
 }
 
-a.preview-user-list__item:hover {
-  background: var(--color-surface-2);
+@keyframes pdoc-shimmer {
+  to {
+    background-position: -200% 0;
+  }
 }
 
-.preview-user-list__meta {
+@media (prefers-reduced-motion: reduce) {
+  .pdoc-row--skeleton {
+    animation: none;
+  }
+}
+
+.pdoc-row__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  background: var(--color-accent-tint);
+  color: var(--color-accent);
+}
+
+.pdoc-row__text {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
+}
+
+.pdoc-row__name {
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pdoc-row__meta {
+  color: var(--color-text-tertiary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pdoc__detail {
   min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--color-surface);
+}
 
-  span:first-child {
-    color: var(--color-text-primary);
-    font-weight: var(--font-weight-medium);
+// ---- Search + "Filtres" bar ----
+
+.pdoc__bar {
+  position: relative; // anchors the panel on phones (see .filters in _primitives)
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+
+  .pdoc--compact & {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.pdoc__bar .pdoc__search {
+  flex: 1;
+  min-width: 0;
+}
+
+.pdoc__bar .filters .btn {
+  min-height: 44px;
+}
+
+// Phones: the button spans the bar and its panel opens right under it, full width.
+.pdoc--compact .filters {
+  position: relative;
+
+  .btn {
+    width: 100%;
+    justify-content: center;
   }
 
-  span:last-child {
-    color: var(--color-text-tertiary);
+  .filters__panel {
+    left: 0;
+    right: 0;
+    width: auto;
   }
+}
+
+// ---- Status + expiry badges (list row and preview header) ----
+
+.pdoc-row__badges {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+
+  // Phones: the badges go under the title instead of squeezing it.
+  .pdoc--compact & {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    flex-basis: 100%;
+    margin-left: calc(36px + var(--space-3));
+  }
+}
+
+.pdoc--compact .pdoc-row {
+  flex-wrap: wrap;
 }

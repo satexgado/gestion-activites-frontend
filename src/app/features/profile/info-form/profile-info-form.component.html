@@ -27,7 +27,7 @@
         [attr.aria-describedby]="form.controls.password.invalid && form.controls.password.touched ? 'password-error' : null"
       />
       @if (form.controls.password.invalid && form.controls.password.touched) {
-        <span id="password-error" class="field-error" role="alert">Minimum 8 caractères.</span>
+        <span id="password-error" class="field-error" role="alert">8 caractères minimum, avec au moins une lettre et un chiffre.</span>
       }
       <span class="hint">Laisser vide pour conserver le mot de passe actuel.</span>
     </div>

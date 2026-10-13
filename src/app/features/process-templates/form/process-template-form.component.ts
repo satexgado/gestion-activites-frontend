@@ -13,7 +13,7 @@ import {
 } from '../../../core/models/process-template/process-template.model';
 import { DocumentType } from '../../../core/models/document-type/document-type.model';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
-import { DraftRecoveryBannerComponent } from '../../../shared';
+import { DraftRecoveryBannerComponent } from '../../../shared/ui/draft-recovery-banner/draft-recovery-banner.component';
 import { FormDraftHandle, FormDraftService } from '../../../core/services/form-draft.service';
 import { vibrateTap } from '../../../core/utils/haptics.util';
 

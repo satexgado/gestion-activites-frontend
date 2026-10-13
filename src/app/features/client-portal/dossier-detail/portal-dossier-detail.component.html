@@ -1,0 +1,103 @@
+@let d = dossier();
+
+<article class="pd">
+  <header class="pd__head">
+    <div class="pd__ref-row">
+      <span class="mono pd__ref">{{ d.reference }}</span>
+      <ds-badge [variant]="state().variant">{{ state().label }}</ds-badge>
+    </div>
+    <p class="text-sm pd__sub">
+      {{ d.processTemplate?.label ?? 'Démarche' }}
+      @if (d.vehicle?.immatriculation) {
+        · <span class="mono">{{ d.vehicle?.immatriculation }}</span>
+      }
+      · ouvert le {{ d.dateCreation | date: 'dd/MM/yyyy' }}
+    </p>
+    @if (d.vehicle?.titulaire; as t) {
+      <p class="text-sm pd__sub">Au nom de {{ t.displayName }}</p>
+    }
+    <p class="pd__headline">{{ headline() }}</p>
+    @if (remainingDays(); as days) {
+      <p class="text-xs pd__estimate">≈ {{ days }} jour{{ days > 1 ? 's' : '' }} restant{{ days > 1 ? 's' : '' }}, à titre indicatif</p>
+    }
+    <p class="text-xs pd__sub">Mis à jour {{ timeAgo(d.updatedAt) }}</p>
+  </header>
+
+  @if (steps().length) {
+    <section class="pd__section">
+      <h3 class="pd__title">Avancement</h3>
+      <ol class="pd__steps">
+        @for (step of steps(); track $index) {
+          <li class="pd__step" [class.pd__step--done]="step.state === 'done'" [class.pd__step--current]="step.state === 'current'">
+            <span class="pd__marker" aria-hidden="true">
+              @if (step.state === 'done') {
+                <i class="fas fa-check"></i>
+              }
+            </span>
+            <span class="pd__step-label">{{ step.label }}</span>
+            @if (step.state === 'done') {
+              <span class="text-xs pd__step-meta">terminé</span>
+            } @else if (step.state === 'current') {
+              <span class="text-xs pd__step-meta pd__step-meta--current">en cours</span>
+            }
+          </li>
+        }
+      </ol>
+    </section>
+  }
+
+  @if (d.documents.length) {
+    <section class="pd__section">
+      <h3 class="pd__title">Pièces</h3>
+      <ul class="pd__pieces">
+        @for (doc of d.documents; track doc.id) {
+          @let caption = pieceCaption(doc);
+          <li class="pd__piece pd__piece--{{ caption.tone }}">
+            <span class="pd__piece-icon" aria-hidden="true">
+              <i
+                class="fas"
+                [class.fa-check-circle]="caption.tone === 'success'"
+                [class.fa-search]="caption.tone === 'info'"
+                [class.fa-times-circle]="caption.tone === 'danger'"
+                [class.fa-circle]="caption.tone === 'neutral'"
+              ></i>
+            </span>
+            <span class="pd__piece-text">
+              <span class="pd__piece-label">{{ doc.documentTypeLabel ?? 'Pièce' }}</span>
+              <span class="text-xs pd__piece-caption">{{ caption.text }}</span>
+            </span>
+            @if (fichierFor(doc); as fichier) {
+              <button type="button" class="pd__view" (click)="openPreview(fichier)">Voir</button>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  @if (hasAmounts()) {
+    <section class="pd__section">
+      <h3 class="pd__title">Montants</h3>
+      <dl class="pd__amounts">
+        <div class="pd__amount"><dt>Prix du dossier</dt><dd class="mono">{{ formatFcfa(d.prix) }}</dd></div>
+        <div class="pd__amount"><dt>Déjà réglé</dt><dd class="mono">{{ formatFcfa(d.totalPaye) }}</dd></div>
+        <div class="pd__amount">
+          <dt>Reste à régler</dt>
+          <dd class="mono" [class.pd__amount--due]="d.resteDue > 0">{{ formatFcfa(d.resteDue) }}</dd>
+        </div>
+      </dl>
+    </section>
+  }
+
+  @if (agence(); as a) {
+    <p class="text-sm pd__contact">
+      Pour toute question sur ce dossier : {{ a.nom }}@if (a.telephone) {, <a [href]="'tel:' + a.telephone" class="mono">{{ a.telephone }}</a>}.
+    </p>
+  }
+</article>
+
+<app-preview-drawer [open]="previewed() !== null" [title]="previewed()?.nomOriginal ?? 'Aperçu'" (closed)="previewed.set(null)">
+  @if (previewed(); as f) {
+    <app-fichier-inline-preview [fichier]="f" [blobSource]="blobSource" />
+  }
+</app-preview-drawer>

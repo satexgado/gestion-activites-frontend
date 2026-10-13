@@ -18,7 +18,7 @@ import {
   SearchableSelectOption,
   SearchableSelectSuggestions,
 } from '../../../design-system/ui/ds-searchable-select/ds-searchable-select.component';
-import { DraftRecoveryBannerComponent } from '../../../shared';
+import { DraftRecoveryBannerComponent } from '../../../shared/ui/draft-recovery-banner/draft-recovery-banner.component';
 import { FormDraftHandle, FormDraftService } from '../../../core/services/form-draft.service';
 import { vibrateTap } from '../../../core/utils/haptics.util';
 

@@ -1,14 +1,15 @@
 ## À quoi sert cet écran
 
-La page d'accueil du portail : un coup d'œil rapide sur vos dossiers en cours, ce qu'il vous reste à fournir, vos véhicules et ce que vous devez encore régler, plus vos échéances de documents les plus proches.
+Votre page d'accueil : en un coup d'œil, où en sont vos démarches avec l'agence. Votre espace est en consultation — c'est l'agence qui fait avancer vos dossiers.
 
-## Actions principales
+## Ce que vous y voyez
 
-- Voir en un coup d'œil le nombre de dossiers actifs, les pièces encore à fournir, le nombre de véhicules et le total dû.
-- Consulter la liste de vos démarches en cours les plus récentes, avec accès direct à leur détail.
-- Repérer vos échéances à venir (carte grise, contrôle technique, assurance) classées de la plus proche à la plus lointaine — cliquer sur l'une d'elles ouvre la fiche du véhicule concerné.
+- Une phrase de synthèse : combien de démarches sont en cours.
+- Une carte par véhicule : la démarche en cours avec sa barre d'avancement, l'étape (« Étape 3 sur 8 »), la date de dernière mise à jour et, à titre indicatif, le nombre de jours restants.
+- Les échéances du véhicule (carte grise, contrôle technique, assurance) et le nombre de démarches déjà terminées.
+- Les coordonnées de l'agence (téléphone, WhatsApp).
 
 ## Pièges courants
 
-- Seules les échéances les plus proches sont affichées ici ; la liste complète de toutes vos échéances se trouve sur "Mes véhicules".
-- Le total dû et les pièces à fournir ne concernent que les dossiers en cours, pas les dossiers déjà finalisés.
+- Le nombre de jours restants est une estimation, calculée à partir de la durée moyenne de ce type de démarche : il n'engage pas l'agence.
+- Vous ne voyez que vos propres véhicules et dossiers — jamais ceux d'un autre client.

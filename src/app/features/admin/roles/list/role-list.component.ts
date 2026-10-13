@@ -1,7 +1,9 @@
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { matchesSearch } from '../../../../core/utils/normalize-for-search.util';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
-import { EmptyStateComponent, PreviewDrawerComponent } from '../../../../shared';
+import { EmptyStateComponent } from '../../../../shared/ui/empty-state/empty-state.component';
+import { PreviewDrawerComponent } from '../../../../shared/ui/preview-drawer/preview-drawer.component';
 import { RoleService } from '../data/role.service';
 import { PermissionCatalogService } from '../data/permission-catalog.service';
 import { AdminUserService } from '../../users/data/admin-user.service';
@@ -41,13 +43,8 @@ export class RoleListComponent implements OnInit, OnDestroy {
 
   /** Client-side filter — RoleService.list() is unpaginated (small catalog by design), no need for a backend round-trip. */
   protected readonly filteredRows = computed(() => {
-    const term = this.search().trim().toLowerCase();
-    if (!term) {
-      return this.rows();
-    }
-    return this.rows().filter(
-      (role) => role.label.toLowerCase().includes(term) || role.name.toLowerCase().includes(term)
-    );
+    const term = this.search();
+    return this.rows().filter((role) => matchesSearch([role.label, role.name], term));
   });
 
   /** Fixed-length placeholder array for skeleton rows while loading(). */

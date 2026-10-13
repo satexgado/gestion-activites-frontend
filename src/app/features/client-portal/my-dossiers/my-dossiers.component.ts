@@ -1,178 +1,266 @@
-import { DatePipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { EmptyStateComponent } from '../../../shared';
-import { PortalDossierService } from '../data/portal-dossier.service';
-import { PortalVehicleService } from '../data/portal-vehicle.service';
-import { NotificationService } from '../../../core/services/notification.service';
-import { Dossier, DossierDocument, DossierStatus } from '../../../core/models/dossier/dossier.model';
+import { Component, DestroyRef, ElementRef, HostListener, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Subject, catchError, debounceTime, distinctUntilChanged, forkJoin, of, switchMap, tap } from 'rxjs';
+import { ClientDossierState, Dossier, DossierStatus } from '../../../core/models/dossier/dossier.model';
+import { Fichier } from '../../../core/models/fichier/fichier.model';
 import { Vehicle } from '../../../core/models/vehicle/vehicle.model';
-import { PaginationMeta } from '../../../core/models/common/pagination.model';
-import { estimateRemainingDays } from '../portal-estimate.util';
-import { downloadBlob } from '../../../core/utils/download-blob.util';
-import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
+import { timeAgo } from '../../../core/utils/time-ago.util';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
-import { PORTAL_STATUS_META } from '../portal-status.util';
-import { AuthService } from '../../../core/services/auth.service';
-import { Permission } from '../../../core/models/auth/permission.enum';
+import { EmptyStateComponent } from '../../../shared/ui/empty-state/empty-state.component';
+import { ModalShellComponent } from '../../../shared/ui/modal-shell/modal-shell.component';
+import { PortalDossierDetailComponent } from '../dossier-detail/portal-dossier-detail.component';
+import { AgenceContact, PortalAgenceService } from '../data/portal-agence.service';
+import { AverageDuration, PortalDossierCounts, PortalDossierService } from '../data/portal-dossier.service';
+import { PortalFichierService } from '../data/portal-fichier.service';
+import { PortalVehicleService } from '../data/portal-vehicle.service';
+import { PORTAL_STATE_CHIPS, portalHeadline, portalStateView, stepProgress } from '../portal-status.util';
 
-interface PortalDossierRow extends Dossier {
-  processLabel: string;
-  vehicleLabel: string;
-  stepIndex: number;
-  stepTotal: number;
-  message: string;
-  messageIcon: string;
-  needsUpload: boolean;
-  missingDocs: DossierDocument[];
-  /** "≈ N jours restants" — null for terminal statuses or when nothing to estimate from. */
-  remainingDays: number | null;
-}
+/** Same breakpoint as the portal shell's phone layout — below it the detail opens in a bottom sheet. */
+const COMPACT_QUERY = '(max-width: 900px)';
+const PER_PAGE = 100;
+
+const EMPTY_COUNTS: PortalDossierCounts = { tous: 0, en_cours: 0, termine: 0, annule: 0 };
 
 /**
- * Client-role users only hold PortalRead/PortalUpload — they can't call
- * /api/vehicles, /api/process-templates or /api/document-types themselves
- * (403). So unlike the back-office screens, this enriches rows purely from
- * the vehicle/processTemplate/documentTypeLabel the portal endpoint already
- * eager-loads and embeds (see PortalDossierController, DossierResource) —
- * no separate lookups, no forkJoin race to worry about either.
+ * "Mes dossiers" — read-only master-detail: search, vehicle and state filters, sort, and the selected
+ * dossier's progress / pieces / amounts on the right (a bottom sheet on phones). `?dossier=ID` opens one
+ * directly (notifications, the overview's cards).
  */
 @Component({
   selector: 'app-my-dossiers',
-  imports: [RouterLink, DatePipe, EmptyStateComponent, DsCardComponent, DsBadgeComponent],
+  imports: [DsBadgeComponent, EmptyStateComponent, ModalShellComponent, PortalDossierDetailComponent],
   templateUrl: './my-dossiers.component.html',
   styleUrl: './my-dossiers.component.scss',
 })
 export class MyDossiersComponent implements OnInit {
-  private readonly portalDossierService = inject(PortalDossierService);
-  private readonly portalVehicleService = inject(PortalVehicleService);
-  private readonly notifications = inject(NotificationService);
-  protected readonly router = inject(Router);
+  private readonly dossierService = inject(PortalDossierService);
+  private readonly vehicleService = inject(PortalVehicleService);
+  private readonly fichierService = inject(PortalFichierService);
+  private readonly agenceService = inject(PortalAgenceService);
   private readonly route = inject(ActivatedRoute);
-  protected readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly Permission = Permission;
-  protected readonly rows = signal<PortalDossierRow[]>([]);
-  protected readonly meta = signal<PaginationMeta | null>(null);
+  protected readonly chips = PORTAL_STATE_CHIPS;
+  protected readonly timeAgo = timeAgo;
+  protected readonly stateView = portalStateView;
+  protected readonly headline = portalHeadline;
+  protected readonly stepProgress = stepProgress;
+
+  protected readonly compact = signal(window.matchMedia(COMPACT_QUERY).matches);
+
   protected readonly loading = signal(true);
-
+  protected readonly failed = signal(false);
+  protected readonly dossiers = signal<Dossier[]>([]);
+  protected readonly counts = signal<PortalDossierCounts>(EMPTY_COUNTS);
   protected readonly vehicles = signal<Vehicle[]>([]);
-  protected readonly selectedVehicleId = signal<number | null>(null);
-  private readonly avgByTemplate = signal<Map<number, number>>(new Map());
-  protected readonly exporting = signal(false);
+  protected readonly fichiers = signal<Fichier[]>([]);
+  protected readonly agence = signal<AgenceContact | null>(null);
+  private readonly averages = signal<AverageDuration[]>([]);
 
-  protected readonly statusMeta = PORTAL_STATUS_META;
+  protected readonly search = signal('');
+  protected readonly vehicleId = signal<number | null>(null);
+  protected readonly state = signal<ClientDossierState | ''>('');
+  protected readonly order = signal<'recent' | 'ancien'>('recent');
+
+  protected readonly selectedId = signal<number | null>(null);
+  /** The selected dossier when it isn't on the current list (deep link to a filtered-out one). */
+  private readonly extra = signal<Dossier | null>(null);
+  protected readonly sheetOpen = signal(false);
+
+  protected readonly selected = computed(
+    () => this.dossiers().find((d) => d.id === this.selectedId()) ?? (this.extra()?.id === this.selectedId() ? this.extra() : null)
+  );
+  protected readonly selectedAvg = computed(() => {
+    const dossier = this.selected();
+    return dossier ? this.averages().find((a) => a.processTemplateId === dossier.processTemplateId)?.avgDays : undefined;
+  });
+  protected readonly filtersOpen = signal(false);
+  /** Vehicle and state — the two filters inside the "Filtres" dropdown (search and sort stay on the bar). */
+  protected readonly activeFilterCount = computed(() => (this.vehicleId() !== null ? 1 : 0) + (this.state() !== '' ? 1 : 0));
+  protected readonly filtering = computed(() => this.search().trim() !== '' || this.vehicleId() !== null || this.state() !== '');
+
+  @ViewChild('filtersRef') private readonly filtersRef?: ElementRef<HTMLElement>;
+
+  private readonly reload$ = new Subject<void>();
+  private readonly search$ = new Subject<string>();
+
+  constructor() {
+    const query = window.matchMedia(COMPACT_QUERY);
+    const onChange = (e: MediaQueryListEvent) => this.compact.set(e.matches);
+    query.addEventListener('change', onChange);
+    this.destroyRef.onDestroy(() => query.removeEventListener('change', onChange));
+  }
 
   ngOnInit(): void {
-    // Pre-filter when arriving from Overview/Mes véhicules "Ses dossiers" links (?vehicleId=…).
-    const vehicleIdParam = this.route.snapshot.queryParamMap.get('vehicleId');
-    if (vehicleIdParam) {
-      this.selectedVehicleId.set(Number(vehicleIdParam));
-    }
-    this.load();
-    this.portalVehicleService.list().subscribe((vehicles) => this.vehicles.set(vehicles));
-    this.portalDossierService.averageDurations().subscribe((response) => {
-      this.avgByTemplate.set(new Map(response.data.map((d) => [d.processTemplateId, d.avgDays])));
-      // Re-derive estimates for rows that arrived before the averages did.
-      this.rows.update((rows) => rows.map((row) => ({ ...row, remainingDays: this.estimateRemainingDays(row) })));
-    });
-  }
-
-  protected onVehicleFilterChange(value: string): void {
-    this.selectedVehicleId.set(value ? Number(value) : null);
-    this.load();
-  }
-
-  protected exportPdf(): void {
-    this.exporting.set(true);
-    this.portalDossierService.exportPdf().subscribe({
-      next: (blob) => {
-        this.exporting.set(false);
-        downloadBlob(blob, `mes-dossiers_${new Date().toISOString().slice(0, 10)}.pdf`);
-      },
-      error: () => {
-        this.exporting.set(false);
-        this.notifications.error('Impossible de générer le récapitulatif PDF.');
-      },
-    });
-  }
-
-  /** Widget "Refaire une demande similaire" — the card itself is a role="link" div (not a real
-   * <a>, see template), so this button is a valid sibling; the template stops propagation on
-   * click so this navigation doesn't also trigger the card's own click-to-detail handler. */
-  protected redoRequest(dossier: PortalDossierRow): void {
-    this.router.navigate(['/portal/demande'], {
-      queryParams: { vehicleId: dossier.vehicleId, processTemplateId: dossier.processTemplateId },
-    });
-  }
-
-  protected isFinalise(row: PortalDossierRow): boolean {
-    return row.statut === DossierStatus.Finalise;
-  }
-
-  private load(): void {
-    this.loading.set(true);
-    this.portalDossierService.list({ per_page: 20, vehicle_id: this.selectedVehicleId() ?? undefined }).subscribe({
-      next: (response) => {
-        this.rows.set(response.data.map((dossier) => this.enrichRow(dossier)));
-        this.meta.set(response.meta);
+    this.reload$
+      .pipe(
+        tap(() => this.loading.set(true)),
+        switchMap(() =>
+          this.dossierService
+            .list({
+              per_page: PER_PAGE,
+              search: this.search().trim() || undefined,
+              vehicle_id: this.vehicleId() ?? undefined,
+              state: this.state() || undefined,
+              order: this.order(),
+            })
+            .pipe(catchError(() => of(null)))
+        ),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe((page) => {
         this.loading.set(false);
-      },
-      error: () => {
-        this.loading.set(false);
-        this.notifications.error('Impossible de charger vos dossiers.');
-      },
+        this.failed.set(page === null);
+        if (!page) {
+          return;
+        }
+        this.dossiers.set(page.data);
+        this.counts.set(page.meta.counts ?? EMPTY_COUNTS);
+        this.ensureSelection();
+      });
+
+    this.search$
+      .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+      .subscribe((value) => {
+        this.search.set(value);
+        this.reload$.next();
+      });
+
+    forkJoin({
+      vehicles: this.vehicleService.list().pipe(catchError(() => of([] as Vehicle[]))),
+      fichiers: this.fichierService.listAll().pipe(catchError(() => of([] as Fichier[]))),
+      averages: this.dossierService.averageDurations().pipe(catchError(() => of({ data: [] as AverageDuration[] }))),
+    })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(({ vehicles, fichiers, averages }) => {
+        this.vehicles.set(vehicles);
+        this.fichiers.set(fichiers);
+        this.averages.set(averages.data);
+      });
+    this.agenceService.get().pipe(catchError(() => of(null)), takeUntilDestroyed(this.destroyRef)).subscribe((a) => this.agence.set(a));
+
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const id = Number(params.get('dossier'));
+      if (id && id !== this.selectedId()) {
+        this.selectedId.set(id);
+        this.sheetOpen.set(this.compact());
+        if (!this.dossiers().some((d) => d.id === id)) {
+          this.dossierService.get(id).pipe(catchError(() => of(null))).subscribe((d) => this.extra.set(d));
+        }
+      }
     });
+
+    this.reload$.next();
   }
 
-  private estimateRemainingDays(dossier: Dossier): number | null {
-    return estimateRemainingDays(dossier, this.avgByTemplate().get(dossier.processTemplateId));
+  protected onSearch(value: string): void {
+    this.search$.next(value);
   }
 
-  private enrichRow(dossier: Dossier): PortalDossierRow {
-    const steps = dossier.processTemplate?.etapes ?? [];
-    const stepIndex = Math.max(0, steps.findIndex((s) => s.code === dossier.etapeCourante));
-    const currentStepLabel = steps[stepIndex]?.label ?? dossier.etapeCourante;
+  protected clearSearch(input: HTMLInputElement): void {
+    input.value = '';
+    this.search$.next('');
+  }
 
-    const missingDocs = dossier.documents.filter((d) => d.statut === 'manquant' || d.statut === 'rejete');
-    const needsUpload = dossier.statut === DossierStatus.EnAttenteClient && missingDocs.length > 0;
+  protected toggleFiltersPanel(): void {
+    this.filtersOpen.update((v) => !v);
+  }
 
-    let message: string;
-    let messageIcon: string;
+  protected onVehicleChange(value: string): void {
+    this.vehicleId.set(value ? Number(value) : null);
+    this.reload$.next();
+  }
 
-    if (dossier.statut === DossierStatus.Finalise) {
-      const closedDate = dossier.dateCloture ? new Date(dossier.dateCloture).toLocaleDateString('fr-FR') : '';
-      message = `Dossier finalisé${closedDate ? ' le ' + closedDate : ''}.`;
-      messageIcon = 'fas fa-check-circle';
-    } else if (dossier.statut === DossierStatus.Annule) {
-      message = 'Ce dossier a été annulé.';
-      messageIcon = 'fas fa-info-circle';
-    } else if (dossier.statut === DossierStatus.Rejete) {
-      const rejetEvent = [...dossier.historique].reverse().find((e) => e.type === 'rejet');
-      message = rejetEvent?.libelle ?? 'Cette demande a été rejetée.';
-      messageIcon = 'fas fa-times-circle';
-    } else if (needsUpload) {
-      const labels = missingDocs.map((d) => d.documentTypeLabel ?? 'document').join(', ');
-      message = `Merci de téléverser : ${labels}.`;
-      messageIcon = 'fas fa-file-upload';
-    } else {
-      message = `Étape en cours : ${currentStepLabel} — aucune action de votre part.`;
-      messageIcon = 'fas fa-info-circle';
+  protected onStateChange(value: string): void {
+    this.state.set(value as ClientDossierState | '');
+    this.reload$.next();
+  }
+
+  protected clearFilters(): void {
+    this.vehicleId.set(null);
+    this.state.set('');
+    this.reload$.next();
+  }
+
+  @HostListener('document:click', ['$event.target'])
+  protected onDocumentClick(target: EventTarget | null): void {
+    if (this.filtersOpen() && target instanceof Node && !this.filtersRef?.nativeElement.contains(target)) {
+      this.filtersOpen.set(false);
     }
+  }
 
-    const vehicle = dossier.vehicle;
+  @HostListener('document:keydown.escape')
+  protected onEscape(): void {
+    this.filtersOpen.set(false);
+  }
 
-    return {
-      ...dossier,
-      processLabel: dossier.processTemplate?.label ?? 'Dossier',
-      vehicleLabel: vehicle ? `${vehicle.marque} ${vehicle.modele}${vehicle.immatriculation ? ' · ' + vehicle.immatriculation : ''}` : '',
-      stepIndex,
-      stepTotal: steps.length,
-      message,
-      messageIcon,
-      needsUpload,
-      missingDocs,
-      remainingDays: this.estimateRemainingDays(dossier),
-    };
+  protected setOrder(value: string): void {
+    this.order.set(value === 'ancien' ? 'ancien' : 'recent');
+    this.reload$.next();
+  }
+
+  protected resetFilters(searchInput: HTMLInputElement): void {
+    searchInput.value = '';
+    this.search.set('');
+    this.vehicleId.set(null);
+    this.state.set('');
+    this.reload$.next();
+  }
+
+  protected chipCount(value: ClientDossierState | ''): number {
+    return value === '' ? this.counts().tous : this.counts()[value];
+  }
+
+  protected select(dossier: Dossier): void {
+    this.selectedId.set(dossier.id);
+    this.sheetOpen.set(this.compact());
+    this.router.navigate([], { queryParams: { dossier: dossier.id }, queryParamsHandling: 'merge', replaceUrl: true });
+  }
+
+  protected closeSheet(): void {
+    this.sheetOpen.set(false);
+  }
+
+  protected vehicleLabel(vehicle: Vehicle): string {
+    return vehicle.immatriculation || `${vehicle.marque} ${vehicle.modele}`.trim();
+  }
+
+  /** One cell per étape of the démarche, filled up to (and including) the current one. */
+  protected segments(dossier: Dossier): boolean[] {
+    const p = stepProgress(dossier);
+    return p ? Array.from({ length: p.total }, (_, i) => i < p.index) : [];
+  }
+
+  /** Under "Avancement": the current étape, or the closing date once the dossier is over. */
+  protected progressLabel(dossier: Dossier): string {
+    const closed = this.shortDate(dossier.dateCloture ?? dossier.updatedAt);
+    switch (dossier.statut) {
+      case DossierStatus.Finalise:
+        return `Terminé le ${closed}`;
+      case DossierStatus.Annule:
+        return `Annulé le ${closed}`;
+      case DossierStatus.Rejete:
+        return `Rejeté le ${closed}`;
+      default:
+        return stepProgress(dossier)?.label ?? '—';
+    }
+  }
+
+  /** dd/MM/yyyy — explicit, the app-wide DatePipe locale isn't French. */
+  protected shortDate(iso: string): string {
+    return new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  }
+
+  /** On wide screens the panel always shows something: keep the current selection or fall back to the first row. */
+  private ensureSelection(): void {
+    if (this.compact()) {
+      return;
+    }
+    const list = this.dossiers();
+    if (list.length > 0 && !list.some((d) => d.id === this.selectedId()) && this.extra()?.id !== this.selectedId()) {
+      this.selectedId.set(list[0].id);
+    }
   }
 }

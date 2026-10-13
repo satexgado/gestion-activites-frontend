@@ -5,19 +5,14 @@ import { environment } from '../../../../environments/environment';
 import { Titulaire } from '../../../core/models/titulaire/titulaire.model';
 
 /**
- * Client-portal titulaire access — gated server-side to titulaires that have at least
- * one vehicle managed by the authenticated client (see PortalTitulaireController).
+ * Client-portal titulaire access — read-only, flat and unpaginated (a client manages a handful of titulaires),
+ * scoped server-side to the authenticated user's client_id. The connected client's own row comes first (`isSelf`).
  */
 @Injectable({ providedIn: 'root' })
 export class PortalTitulaireService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = environment.apiUrl;
 
-  get(id: number): Observable<Titulaire> {
-    return this.http.get<Titulaire>(`${this.apiUrl}/portal/titulaires/${id}`);
-  }
-
-  /** Third-party titulaires linked to one of the client's own vehicles — excludes the client's own self-titulaire row (see index()). */
   list(): Observable<Titulaire[]> {
     return this.http.get<Titulaire[]>(`${this.apiUrl}/portal/titulaires`);
   }

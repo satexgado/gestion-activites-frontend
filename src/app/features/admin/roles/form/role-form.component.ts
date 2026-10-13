@@ -7,7 +7,7 @@ import { NotificationService } from '../../../../core/services/notification.serv
 import { RolePayload } from '../../../../core/models/admin/role.model';
 import { groupPermissionsByCatalog, PermissionGroup } from '../../../../core/utils/permission-group.util';
 import { DsCardComponent } from '../../../../design-system/ui/ds-card/ds-card.component';
-import { HelpTooltipComponent } from '../../../../shared';
+import { HelpTooltipComponent } from '../../../../shared/ui/help-tooltip/help-tooltip.component';
 
 @Component({
   selector: 'app-role-form',

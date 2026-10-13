@@ -1486,3 +1486,17 @@ ds-card.section-card {
   box-shadow: var(--shadow-sm);
   transition: transform .15s ease;
 }
+
+// ---- Phones: 16px text in form fields ----
+// iOS Safari zooms the whole page when a field with a computed font-size under 16px takes focus
+// (--text-sm is 13px). Kept at the very end of the file so these same-specificity rules win over
+// the 13px declarations above; page zoom itself stays enabled (no maximum-scale in the viewport).
+@media (pointer: coarse), (max-width: 768px) {
+  .input,
+  .select,
+  .toolbar__input,
+  .sort-control select,
+  .filters__field select {
+    font-size: 16px;
+  }
+}

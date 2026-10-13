@@ -1,6 +1,8 @@
 import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { debouncedAction } from '../../../core/utils/debounced-action.util';
+import { Subscription } from 'rxjs';
 import { RouterLink } from '@angular/router';
-import { EmptyStateComponent } from '../../../shared';
+import { EmptyStateComponent } from '../../../shared/ui/empty-state/empty-state.component';
 import { DocumentTypeService } from '../data/document-type.service';
 import { DocumentType } from '../../../core/models/document-type/document-type.model';
 import { DocumentTypeFilter } from '../../../core/models/document-type/document-type-filter.model';
@@ -54,9 +56,15 @@ export class DocumentTypeListComponent implements OnInit, OnDestroy {
 
   protected onSearch(value: string): void {
     this.search.set(value);
+    this.runSearch();
+  }
+
+  /** One request ~250 ms after the last keystroke, not one per keystroke. */
+  private readonly runSearch = debouncedAction(() => {
+    const value = this.search();
     this.filter = { ...this.filter, search: value, page: 1 };
     this.load();
-  }
+  });
 
   protected onPageChange(page: number): void {
     this.filter = { ...this.filter, page };
@@ -107,9 +115,12 @@ export class DocumentTypeListComponent implements OnInit, OnDestroy {
       });
   }
 
+  private loadSub?: Subscription;
+
   private load(restoreScroll = false): void {
     this.loading.set(true);
-    this.documentTypeService.list(this.filter).subscribe({
+    this.loadSub?.unsubscribe();
+    this.loadSub = this.documentTypeService.list(this.filter).subscribe({
       next: (response) => {
         const visible = response.data.filter((r) => !this.undoToast.isPending(`document-types:${r.id}`));
         this.rows.set(visible);

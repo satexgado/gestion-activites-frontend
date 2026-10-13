@@ -1,31 +1,76 @@
-<div class="portal-greeting" data-tour="vehicules-page">
-  <div>
-    <h1 class="text-3xl">Mes véhicules</h1>
-    <p class="text-base portal-greeting__sub">Carte grise, contrôle technique et assurance, échéance par échéance.</p>
-  </div>
+<div class="mv" data-tour="vehicules-page" [class.mv--compact]="compact()">
+  <section class="mv__list-col" aria-label="Liste de vos véhicules">
+    <header class="mv__tools">
+      <h1 class="mv__title">Mes véhicules</h1>
+      @if (compact()) {
+        <app-fleet-switch />
+      }
+      <div class="mv__search">
+        <i class="fas fa-search" aria-hidden="true"></i>
+        <input
+          #searchInput
+          type="search"
+          class="mv__search-input"
+          placeholder="Marque, modèle, plaque, titulaire…"
+          aria-label="Rechercher un véhicule"
+          autocomplete="off"
+          (input)="onSearch(searchInput.value)"
+        />
+      </div>
+    </header>
+
+    <div class="mv__rows">
+      @if (loading()) {
+        @for (i of [1, 2, 3]; track i) {
+          <div class="mv-row mv-row--skeleton"></div>
+        }
+      } @else if (failed()) {
+        <app-empty-state icon="fas fa-exclamation-triangle" title="Chargement impossible" message="Vos véhicules n'ont pas pu être chargés. Réessayez dans un instant." />
+      } @else if (vehicles().length === 0) {
+        <app-empty-state icon="fas fa-car" title="Aucun véhicule pour le moment" message="Vos véhicules apparaîtront ici dès que l'agence en aura enregistré un pour vous." />
+      } @else if (filtered().length === 0) {
+        <app-empty-state icon="fas fa-search" title="Aucun véhicule ne correspond" message="Modifiez votre recherche." />
+      } @else {
+        <ul class="mv__ul">
+          @for (v of filtered(); track v.id) {
+            <li>
+              <button type="button" class="mv-row" [class.mv-row--active]="!compact() && v.id === selectedId()" [attr.aria-current]="v.id === selectedId() ? 'true' : null" (click)="select(v)">
+                <span class="mv-row__icon" aria-hidden="true"><i [class]="typeIcon(v.type)"></i></span>
+                <span class="mv-row__text">
+                  <span class="mv-row__name">{{ title(v) }}</span>
+                  <span class="text-xs mv-row__meta">
+                    @if (v.immatriculation) { <span class="mono">{{ v.immatriculation }}</span> · }
+                    {{ typeLabel(v.type) }}
+                  </span>
+                </span>
+                @if (worstTone(v); as tone) {
+                  <span class="mv-dot mv-dot--{{ tone }}" [attr.title]="tone === 'danger' ? 'Une échéance est dépassée' : tone === 'warning' ? 'Une échéance approche' : 'Échéances à jour'">
+                    <span class="sr-only">{{ tone === 'danger' ? 'Une échéance est dépassée' : tone === 'warning' ? 'Une échéance approche' : 'Échéances à jour' }}</span>
+                  </span>
+                }
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  </section>
+
+  @if (!compact()) {
+    <section class="mv__detail" aria-label="Fiche du véhicule">
+      @if (selected(); as v) {
+        <app-portal-vehicle-fiche [vehicle]="v" [dossiers]="selectedDossiers()" />
+      } @else if (!loading() && vehicles().length > 0) {
+        <app-empty-state icon="fas fa-car" title="Sélectionnez un véhicule" message="Sa fiche, ses échéances et ses démarches s'afficheront ici." />
+      }
+    </section>
+  }
 </div>
 
-@if (loading()) {
-  <div class="vehicle-cards">
-    @for (i of [1, 2]; track i) {
-      <ds-card class="vehicle-card">
-        <span class="skeleton skeleton--text skeleton--vehicle-title"></span>
-        <span class="skeleton skeleton--text skeleton--vehicle-sub"></span>
-      </ds-card>
+@if (compact()) {
+  <app-modal-shell [open]="sheetOpen() && !!selected()" title="Fiche du véhicule" size="sheet" (closed)="closeSheet()">
+    @if (selected(); as v) {
+      <app-portal-vehicle-fiche [vehicle]="v" [dossiers]="selectedDossiers()" />
     }
-  </div>
-} @else if (vehicles().length === 0) {
-  <app-empty-state
-    icon="fas fa-car"
-    title="Aucun véhicule"
-    message="Vos véhicules apparaîtront ici dès qu'un dossier ou une demande y fera référence."
-  />
-} @else {
-  <div class="vehicle-cards">
-    @for (vehicle of vehicles(); track vehicle.id) {
-      <ds-card class="vehicle-card">
-        <app-vehicle-card [vehicle]="vehicle" (vehicleUpdated)="onVehicleUpdated($event)" />
-      </ds-card>
-    }
-  </div>
+  </app-modal-shell>
 }

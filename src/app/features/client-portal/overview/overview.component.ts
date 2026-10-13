@@ -1,197 +1,122 @@
-import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
-import { PortalDossierService } from '../data/portal-dossier.service';
-import { PortalVehicleService } from '../data/portal-vehicle.service';
+import { RouterLink } from '@angular/router';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { AuthService } from '../../../core/services/auth.service';
-import { Permission } from '../../../core/models/auth/permission.enum';
-import { NotificationService } from '../../../core/services/notification.service';
-import { Dossier, DossierDocument, DossierStatus } from '../../../core/models/dossier/dossier.model';
-import { Vehicle } from '../../../core/models/vehicle/vehicle.model';
-import { PaginationMeta } from '../../../core/models/common/pagination.model';
-import { formatFcfa } from '../../../core/utils/currency.util';
+import { Dossier } from '../../../core/models/dossier/dossier.model';
+import { Vehicle, VehicleEcheance } from '../../../core/models/vehicle/vehicle.model';
 import { expiryStatus } from '../../../core/utils/expiry-status.util';
-import { portalStatusLabel, portalStatusVariant } from '../portal-status.util';
-import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
+import { timeAgo } from '../../../core/utils/time-ago.util';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
-import { EmptyStateComponent, PreviewDrawerComponent } from '../../../shared';
-import { VehicleCardComponent } from '../vehicle-card/vehicle-card.component';
+import { EmptyStateComponent } from '../../../shared/ui/empty-state/empty-state.component';
+import { AgenceContact, PortalAgenceService } from '../data/portal-agence.service';
+import { AverageDuration, PortalDossierService } from '../data/portal-dossier.service';
+import { PortalVehicleService } from '../data/portal-vehicle.service';
+import { estimateRemainingDays } from '../portal-estimate.util';
+import { portalHeadline, portalStateView, stepProgress } from '../portal-status.util';
+import { isOngoing, overviewSummary } from '../portal-summary.util';
 
-interface OverviewDossierRow extends Dossier {
-  needsUpload: boolean;
-  missingDocs: DossierDocument[];
-  processLabel: string;
-  stepIndex: number;
-  stepTotal: number;
-}
-
-interface UpcomingEcheance {
-  documentTypeId: number;
-  documentTypeLabel: string;
-  dateExpiration: string;
-  vehicleLabel: string;
-  vehicleId: number;
+interface VehicleCard {
+  vehicle: Vehicle;
+  /** The dossier currently being handled for this vehicle (most recent first), if any. */
+  current: Dossier | null;
+  progress: ReturnType<typeof stepProgress>;
+  remainingDays: number | null;
+  /** Other démarches under way on the same vehicle (only the most recent is detailed on the card). */
+  otherOngoing: number;
+  finishedCount: number;
+  echeances: { label: string; date: string; tone: ReturnType<typeof expiryStatus>['variant'] }[];
 }
 
 /**
- * Landing screen of the redesigned Portail client — "Vue d'ensemble". A real
- * dashboard: 4 KPI cards (dossiers actifs / pièces à fournir / véhicules /
- * total dû), then "Démarches en cours" (recent dossiers, clickable) and
- * "Échéances à venir" (vehicle échéances, soonest first — clicking one opens
- * a drawer with that vehicle's full card, same as Mes véhicules) side by side.
+ * "Vue d'ensemble" — the client's landing page: a one-line summary, one card per vehicle with the
+ * démarche under way, and the agency's contact. Read-only: cards link to the dossier in "Mes dossiers".
  */
 @Component({
   selector: 'app-portal-overview',
-  imports: [RouterLink, DatePipe, DsCardComponent, DsBadgeComponent, EmptyStateComponent, PreviewDrawerComponent, VehicleCardComponent],
+  imports: [RouterLink, DsBadgeComponent, EmptyStateComponent],
   templateUrl: './overview.component.html',
   styleUrl: './overview.component.scss',
 })
 export class OverviewComponent implements OnInit {
-  private readonly portalDossierService = inject(PortalDossierService);
-  private readonly portalVehicleService = inject(PortalVehicleService);
-  protected readonly authService = inject(AuthService);
-  private readonly notifications = inject(NotificationService);
-  protected readonly router = inject(Router);
+  private readonly dossierService = inject(PortalDossierService);
+  private readonly vehicleService = inject(PortalVehicleService);
+  private readonly agenceService = inject(PortalAgenceService);
+  private readonly authService = inject(AuthService);
 
-  protected readonly Permission = Permission;
-  protected readonly rows = signal<OverviewDossierRow[]>([]);
-  protected readonly meta = signal<PaginationMeta | null>(null);
-  protected readonly vehicles = signal<Vehicle[]>([]);
   protected readonly loading = signal(true);
+  protected readonly failed = signal(false);
+  protected readonly dossiers = signal<Dossier[]>([]);
+  protected readonly vehicles = signal<Vehicle[]>([]);
+  protected readonly agence = signal<AgenceContact | null>(null);
+  private readonly averages = signal<AverageDuration[]>([]);
 
   protected readonly firstName = (this.authService.currentUser?.name ?? '').split(' ')[0];
-  protected readonly formatFcfa = formatFcfa;
-  protected readonly statusLabel = portalStatusLabel;
-  protected readonly statusVariant = portalStatusVariant;
-  protected readonly DossierStatus = DossierStatus;
+  protected readonly timeAgo = timeAgo;
+  protected readonly stateView = portalStateView;
+  protected readonly headline = portalHeadline;
 
-  /** KPI "Dossiers actifs" — everything except cancelled/rejected. */
-  protected readonly activeDossiers = computed(() =>
-    this.rows().filter((row) => row.statut !== DossierStatus.Annule && row.statut !== DossierStatus.Rejete)
-  );
+  protected readonly summary = computed(() => overviewSummary(this.dossiers()));
 
-  /** KPI "Pièces à fournir" + row highlight in "Démarches en cours". */
-  protected readonly actionRequired = computed(() => this.rows().filter((row) => row.needsUpload));
-
-  /** KPI "Total dû". */
-  protected readonly totalDue = computed(() => this.rows().reduce((sum, row) => sum + (row.resteDue ?? 0), 0));
-
-  /** "Démarches en cours" — most recent dossiers, cancelled/rejected excluded (nothing actionable to show there). */
-  protected readonly recentDossiers = computed(() => this.activeDossiers().slice(0, 5));
-
-  /** "Échéances à venir" — every vehicle échéance with a date, soonest first. */
-  protected readonly upcomingEcheances = computed<UpcomingEcheance[]>(() =>
-    this.vehicles()
-      .flatMap((vehicle) =>
-        (vehicle.echeances ?? [])
-          .filter((echeance) => echeance.dateExpiration)
-          .map((echeance) => ({
-            documentTypeId: echeance.documentTypeId,
-            documentTypeLabel: echeance.documentTypeLabel,
-            dateExpiration: echeance.dateExpiration!,
-            vehicleLabel: `${vehicle.marque} ${vehicle.modele}${vehicle.immatriculation ? ' · ' + vehicle.immatriculation : ''}`,
-            vehicleId: vehicle.id,
-          }))
-      )
-      .sort((a, b) => a.dateExpiration.localeCompare(b.dateExpiration))
-      .slice(0, 5)
-  );
-
-  /** "Échéances à venir" row click → drawer showing that vehicle's full card (same as Mes véhicules). */
-  protected readonly selectedVehicle = signal<Vehicle | null>(null);
+  protected readonly cards = computed<VehicleCard[]>(() => {
+    const dossiers = this.dossiers();
+    return this.vehicles()
+      .map((vehicle) => {
+        const own = dossiers.filter((d) => d.vehicleId === vehicle.id);
+        const current = own.find(isOngoing) ?? null;
+        const avg = current ? this.averages().find((a) => a.processTemplateId === current.processTemplateId)?.avgDays : undefined;
+        return {
+          vehicle,
+          current,
+          progress: current ? stepProgress(current) : null,
+          remainingDays: current ? estimateRemainingDays(current, avg) : null,
+          otherOngoing: Math.max(0, own.filter(isOngoing).length - 1),
+          finishedCount: own.filter((d) => d.clientState === 'termine').length,
+          echeances: (vehicle.echeances ?? []).filter((e) => e.dateExpiration).map((e) => this.echeanceView(e)),
+        };
+      })
+      // Vehicles with something happening first, then the others.
+      .sort((a, b) => Number(!!b.current) - Number(!!a.current));
+  });
 
   ngOnInit(): void {
-    this.loading.set(true);
-    this.portalDossierService.list({ per_page: 20 }).subscribe({
-      next: (response) => {
-        this.rows.set(response.data.map((dossier) => this.enrichRow(dossier)));
-        this.meta.set(response.meta);
+    forkJoin({
+      dossiers: this.dossierService.list({ per_page: 100 }),
+      vehicles: this.vehicleService.list(),
+      averages: this.dossierService.averageDurations().pipe(catchError(() => of({ data: [] as AverageDuration[] }))),
+    }).subscribe({
+      next: ({ dossiers, vehicles, averages }) => {
+        this.dossiers.set(dossiers.data);
+        this.vehicles.set(vehicles);
+        this.averages.set(averages.data);
         this.loading.set(false);
       },
       error: () => {
+        this.failed.set(true);
         this.loading.set(false);
-        this.notifications.error('Impossible de charger le résumé de vos dossiers.');
       },
     });
-    this.portalVehicleService.list().subscribe((vehicles) => this.vehicles.set(vehicles));
+    this.agenceService.get().pipe(catchError(() => of(null))).subscribe((agence) => this.agence.set(agence));
   }
 
-  protected openVehicleDrawer(echeance: UpcomingEcheance): void {
-    this.selectedVehicle.set(this.vehicles().find((v) => v.id === echeance.vehicleId) ?? null);
+  protected vehicleTitle(vehicle: Vehicle): string {
+    return `${vehicle.marque} ${vehicle.modele}`.trim();
   }
 
-  protected closeVehicleDrawer(): void {
-    this.selectedVehicle.set(null);
+  protected progressPercent(card: VehicleCard): number {
+    return card.progress ? Math.round((card.progress.index / card.progress.total) * 100) : 0;
   }
 
-  protected onVehicleUpdated(updated: Vehicle): void {
-    this.vehicles.update((list) => list.map((v) => (v.id === updated.id ? updated : v)));
-    this.selectedVehicle.set(updated);
+  protected whatsappUrl(number: string): string {
+    return `https://wa.me/${number.replace(/\D/g, '')}`;
   }
 
-  protected isFinalise(row: OverviewDossierRow): boolean {
-    return row.statut === DossierStatus.Finalise;
-  }
-
-  /**
-   * Parses either a plain date ("2026-07-15", échéances) or a full ISO
-   * datetime ("2026-05-28T00:00:00.000000Z", dossier.dateCloture) as a local
-   * date — appending a bare time to an already-timestamped string produces
-   * an invalid Date, which is why this can't just always concatenate.
-   */
-  private toLocalDate(dateIso: string): Date {
-    return new Date(dateIso.includes('T') ? dateIso : `${dateIso}T00:00:00`);
-  }
-
-  /** Day + short month, e.g. "14 sept." — this app's global DatePipe locale isn't French, so formatted explicitly rather than via the `date` pipe. */
-  protected formatShortDate(dateIso: string): string {
-    const date = this.toLocalDate(dateIso);
-    const month = new Intl.DateTimeFormat('fr-FR', { month: 'short' }).format(date);
-    return `${date.getDate()} ${month}`;
-  }
-
-  /** Day-of-month for the calendar-style date badge, e.g. "14". */
-  protected dayNumber(dateIso: string): string {
-    return String(this.toLocalDate(dateIso).getDate()).padStart(2, '0');
-  }
-
-  /** Uppercase month abbreviation for the date badge, e.g. "SEPT". */
-  protected monthAbbrev(dateIso: string): string {
-    const date = this.toLocalDate(dateIso);
-    return new Intl.DateTimeFormat('fr-FR', { month: 'short' }).format(date).replace('.', '').toUpperCase();
-  }
-
-  /** Date-badge color tier — success and "no status" both read as the calm neutral tier here. */
-  protected badgeTone(dateIso: string): 'danger' | 'warning' | 'neutral' {
-    const variant = expiryStatus(dateIso).variant;
-    return variant === 'danger' || variant === 'warning' ? variant : 'neutral';
-  }
-
-  /** Wording follows urgency: overdue → just the document name, soon → "à renouveler", comfortable → "à jour jusqu'au". */
-  protected echeanceLabel(echeance: UpcomingEcheance): string {
-    const tone = this.badgeTone(echeance.dateExpiration);
-    if (tone === 'danger') {
-      return echeance.documentTypeLabel;
-    }
-    if (tone === 'warning') {
-      return `${echeance.documentTypeLabel} à renouveler`;
-    }
-    return `${echeance.documentTypeLabel} à jour jusqu'au`;
-  }
-
-  private enrichRow(dossier: Dossier): OverviewDossierRow {
-    const missingDocs = dossier.documents.filter((d) => d.statut === 'manquant' || d.statut === 'rejete');
-    const needsUpload = dossier.statut === DossierStatus.EnAttenteClient && missingDocs.length > 0;
-    const steps = dossier.processTemplate?.etapes ?? [];
-    const stepIndex = Math.max(0, steps.findIndex((s) => s.code === dossier.etapeCourante));
-
+  private echeanceView(echeance: VehicleEcheance): VehicleCard['echeances'][number] {
+    const [year, month, day] = (echeance.dateExpiration as string).split('-');
     return {
-      ...dossier,
-      needsUpload,
-      missingDocs,
-      processLabel: dossier.processTemplate?.label ?? 'Dossier',
-      stepIndex,
-      stepTotal: steps.length,
+      label: echeance.documentTypeLabel,
+      date: `${day}/${month}/${year}`,
+      tone: expiryStatus(echeance.dateExpiration).variant,
     };
   }
 }

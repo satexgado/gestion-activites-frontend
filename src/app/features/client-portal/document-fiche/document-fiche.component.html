@@ -1,0 +1,47 @@
+@let f = fichier();
+  <article class="pdoc-prev">
+    <header class="pdoc-prev__head">
+      <h2 class="pdoc-prev__name">{{ typeLabel() }}</h2>
+      <p class="text-sm pdoc-prev__sub">
+        {{ f.nomOriginal }} · {{ formatBytes(f.taille) }} · ajouté le {{ f.createdAt | date: 'dd/MM/yyyy' }}
+      </p>
+      @if (status() || expiry()) {
+        <p class="pdoc-prev__badges">
+          @if (status(); as s) {
+            <ds-badge [variant]="statusView(s).variant">{{ statusView(s).label }}</ds-badge>
+          }
+          @if (expiry(); as e) {
+            <ds-badge [variant]="e.variant">{{ e.label }}</ds-badge>
+          }
+        </p>
+      }
+    </header>
+
+    <div class="pdoc-prev__viewer">
+      <app-fichier-inline-preview [fichier]="f" [blobSource]="blobSource" />
+    </div>
+
+    @if (f.usages?.length) {
+      <section class="pdoc-prev__section">
+        <h3 class="pdoc-prev__title">Utilisé dans</h3>
+        <ul class="pdoc-prev__usages">
+          @for (u of f.usages; track $index) {
+            <li class="pdoc-prev__usage">
+              @if (u.dossierId) {
+                <a [routerLink]="['/portal/dossiers']" [queryParams]="{ dossier: u.dossierId }">{{ usageLabel(u) }}</a>
+              } @else {
+                <span>{{ usageLabel(u) }}</span>
+              }
+              @if (u.statut === 'valide') {
+                <ds-badge variant="success">Validée</ds-badge>
+              } @else if (u.statut === 'en_attente') {
+                <ds-badge variant="info">En vérification</ds-badge>
+              } @else if (u.statut === 'rejete') {
+                <ds-badge variant="danger">Refusée</ds-badge>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  </article>

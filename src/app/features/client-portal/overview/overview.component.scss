@@ -1,196 +1,194 @@
-.portal-greeting {
+.ov {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-6);
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-4);
-  margin-bottom: var(--space-6);
+  flex-direction: column;
+  gap: var(--space-6);
 
-  h1 {
-    margin: 0 0 var(--space-2);
-    font-weight: var(--font-weight-extrabold);
-    letter-spacing: -0.02em;
-    color: var(--color-text-primary);
+  @media (max-width: 768px) {
+    padding: var(--space-5) var(--space-4);
+    gap: var(--space-5);
   }
 }
 
-.portal-greeting__sub {
+.ov__title {
   margin: 0;
-  color: var(--color-text-secondary);
-}
-
-.portal-greeting__actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-}
-
-// ---- KPI stat-card row — the "vrai tableau de bord" summary ----
-// Fixed column counts, not `auto-fit`/`minmax` — auto-fit's silent per-width
-// recalculation is what produced the 3-cards-then-1-orphan split reported at
-// ~780-850px (3× 180px card fits before the 4th wraps alone). See the
-// @media (max-width: 900px) override below for the narrower tiers.
-.kpi-row {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: var(--space-4);
-  margin-bottom: var(--space-6);
-}
-
-.kpi-card-link {
-  text-decoration: none;
-  color: inherit;
-  display: block;
-}
-
-ds-card.kpi-card {
-  transition: box-shadow 0.15s ease, border-color 0.15s ease;
-}
-
-.kpi-card-link:hover ds-card.kpi-card {
-  border-color: var(--color-accent);
-  box-shadow: var(--shadow);
-}
-
-ds-card.kpi-card--warning .kpi-card__value,
-ds-card.kpi-card--warning .kpi-card__icon,
-ds-card.kpi-card--warning .kpi-card__label {
-  color: var(--color-warning-text);
-}
-
-// Same label-left/icon-right header row as the back-office dashboard's KPI
-// cards (dashboard.component.scss) — `.kpi-card__top` is a real element this
-// template owns directly (unlike `ds-card`'s own inner wrapper div, which
-// can't be styled from outside), so a genuine flex row works here.
-.kpi-card__top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: var(--space-3);
-}
-
-.kpi-card__label {
-  color: var(--color-text-secondary);
-  font-weight: var(--font-weight-medium);
-}
-
-.kpi-card__icon {
-  color: var(--color-accent);
-  font-size: var(--text-lg);
-}
-
-.kpi-card__value {
-  display: block;
-  font-weight: var(--font-weight-extrabold);
-  color: var(--color-text-primary);
-  letter-spacing: -0.01em;
-  overflow-wrap: break-word;
-}
-
-.skeleton--kpi-value { display: block; width: 60%; height: 28px; }
-.skeleton--kpi-label { display: block; width: 60%; }
-.skeleton--kpi-icon { display: block; width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0; }
-
-// ---- Widget banners (Action requise / Renouvellement) — moved from
-// my-dossiers.component.scss verbatim, same tint vocabulary as .dossier-card__message. ----
-.portal-banner {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border-radius: var(--radius-md);
-  margin-bottom: var(--space-4);
-  max-width: 640px;
-}
-
-.portal-banner--action {
-  background: var(--color-warning-tint);
-  color: var(--color-warning-text);
-}
-
-.portal-banner--info {
-  background: var(--color-info-tint);
-  color: var(--color-info-text);
-}
-
-.portal-banner__icon {
-  flex-shrink: 0;
-  margin-top: 3px;
-}
-
-.portal-banner__body {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.portal-banner__title {
+  font-size: var(--text-2xl);
+  line-height: var(--text-2xl-lh);
   font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
 }
 
-.portal-banner__list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+.ov__summary {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-base);
+  color: var(--color-text-secondary);
 }
 
-.portal-banner__link {
-  color: inherit;
-  font-weight: var(--font-weight-semibold);
-  text-decoration: underline;
+.ov__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: var(--space-4);
 
-  &:hover {
-    text-decoration: none;
+  @media (max-width: 400px) {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
-.portal-banner__cta {
-  flex-shrink: 0;
-  align-self: center;
-}
-
-// ---- "Démarches en cours" / "Échéances à venir" — side by side ----
-// Fixed column count, not `auto-fit`/`minmax` — same non-determinism risk as
-// .kpi-row above. See the @media (max-width: 900px) override below.
-.overview-columns {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
+.ov-card {
+  display: flex;
+  flex-direction: column;
   gap: var(--space-4);
-  align-items: start;
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  min-width: 0;
+
+  &--skeleton {
+    min-height: 220px;
+    background: linear-gradient(90deg, var(--color-surface-2), var(--color-sunken), var(--color-surface-2));
+    background-size: 200% 100%;
+    animation: ov-shimmer 1.4s linear infinite;
+  }
 }
 
-// ---- Local button/size modifiers — scoped via Angular's emulated
-// encapsulation, no global .btn--sm/.btn--warning-solid exist yet. ----
-.btn--sm {
-  height: 30px;
-  padding: 0 var(--space-3);
-  font-size: var(--text-xs);
+@keyframes ov-shimmer {
+  to {
+    background-position: -200% 0;
+  }
 }
 
-.btn--warning-solid {
+@media (prefers-reduced-motion: reduce) {
+  .ov-card--skeleton {
+    animation: none;
+  }
+}
+
+.ov-card__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.ov-card__car {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: none;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
   border-radius: var(--radius-md);
-  background: var(--color-warning);
-  color: var(--color-on-warning);
+  background: var(--color-accent-tint);
+  color: var(--color-accent);
+}
+
+.ov-card__id {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ov-card__name {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ov-card__plate {
+  font-size: var(--text-sm);
+  color: var(--color-text-tertiary);
+}
+
+.ov-card__demarche {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ov-card__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+
+.ov-card__label {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.ov-card__muted {
+  margin: 0;
+  color: var(--color-text-tertiary);
+}
+
+.ov-card__idle {
+  padding: var(--space-3) 0;
+}
+
+.ov-card__estimate {
+  margin: 0;
+  color: var(--color-accent);
+}
+
+.ov-card__done {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.ov-card__link {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  color: var(--color-accent);
+  font-size: var(--text-sm);
   font-weight: var(--font-weight-semibold);
   text-decoration: none;
-  cursor: pointer;
-  flex-shrink: 0;
 
   &:hover {
-    filter: brightness(0.95);
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--focus-ring);
+    border-radius: var(--radius-md);
   }
 }
 
-.demarche-list {
+.ov-bar {
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--color-sunken);
+  overflow: hidden;
+}
+
+.ov-bar__fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+
+  &--success {
+    background: var(--color-success);
+  }
+
+  &--neutral {
+    background: var(--color-border-strong);
+  }
+}
+
+.ov-ech {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -199,176 +197,62 @@ ds-card.kpi-card--warning .kpi-card__label {
   gap: var(--space-2);
 }
 
-.demarche-row {
+.ov-ech__item {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-3);
-  border-radius: var(--radius-md);
-  text-decoration: none;
-  color: inherit;
-  cursor: pointer;
 }
 
-a.demarche-row:not(.demarche-row--action):hover {
-  background: var(--color-surface-2);
-}
-
-.demarche-row--action {
-  background: var(--color-warning-tint);
-}
-
-.demarche-row__icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--color-info-tint);
-  color: var(--color-info-text);
+.ov-ech__label {
   font-size: var(--text-sm);
-}
-
-.demarche-row__icon--action {
-  background: var(--color-warning);
-  color: var(--color-on-warning);
-}
-
-.demarche-row__icon--done {
-  background: var(--color-success);
-  color: var(--color-on-success);
-}
-
-.demarche-row__body {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.demarche-row__title {
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text-primary);
-  overflow-wrap: break-word;
-}
-
-.demarche-row__meta {
-  color: var(--color-text-tertiary);
-  overflow-wrap: break-word;
-}
-
-// ---- Échéances à venir — calendar-style date badge + label ----
-.echeance-upcoming-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.echeance-upcoming-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  width: 100%;
-  border: none;
-  background: none;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
-  margin: 0 calc(-1 * var(--space-3));
-}
-
-button.echeance-upcoming-row:hover {
-  background: var(--color-surface-2);
-}
-
-.date-badge {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-md);
-  line-height: 1.1;
-}
-
-.date-badge__day {
-  font-size: var(--text-base);
-  font-weight: var(--font-weight-extrabold);
-}
-
-.date-badge__month {
-  font-size: 9px;
-  font-weight: var(--font-weight-bold);
-  letter-spacing: 0.03em;
-}
-
-.date-badge--danger {
-  background: var(--color-danger-tint);
-  color: var(--color-danger-text);
-}
-
-.date-badge--warning {
-  background: var(--color-warning-tint);
-  color: var(--color-warning-text);
-}
-
-.date-badge--neutral {
-  background: var(--color-sunken);
   color: var(--color-text-secondary);
 }
 
-.echeance-upcoming-row__body {
-  flex: 1;
-  min-width: 0;
+.ov-agence {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
 }
 
-.echeance-upcoming-row__title {
-  font-weight: var(--font-weight-semibold);
+.ov-agence__name {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-bold);
+}
+
+.ov-agence__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.ov-agence__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
   color: var(--color-text-primary);
-  overflow-wrap: break-word;
-}
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
 
-.echeance-upcoming-row__meta {
-  color: var(--color-text-tertiary);
-  overflow-wrap: break-word;
-}
-
-// Same threshold as the back-office's `.detail-layout` 2-col→1-col collapse
-// in styles/_primitives.scss (the shared `lg` breakpoint) — covers both the
-// tablet band (641-900px) where the old auto-fit grid produced a 3+1 split,
-// and mobile widths below it, with one deterministic column count each.
-@media (max-width: 900px) {
-  .kpi-row {
-    grid-template-columns: repeat(2, 1fr);
+  &:hover {
+    background: var(--color-surface-2);
   }
 
-  .overview-columns {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 640px) {
-  .portal-greeting {
-    flex-direction: column;
-  }
-
-  // Icons/badges keep flex-shrink:0, so wrapping only ever moves the
-  // trailing text/action to its own line — it never squeezes them.
-  .demarche-row,
-  .echeance-upcoming-row {
-    flex-wrap: wrap;
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--focus-ring);
   }
 }

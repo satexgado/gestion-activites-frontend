@@ -19,3 +19,14 @@ export function isNetworkFailure(err: unknown): boolean {
   }
   return typeof err === 'object' && err !== null && 'status' in err && (err as { status: unknown }).status === 0;
 }
+
+/**
+ * Failures where the request itself says nothing about the queued work: no network (0), an expired
+ * session (401, or 419 — Laravel's CSRF/session expiry on a mutating call) or a rate limit (429).
+ * The offline queue keeps such actions and retries later; dropping them would lose work the user
+ * believes is pending.
+ */
+export function isRetryableFailure(err: unknown): boolean {
+  const status = typeof err === 'object' && err !== null && 'status' in err ? (err as { status: unknown }).status : null;
+  return status === 0 || status === 401 || status === 419 || status === 429;
+}

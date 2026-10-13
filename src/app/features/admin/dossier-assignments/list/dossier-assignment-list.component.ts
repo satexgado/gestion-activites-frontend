@@ -1,13 +1,15 @@
 import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { debouncedAction } from '../../../../core/utils/debounced-action.util';
+import { Subscription } from 'rxjs';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
-import { EmptyStateComponent, PreviewDrawerComponent, UserLinkIconComponent } from '../../../../shared';
+import { EmptyStateComponent } from '../../../../shared/ui/empty-state/empty-state.component';
+import { PreviewDrawerComponent } from '../../../../shared/ui/preview-drawer/preview-drawer.component';
+import { UserLinkIconComponent } from '../../../../shared/ui/user-link-icon/user-link-icon.component';
 import { DossierAssignmentService } from '../data/dossier-assignment.service';
-import { AdminUserService } from '../../users/data/admin-user.service';
 import { DossierAssignment, DossierAssignmentFilter } from '../../../../core/models/admin/dossier-assignment.model';
-import { AdminUser } from '../../../../core/models/admin/admin-user.model';
 import { PaginationMeta } from '../../../../core/models/common/pagination.model';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { DOSSIER_STATUS_LABELS } from '../../../../core/config/route-data.types';
@@ -21,6 +23,7 @@ import { Client } from '../../../../core/models/client/client.model';
 import { Vehicle } from '../../../../core/models/vehicle/vehicle.model';
 import { vehicleTypeLabel } from '../../../../core/utils/vehicle-type.util';
 import { clientDisplayName } from '../../../../core/utils/client-display-name.util';
+import { clientAccountStatus } from '../../../../core/utils/client-account-status.util';
 import { DsCardComponent } from '../../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../../design-system/ui/ds-badge/ds-badge.component';
 import { DsPaginationComponent } from '../../../../design-system/ui/ds-pagination/ds-pagination.component';
@@ -46,7 +49,6 @@ type PreviewKind = 'dossier' | 'client' | 'vehicle' | null;
 })
 export class DossierAssignmentListComponent implements OnInit, OnDestroy {
   private readonly assignmentService = inject(DossierAssignmentService);
-  private readonly userService = inject(AdminUserService);
   private readonly dossierService = inject(DossierService);
   private readonly clientService = inject(ClientService);
   private readonly vehicleService = inject(VehicleService);
@@ -58,6 +60,7 @@ export class DossierAssignmentListComponent implements OnInit, OnDestroy {
   protected readonly statusVariant = dossierStatusVariant;
   protected readonly vehicleTypeLabel = vehicleTypeLabel;
   protected readonly clientDisplayName = clientDisplayName;
+  protected readonly clientAccountStatus = clientAccountStatus;
 
   private processTemplateLabels = new Map<number, string>();
 
@@ -67,7 +70,7 @@ export class DossierAssignmentListComponent implements OnInit, OnDestroy {
   protected readonly search = signal('');
   protected readonly assigneeFilter = signal('');
   protected readonly statusFilter = signal('');
-  protected readonly assignableUsers = signal<AdminUser[]>([]);
+  protected readonly assignableUsers = signal<{ id: number; name: string }[]>([]);
 
   /** Fixed-length placeholder array for skeleton rows while loading(). */
   protected readonly skeletonRows = Array.from({ length: 5 }, (_, i) => i);
@@ -91,17 +94,13 @@ export class DossierAssignmentListComponent implements OnInit, OnDestroy {
     const emptyMeta = { current_page: 1, last_page: 1, per_page: 0, total: 0 };
     forkJoin({
       dossiers: this.assignmentService.list(this.filter),
-      // GET /api/admin/users accepts hasFullAccess() or dossiers:assign — still caught
-      // defensively (any other transient failure) so it degrades the assignee dropdown
-      // instead of blanking the whole dossier list below.
-      users: this.userService.list({ per_page: 100 }).pipe(catchError(() => of({ data: [], meta: emptyMeta }))),
+      // Narrow id+name endpoint — still caught defensively (any transient failure) so it degrades
+      // the assignee dropdown instead of blanking the whole dossier list below.
+      users: this.assignmentService.assignees().pipe(catchError(() => of({ data: [] as { id: number; name: string }[] }))),
       processTemplates: this.processTemplateService.list({ per_page: 100 }).pipe(catchError(() => of({ data: [], meta: emptyMeta }))),
     }).subscribe({
       next: ({ dossiers, users, processTemplates }) => {
-        // Portal (client) accounts are never valid dossier assignees — the
-        // backend is the real source of truth (DOSSIERS_WRITE check), this
-        // is just a reasonable candidate list for the dropdown.
-        this.assignableUsers.set(users.data.filter((u) => u.role !== 'client'));
+        this.assignableUsers.set(users.data);
         this.processTemplateLabels = new Map(processTemplates.data.map((p) => [p.id, p.label]));
         this.rows.set(dossiers.data);
         this.meta.set(dossiers.meta);
@@ -130,9 +129,15 @@ export class DossierAssignmentListComponent implements OnInit, OnDestroy {
 
   protected onSearch(value: string): void {
     this.search.set(value);
+    this.runSearch();
+  }
+
+  /** One request ~250 ms after the last keystroke, not one per keystroke. */
+  private readonly runSearch = debouncedAction(() => {
+    const value = this.search();
     this.filter = { ...this.filter, search: value, page: 1 };
     this.load();
-  }
+  });
 
   protected onAssigneeFilterChange(value: string): void {
     this.assigneeFilter.set(value);
@@ -223,9 +228,12 @@ export class DossierAssignmentListComponent implements OnInit, OnDestroy {
     });
   }
 
+  private loadSub?: Subscription;
+
   private load(): void {
     this.loading.set(true);
-    this.assignmentService.list(this.filter).subscribe({
+    this.loadSub?.unsubscribe();
+    this.loadSub = this.assignmentService.list(this.filter).subscribe({
       next: (response) => {
         this.rows.set(response.data);
         this.meta.set(response.meta);

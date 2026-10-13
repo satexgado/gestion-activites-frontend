@@ -1,0 +1,75 @@
+@let v = vehicle();
+  <article class="mv-fiche">
+    <header class="mv-fiche__head">
+      <span class="mv-row__icon mv-row__icon--lg" aria-hidden="true"><i [class]="typeIcon(v.type)"></i></span>
+      <div>
+        <h2 class="mv-fiche__name">{{ title(v) }}</h2>
+        <p class="text-sm mv-fiche__sub">
+          @if (v.immatriculation) { <span class="mono">{{ v.immatriculation }}</span> · }
+          {{ typeLabel(v.type) }}
+        </p>
+      </div>
+    </header>
+
+    <section class="mv-fiche__section">
+      <h3 class="mv-fiche__title">Identité</h3>
+      <dl class="mv-dl">
+        <div><dt>Marque</dt><dd>{{ v.marque }}</dd></div>
+        <div><dt>Modèle</dt><dd>{{ v.modele }}</dd></div>
+        @if (year(v); as y) {
+          <div><dt>Mise en circulation</dt><dd>{{ y }}</dd></div>
+        }
+        @if (v.immatriculation) {
+          <div><dt>Plaque</dt><dd class="mono">{{ v.immatriculation }}</dd></div>
+        }
+        @if (v.vin) {
+          <div><dt>N° de châssis (VIN)</dt><dd class="mono">{{ v.vin }}</dd></div>
+        }
+        @if (v.titulaire; as t) {
+          <div><dt>Au nom de</dt><dd>{{ t.displayName }}</dd></div>
+        }
+      </dl>
+    </section>
+
+    @if (v.echeances?.length) {
+      <section class="mv-fiche__section">
+        <h3 class="mv-fiche__title">Échéances</h3>
+        <ul class="mv-ech">
+          @for (e of v.echeances; track e.documentTypeId) {
+            @let st = expiry(e.dateExpiration);
+            <li class="mv-ech__item">
+              <span class="mv-ech__label">{{ e.documentTypeLabel }}</span>
+              <span class="mv-ech__right">
+                @if (e.dateExpiration) {
+                  <span class="text-sm mono">{{ e.dateExpiration + 'T00:00:00' | date: 'dd/MM/yyyy' }}</span>
+                }
+                <ds-badge [variant]="st.variant">{{ st.label }}</ds-badge>
+              </span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    <section class="mv-fiche__section">
+      <h3 class="mv-fiche__title">Démarches</h3>
+      @if (dossiers().length === 0) {
+        <p class="text-sm mv-fiche__sub">Aucune démarche pour ce véhicule.</p>
+      } @else {
+        <ul class="mv-dos">
+          @for (d of dossiers(); track d.id) {
+            @let sv = stateView(d);
+            <li>
+              <a class="mv-dos__item" [routerLink]="['/portal/dossiers']" [queryParams]="{ dossier: d.id }">
+                <span class="mv-dos__text">
+                  <span class="mv-dos__label">{{ d.processTemplate?.label ?? 'Démarche' }}</span>
+                  <span class="text-xs mono mv-fiche__sub">{{ d.reference }} · {{ d.dateCreation | date: 'dd/MM/yyyy' }}</span>
+                </span>
+                <ds-badge [variant]="sv.variant">{{ sv.label }}</ds-badge>
+              </a>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  </article>

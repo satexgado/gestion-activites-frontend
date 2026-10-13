@@ -1,7 +1,10 @@
 import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { debouncedAction } from '../../../core/utils/debounced-action.util';
+import { Subscription } from 'rxjs';
 import { finalize } from 'rxjs';
 import { RouterLink } from '@angular/router';
-import { EmptyStateComponent, PreviewDrawerComponent } from '../../../shared';
+import { EmptyStateComponent } from '../../../shared/ui/empty-state/empty-state.component';
+import { PreviewDrawerComponent } from '../../../shared/ui/preview-drawer/preview-drawer.component';
 import { TitulaireService } from '../../vehicles/data/titulaire.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
@@ -80,9 +83,15 @@ export class TitulairesListComponent implements OnInit, OnDestroy {
 
   protected onSearch(value: string): void {
     this.search.set(value);
+    this.runSearch();
+  }
+
+  /** One request ~250 ms after the last keystroke, not one per keystroke. */
+  private readonly runSearch = debouncedAction(() => {
+    const value = this.search();
     this.filter = { ...this.filter, search: value, page: 1 };
     this.load();
-  }
+  });
 
   protected onPageChange(page: number): void {
     this.filter = { ...this.filter, page };
@@ -184,9 +193,12 @@ export class TitulairesListComponent implements OnInit, OnDestroy {
       });
   }
 
+  private loadSub?: Subscription;
+
   private load(restoreScroll = false): void {
     this.loading.set(true);
-    this.titulaireService.list(this.filter).subscribe({
+    this.loadSub?.unsubscribe();
+    this.loadSub = this.titulaireService.list(this.filter).subscribe({
       next: (response) => {
         const visible = response.data.filter((r) => !this.undoToast.isPending(`titulaires:${r.id}`));
         this.rows.set(visible);

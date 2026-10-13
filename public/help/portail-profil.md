@@ -1,14 +1,16 @@
 ## À quoi sert cet écran
 
-Vos informations personnelles, vos préférences de notification par email, et l'historique de vos notifications.
+Votre fiche personnelle. C'est le seul écran de l'espace où vous pouvez modifier quelque chose.
 
 ## Actions principales
 
-- Mettre à jour votre téléphone et votre adresse.
-- Activer ou désactiver la réception des emails de notification (mises à jour de dossier, documents, paiements, rappels d'échéance).
-- Consulter vos notifications passées et les marquer comme lues.
+- Mettre à jour votre téléphone et votre adresse, puis « Enregistrer ».
+- Changer votre mot de passe (le mot de passe actuel est demandé) : 8 caractères minimum, avec au moins une lettre et un chiffre.
+- Activer ou désactiver les e-mails de notification (mises à jour de dossier, documents, paiements, rappels d'échéance).
+- Retrouver l'historique de vos notifications et ouvrir le dossier concerné d'un clic.
 
 ## Pièges courants
 
-- Votre identité légale (nom, identifiant légal) n'est pas modifiable depuis le portail — elle est gérée par l'équipe ; contactez-la pour la faire corriger.
-- Désactiver les emails de notification ne désactive pas les notifications elles-mêmes dans le portail, seulement leur envoi par email.
+- Si l'agence a créé votre compte ou réinitialisé votre mot de passe, celui-ci est temporaire : à votre première connexion vous arrivez directement sur cet écran, avec un message vous invitant à en choisir un nouveau.
+- Votre nom, votre e-mail et vos données légales sont gérés par l'agence (cadenas) : contactez-la pour les modifier.
+- Désactiver les e-mails ne coupe pas les notifications dans l'espace : elles restent visibles dans la cloche.

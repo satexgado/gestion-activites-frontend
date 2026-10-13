@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnChanges, computed, inject, input, output, signal } from '@angular/core';
-import { DataTableComponent, TableColumn } from '../../../shared';
+import { DataTableComponent } from '../../../shared/ui/data-table/data-table.component';
+import type { TableColumn } from '../../../shared/ui/data-table/data-table.component';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent, DsBadgeVariant } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';

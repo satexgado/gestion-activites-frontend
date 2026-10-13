@@ -1,237 +1,129 @@
-<div class="portal-greeting" data-tour="documents-page">
-  <div>
-    <h1 class="text-3xl">Documents</h1>
-    <p class="text-base portal-greeting__sub">Tous les fichiers que vous avez déposés, réutilisables d'un dossier à l'autre.</p>
-  </div>
-</div>
+<div class="pdoc" data-tour="documents-page" [class.pdoc--compact]="compact()">
+  <section class="pdoc__list-col" aria-label="Liste de vos documents">
+    <header class="pdoc__tools">
+      <h1 class="pdoc__title">Documents</h1>
 
-<div class="portal-toolbar">
-  <input
-    type="search"
-    class="input documents-toolbar__search"
-    placeholder="Rechercher un document…"
-    [value]="search()"
-    (input)="onSearch($any($event.target).value)"
-  />
-  @if (vehicles().length > 1) {
-    <select
-      class="select"
-      aria-label="Filtrer par véhicule"
-      [value]="selectedVehicleId() ?? ''"
-      (change)="onVehicleFilterChange($any($event.target).value)"
-    >
-      <option value="">Tous les véhicules</option>
-      @for (vehicle of vehicles(); track vehicle.id) {
-        <option [value]="vehicle.id">{{ vehicle.marque }} {{ vehicle.modele }}{{ vehicle.immatriculation ? ' · ' + vehicle.immatriculation : '' }}</option>
-      }
-    </select>
-  }
-</div>
+      <div class="pdoc__bar">
+        <div class="pdoc__search">
+          <i class="fas fa-search" aria-hidden="true"></i>
+          <input
+            #searchInput
+            type="search"
+            class="pdoc__search-input"
+            placeholder="Fichier, type, véhicule, dossier…"
+            aria-label="Rechercher un document"
+            autocomplete="off"
+            (input)="onSearch(searchInput.value)"
+          />
+        </div>
 
-<ds-card class="documents-card">
-  @if (!loading() && rows().length === 0) {
-    <app-empty-state
-      icon="fas fa-folder-open"
-      title="Aucun document"
-      message="Les fichiers que vous déposez sur vos dossiers ou véhicules apparaîtront ici."
-    />
-  } @else {
-    <!-- Desktop table -->
-    <div class="documents-table">
-      <table>
-        <thead>
-          <tr>
-            <th></th>
-            <th>Document</th>
-            <th>Véhicule</th>
-            <th>Statut</th>
-            <th>Expire le</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          @if (loading()) {
-            @for (i of [1, 2, 3]; track i) {
-              <tr>
-                <td><span class="skeleton skeleton--icon-sm"></span></td>
-                <td><span class="skeleton skeleton--text skeleton--doc-name"></span></td>
-                <td><span class="skeleton skeleton--text skeleton--doc-vehicle"></span></td>
-                <td><span class="skeleton skeleton--badge"></span></td>
-                <td><span class="skeleton skeleton--text skeleton--doc-date"></span></td>
-                <td></td>
-              </tr>
-            }
-          } @else {
-            @for (fichier of rows(); track fichier.id) {
-              <tr
-                class="documents-row documents-row--clickable"
-                [class.documents-row--rejected]="rowStatut(fichier) === DocumentStatus.Rejete"
-                (click)="openPreview(fichier)"
-              >
-                <td>
-                  <span class="documents-row__icon"><i [class]="rowIcon(fichier)"></i></span>
-                </td>
-                <td class="text-sm documents-row__name">
-                  {{ documentLabel(fichier) }}
-                  @if (reusedHint(fichier); as hint) {
-                    <span class="documents-row__hint">({{ hint }})</span>
-                  }
-                </td>
-                <td class="text-sm mono">{{ vehicleColumnLabel(fichier) }}</td>
-                <td>
-                  @if (rowStatutVariant(fichier); as variant) {
-                    <ds-badge [variant]="variant">{{ rowStatutLabel(fichier) }}</ds-badge>
-                  } @else {
-                    —
-                  }
-                </td>
-                <td class="text-sm">{{ rowExpiry(fichier) ? (rowExpiry(fichier) | date: 'dd/MM/yyyy') : '—' }}</td>
-                <td class="documents-row__actions">
-                  <button
-                    type="button"
-                    class="icon-btn"
-                    title="Télécharger"
-                    aria-label="Télécharger"
-                    (click)="$event.stopPropagation(); downloadFichier(fichier)"
-                  >
-                    <i class="fas fa-download"></i>
-                  </button>
-                </td>
-              </tr>
-            }
-          }
-        </tbody>
-      </table>
-    </div>
-
-    <!-- Mobile stacked cards -->
-    <ul class="documents-cards">
-      @if (loading()) {
-        @for (i of [1, 2, 3]; track i) {
-          <li class="documents-card-item">
-            <span class="skeleton skeleton--icon-sm"></span>
-            <div class="documents-card-item__body">
-              <span class="skeleton skeleton--text skeleton--doc-name"></span>
-              <span class="skeleton skeleton--text skeleton--doc-vehicle"></span>
-            </div>
-          </li>
-        }
-      } @else {
-        @for (fichier of rows(); track fichier.id) {
-          <li
-            class="documents-card-item documents-row--clickable"
-            [class.documents-card-item--rejected]="rowStatut(fichier) === DocumentStatus.Rejete"
-            (click)="openPreview(fichier)"
-          >
-            <span class="documents-row__icon"><i [class]="rowIcon(fichier)"></i></span>
-            <div class="documents-card-item__body">
-              <span class="text-sm documents-row__name">
-                {{ documentLabel(fichier) }}
-                @if (reusedHint(fichier); as hint) {
-                  <span class="documents-row__hint">({{ hint }})</span>
-                }
-              </span>
-              <span class="text-xs documents-card-item__meta">
-                {{ vehicleColumnLabel(fichier) }}
-                @if (rowExpiry(fichier); as expiry) { · Expire le {{ expiry | date: 'dd/MM/yyyy' }} }
-              </span>
-            </div>
-            @if (rowStatutVariant(fichier); as variant) {
-              <ds-badge [variant]="variant">{{ rowStatutLabel(fichier) }}</ds-badge>
-            }
-            <button type="button" class="btn btn--secondary btn--sm" (click)="$event.stopPropagation(); downloadFichier(fichier)">
-              <i class="fas fa-download"></i>
+        @if (vehicles().length > 1 || typeChips().length > 1) {
+          <div class="filters" #filtersRef>
+            <button type="button" class="btn btn--secondary" [class.btn--active]="filtersOpen()" (click)="toggleFiltersPanel()" title="Filtres" [attr.aria-expanded]="filtersOpen()">
+              <i class="fas fa-sliders-h" aria-hidden="true"></i> Filtres
+              @if (activeFilterCount() > 0) {
+                <span class="filters__count">{{ activeFilterCount() }}</span>
+              }
             </button>
-          </li>
-        }
-      }
-    </ul>
 
-    @if (meta(); as m) {
-      <ds-pagination [meta]="m" itemLabel="documents" (pageChange)="onPageChange($event)" />
-    }
-  }
-</ds-card>
+            <div class="filters__panel" [class.filters__panel--hidden]="!filtersOpen()">
+              @if (vehicles().length > 1) {
+                <div class="filters__field">
+                  <label for="filter-vehicle">Véhicule</label>
+                  <select id="filter-vehicle" [value]="vehicleId() ?? ''" (change)="onVehicleChange($any($event.target).value)">
+                    <option value="">Tous</option>
+                    @for (v of vehicles(); track v.id) {
+                      <option [value]="v.id">{{ vehicleLabel(v) }}</option>
+                    }
+                  </select>
+                </div>
+              }
 
-<app-preview-drawer [open]="!!previewFichier()" title="Détail du document" (closed)="closePreview()">
-  @if (previewFichier(); as f) {
-    <div class="fichier-preview__header">
-      <span class="documents-row__icon"><i [class]="fileIcon(f.mimeType)"></i></span>
-      <h3 class="fichier-preview__name">{{ f.nomOriginal }}</h3>
-    </div>
+              @if (typeChips().length > 1) {
+                <div class="filters__field">
+                  <label for="filter-type">Type de document</label>
+                  <select id="filter-type" [value]="type() ?? ''" (change)="onTypeChange($any($event.target).value)">
+                    <option value="">Tous</option>
+                    @for (t of typeChips(); track t.label) {
+                      <option [value]="t.label">{{ t.label }} ({{ t.count }})</option>
+                    }
+                  </select>
+                </div>
+              }
 
-    @if (previewKind(); as kind) {
-      <div
-        class="fichier-preview__media"
-        [class.fichier-preview__media--pdf]="kind === 'pdf'"
-        [class.fichier-preview__media--zoomable]="kind === 'image'"
-      >
-        @if (previewMediaLoading()) {
-          <div class="preview-spinner"><i class="fas fa-circle-notch fa-spin"></i></div>
-        } @else if (previewMediaUrl(); as url) {
-          @if (kind === 'image') {
-            <img
-              [src]="url"
-              [alt]="f.nomOriginal"
-              class="fichier-preview__image"
-              role="button"
-              tabindex="0"
-              aria-label="Agrandir l'image"
-              (click)="openLightbox()"
-              (keydown.enter)="openLightbox()"
-              (keydown.space)="openLightbox()"
-            />
-            <span class="fichier-preview__zoom-hint" aria-hidden="true"><i class="fas fa-search-plus"></i></span>
-          } @else {
-            <iframe [src]="url" class="fichier-preview__pdf" title="Aperçu PDF"></iframe>
-          }
+              @if (activeFilterCount() > 0) {
+                <button type="button" class="filters__clear" (click)="clearFilters()">
+                  <i class="fas fa-times" aria-hidden="true"></i> Réinitialiser les filtres
+                </button>
+              }
+            </div>
+          </div>
         }
       </div>
-    }
+    </header>
 
-    <p class="text-sm documents-preview__meta">{{ formatBytes(f.taille) }} · déposé le {{ f.createdAt | date: 'd MMMM y' }}</p>
-
-    <h3 class="preview-section-title">Utilisations ({{ f.usagesCount }})</h3>
-    @if (!f.usages || f.usages.length === 0) {
-      <p class="preview-note">Ce fichier n'est pas encore rattaché à un dossier ou un véhicule.</p>
-    } @else {
-      <ul class="preview-user-list">
-        @for (usage of f.usages; track $index) {
-          <li>
-            @if (usage.dossierId) {
-              <a [routerLink]="['/portal', usage.dossierId]" class="preview-user-list__item" (click)="closePreview()">
-                <span class="documents-preview__usage-icon"><i class="fas fa-folder-open"></i></span>
-                <span class="preview-user-list__meta">
-                  <span class="text-sm">{{ usage.dossierReference }} — {{ usage.documentTypeLabel ?? 'Pièce' }}</span>
-                  <span class="text-xs">
-                    {{ usage.statut === 'rejete' ? 'Rejeté' : 'Validé' }}
-                    @if (usage.vehiclePlate) { · {{ usage.vehiclePlate }} }
+    <div class="pdoc__rows">
+      @if (loading()) {
+        @for (i of [1, 2, 3]; track i) {
+          <div class="pdoc-row pdoc-row--skeleton"></div>
+        }
+      } @else if (failed()) {
+        <app-empty-state icon="fas fa-exclamation-triangle" title="Chargement impossible" message="Vos documents n'ont pas pu être chargés. Réessayez dans un instant." />
+      } @else if (fichiers().length === 0) {
+        <app-empty-state icon="fas fa-file-alt" title="Aucun document pour le moment" message="Les pièces que vous remettez à l'agence apparaîtront ici." />
+      } @else if (filtered().length === 0) {
+        <app-empty-state
+          icon="fas fa-search"
+          title="Aucun document ne correspond"
+          message="Modifiez votre recherche ou vos filtres."
+          actionLabel="Effacer les filtres"
+          (action)="resetFilters(searchInput)"
+        />
+      } @else {
+        <ul class="pdoc__ul">
+          @for (r of filtered(); track r.fichier.id) {
+            <li>
+              <button type="button" class="pdoc-row" [class.pdoc-row--active]="!compact() && r.fichier.id === selectedId()" [attr.aria-current]="r.fichier.id === selectedId() ? 'true' : null" (click)="select(r)">
+                <span class="pdoc-row__icon" aria-hidden="true"><i [class]="fileIcon(r.fichier.mimeType)"></i></span>
+                <span class="pdoc-row__text">
+                  <span class="pdoc-row__name">{{ typeLabel(r) }}</span>
+                  <span class="text-xs pdoc-row__meta">
+                    {{ r.fichier.nomOriginal }} · {{ formatBytes(r.fichier.taille) }} · {{ r.fichier.createdAt | date: 'dd/MM/yyyy' }}
                   </span>
                 </span>
-              </a>
-            } @else {
-              <span class="preview-user-list__item">
-                <span class="documents-preview__usage-icon"><i class="fas fa-car"></i></span>
-                <span class="preview-user-list__meta">
-                  <span class="text-sm">{{ usage.documentTypeLabel ?? 'Document' }}</span>
-                  <span class="text-xs">Document véhicule @if (usage.vehiclePlate) { · {{ usage.vehiclePlate }} }</span>
-                </span>
-              </span>
-            }
-          </li>
-        }
-      </ul>
-    }
+                @if (r.status || r.expiry) {
+                  <span class="pdoc-row__badges">
+                    @if (r.status; as s) {
+                      <ds-badge [variant]="statusView(s).variant">{{ statusView(s).label }}</ds-badge>
+                    }
+                    @if (r.expiry; as e) {
+                      <ds-badge [variant]="e.variant">{{ e.label }}</ds-badge>
+                    }
+                  </span>
+                }
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  </section>
 
-    <button type="button" class="btn btn--secondary" (click)="downloadFichier(f)">
-      <i class="fas fa-download"></i> Télécharger
-    </button>
+  @if (!compact()) {
+    <section class="pdoc__detail" aria-label="Aperçu du document">
+      @if (selected(); as r) {
+        <app-portal-document-fiche [fichier]="r.fichier" />
+      } @else if (!loading() && fichiers().length > 0) {
+        <app-empty-state icon="fas fa-file-alt" title="Sélectionnez un document" message="Son aperçu et les endroits où il est utilisé s'afficheront ici." />
+      }
+    </section>
   }
-</app-preview-drawer>
+</div>
 
-<app-image-lightbox
-  [open]="lightboxOpen()"
-  [src]="lightboxSrc()"
-  [alt]="previewFichier()?.nomOriginal ?? 'Aperçu du document'"
-  (closed)="lightboxOpen.set(false)"
-/>
+@if (compact()) {
+  <app-modal-shell [open]="sheetOpen() && !!selected()" title="Document" size="sheet" (closed)="closeSheet()">
+    @if (selected(); as r) {
+      <app-portal-document-fiche [fichier]="r.fichier" />
+    }
+  </app-modal-shell>
+}

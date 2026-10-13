@@ -1,137 +1,193 @@
-<div class="portal-greeting">
-  <div>
-    <h1 class="text-3xl">Mes dossiers</h1>
-    <p class="text-base portal-greeting__sub">Toutes vos démarches, en cours et finalisées.</p>
-  </div>
-  <div class="portal-greeting__actions">
-    @if (rows().length > 0) {
-      <button type="button" class="btn btn--secondary" [disabled]="exporting()" (click)="exportPdf()">
-        @if (exporting()) {
-          <i class="fas fa-spinner fa-spin"></i> Génération…
+<div class="md" data-tour="dossiers-page" [class.md--compact]="compact()">
+  <header class="md__tools">
+    <h1 class="md__title" [class.sr-only]="!compact()">Mes dossiers</h1>
+
+    <div class="md__bar">
+      <div class="md__search">
+        <i class="fas fa-search" aria-hidden="true"></i>
+        <input
+          #searchInput
+          type="search"
+          class="md__search-input"
+          placeholder="Référence, véhicule, démarche, étape…"
+          aria-label="Rechercher un dossier"
+          autocomplete="off"
+          (input)="onSearch(searchInput.value)"
+        />
+      </div>
+
+      <div class="filters" #filtersRef>
+        <button type="button" class="btn btn--secondary" [class.btn--active]="filtersOpen()" (click)="toggleFiltersPanel()" title="Filtres" [attr.aria-expanded]="filtersOpen()">
+          <i class="fas fa-sliders-h" aria-hidden="true"></i> Filtres
+          @if (activeFilterCount() > 0) {
+            <span class="filters__count">{{ activeFilterCount() }}</span>
+          }
+        </button>
+
+        <div class="filters__panel" [class.filters__panel--hidden]="!filtersOpen()">
+          @if (vehicles().length > 1) {
+            <div class="filters__field">
+              <label for="filter-vehicle">Véhicule</label>
+              <select id="filter-vehicle" [value]="vehicleId() ?? ''" (change)="onVehicleChange($any($event.target).value)">
+                <option value="">Tous</option>
+                @for (v of vehicles(); track v.id) {
+                  <option [value]="v.id">{{ vehicleLabel(v) }}</option>
+                }
+              </select>
+            </div>
+          }
+
+          <div class="filters__field">
+            <label for="filter-state">État</label>
+            <select id="filter-state" [value]="state()" (change)="onStateChange($any($event.target).value)">
+              @for (chip of chips; track chip.value) {
+                <option [value]="chip.value">{{ chip.label }} ({{ chipCount(chip.value) }})</option>
+              }
+            </select>
+          </div>
+
+          @if (activeFilterCount() > 0) {
+            <button type="button" class="filters__clear" (click)="clearFilters()">
+              <i class="fas fa-times" aria-hidden="true"></i> Réinitialiser les filtres
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="segmented-control md__sort" role="group" aria-label="Trier les dossiers">
+        <button type="button" class="segmented-control__btn" [class.segmented-control__btn--active]="order() === 'recent'" [attr.aria-pressed]="order() === 'recent'" (click)="setOrder('recent')">Plus récents</button>
+        <button type="button" class="segmented-control__btn" [class.segmented-control__btn--active]="order() === 'ancien'" [attr.aria-pressed]="order() === 'ancien'" (click)="setOrder('ancien')">Plus anciens</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="md__body">
+    <section class="md__list" aria-label="Liste de vos dossiers" [attr.aria-busy]="loading()">
+      @if (loading() && dossiers().length === 0) {
+        <div class="md__skeletons">
+          @for (i of [1, 2, 3]; track i) {
+            <div class="md-card md-card--skeleton"></div>
+          }
+        </div>
+      } @else if (failed()) {
+        <app-empty-state icon="fas fa-exclamation-triangle" title="Chargement impossible" message="Vos dossiers n'ont pas pu être chargés. Réessayez dans un instant." />
+      } @else if (dossiers().length === 0) {
+        @if (filtering()) {
+          <app-empty-state
+            icon="fas fa-search"
+            title="Aucun dossier ne correspond"
+            message="Modifiez votre recherche ou vos filtres."
+            actionLabel="Effacer les filtres"
+            (action)="resetFilters(searchInput)"
+          />
         } @else {
-          <i class="fas fa-file-pdf"></i> Exporter (PDF)
+          <app-empty-state icon="fas fa-folder-open" title="Aucun dossier pour le moment" message="Vos démarches apparaîtront ici dès que l'agence aura ouvert un dossier pour vous." />
         }
-      </button>
-    }
-    @if (authService.hasPermission(Permission.PortalRequest)) {
-      <a routerLink="/portal/demande" class="btn btn--primary" data-tour="new-request">
-        <i class="fas fa-plus"></i> Nouvelle demande
-      </a>
+      } @else if (!compact()) {
+        <table class="md-table">
+          <thead>
+            <tr>
+              <th scope="col">Dossier</th>
+              <th scope="col">Démarche</th>
+              <th scope="col">Véhicule</th>
+              <th scope="col">Avancement</th>
+              <th scope="col">État</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (d of dossiers(); track d.id) {
+              @let sv = stateView(d);
+              <tr
+                class="md-table__row"
+                [class.md-table__row--active]="d.id === selectedId()"
+                [attr.aria-selected]="d.id === selectedId()"
+                tabindex="0"
+                (click)="select(d)"
+                (keydown.enter)="select(d)"
+                (keydown.space)="select(d); $event.preventDefault()"
+              >
+                <td class="md-table__ref mono">{{ d.reference }}</td>
+                <td>
+                  <span class="md-table__main">{{ d.processTemplate?.label ?? 'Démarche' }}</span>
+                  <span class="md-table__sub">ouvert le {{ shortDate(d.dateCreation) }}</span>
+                  @if (d.vehicle?.titulaire; as t) {
+                    <span class="md-table__sub">au nom de {{ t.displayName }}</span>
+                  }
+                </td>
+                <td>
+                  @if (d.vehicle; as v) {
+                    <span class="md-table__main">{{ v.marque }} {{ v.modele }}</span>
+                    @if (v.immatriculation) {
+                      <span class="md-table__sub mono md-table__plate">{{ v.immatriculation }}</span>
+                    }
+                  } @else {
+                    —
+                  }
+                </td>
+                <td>
+                  <span class="md-table__main md-table__main--step">{{ progressLabel(d) }}</span>
+                  <span class="md-seg" aria-hidden="true">
+                    @for (on of segments(d); track $index) {
+                      <span class="md-seg__cell md-seg__cell--{{ sv.tone }}" [class.md-seg__cell--on]="on"></span>
+                    }
+                  </span>
+                </td>
+                <td>
+                  <ds-badge [variant]="sv.variant">{{ sv.label }}</ds-badge>
+                  <span class="md-table__sub">mis à jour {{ timeAgo(d.updatedAt) }}</span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <ul class="md__ul">
+          @for (d of dossiers(); track d.id) {
+            @let sv = stateView(d);
+            <li>
+              <button type="button" class="md-card" [attr.aria-current]="d.id === selectedId() ? 'true' : null" (click)="select(d)">
+                <span class="md-card__top">
+                  <span class="mono md-card__ref">{{ d.reference }}</span>
+                  <ds-badge [variant]="sv.variant">{{ sv.label }}</ds-badge>
+                </span>
+                <span class="md-card__label">{{ d.processTemplate?.label ?? 'Démarche' }}</span>
+                @if (d.vehicle; as v) {
+                  <span class="text-xs md-card__meta">
+                    {{ v.marque }} {{ v.modele }}@if (v.immatriculation) { · <span class="mono">{{ v.immatriculation }}</span> }
+                  </span>
+                }
+                @if (d.vehicle?.titulaire; as t) {
+                  <span class="text-xs md-card__meta">Au nom de {{ t.displayName }}</span>
+                }
+                <span class="md-seg" aria-hidden="true">
+                  @for (on of segments(d); track $index) {
+                    <span class="md-seg__cell md-seg__cell--{{ sv.tone }}" [class.md-seg__cell--on]="on"></span>
+                  }
+                </span>
+                <span class="text-xs md-card__meta">{{ progressLabel(d) }} · mis à jour {{ timeAgo(d.updatedAt) }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    @if (!compact()) {
+      <section class="md__detail" aria-label="Détail du dossier">
+        @if (selected(); as d) {
+          <app-portal-dossier-detail [dossier]="d" [agence]="agence()" [fichiers]="fichiers()" [avgDays]="selectedAvg()" />
+        } @else if (!loading()) {
+          <app-empty-state icon="fas fa-folder-open" title="Sélectionnez un dossier" message="Son avancement, ses pièces et ses montants s'afficheront ici." />
+        }
+      </section>
     }
   </div>
 </div>
 
-@if (vehicles().length > 1) {
-  <div class="portal-toolbar">
-    <label class="portal-toolbar__label" for="vehicle-filter"><i class="fas fa-car"></i> Véhicule</label>
-    <select
-      id="vehicle-filter"
-      class="select"
-      aria-label="Filtrer par véhicule"
-      (change)="onVehicleFilterChange($any($event.target).value)"
-    >
-      <option value="" [selected]="selectedVehicleId() === null">Tous mes véhicules</option>
-      @for (vehicle of vehicles(); track vehicle.id) {
-        <option [value]="vehicle.id" [selected]="vehicle.id === selectedVehicleId()">{{ vehicle.marque }} {{ vehicle.modele }}{{ vehicle.immatriculation ? ' · ' + vehicle.immatriculation : '' }}</option>
-      }
-    </select>
-  </div>
-}
-
-@if (loading()) {
-  <div class="dossier-cards">
-    @for (i of [1, 2, 3]; track i) {
-      <ds-card class="dossier-card">
-        <div class="dossier-card__top">
-          <div class="dossier-card__title-block">
-            <span class="skeleton skeleton--text skeleton--card-title"></span>
-            <span class="skeleton skeleton--text skeleton--card-ref"></span>
-          </div>
-          <span class="skeleton skeleton--card-badge"></span>
-        </div>
-        <span class="skeleton skeleton--card-message"></span>
-      </ds-card>
+@if (compact()) {
+  <app-modal-shell [open]="sheetOpen() && !!selected()" title="Détail du dossier" size="sheet" (closed)="closeSheet()">
+    @if (selected(); as d) {
+      <app-portal-dossier-detail [dossier]="d" [agence]="agence()" [fichiers]="fichiers()" [avgDays]="selectedAvg()" />
     }
-  </div>
-} @else if (rows().length === 0) {
-  @if (selectedVehicleId() !== null) {
-    <app-empty-state
-      icon="fas fa-car"
-      title="Aucun dossier pour ce véhicule"
-      message="Choisissez « Tous mes véhicules » pour revoir l'ensemble de vos démarches."
-    />
-  } @else if (authService.hasPermission(Permission.PortalRequest)) {
-    <app-empty-state
-      icon="fas fa-folder-open"
-      title="Aucun dossier"
-      message="Vous n'avez pas encore de dossier en cours."
-      actionLabel="Nouvelle demande"
-      (action)="router.navigate(['/portal/demande'])"
-    />
-  } @else {
-    <app-empty-state icon="fas fa-folder-open" title="Aucun dossier" message="Vous n'avez pas encore de dossier en cours." />
-  }
-} @else {
-  <div class="dossier-cards">
-    @for (dossier of rows(); track dossier.id) {
-      <div
-        class="dossier-card-link"
-        role="link"
-        tabindex="0"
-        [attr.aria-label]="dossier.processLabel + ' — ' + dossier.reference"
-        (click)="router.navigate(['/portal', dossier.id])"
-        (keydown.enter)="router.navigate(['/portal', dossier.id])"
-      >
-        <ds-card class="dossier-card">
-          <div class="dossier-card__top">
-            <div class="dossier-card__title-block">
-              <span class="text-lg dossier-card__title">{{ dossier.processLabel }}</span>
-              <span class="text-sm mono dossier-card__ref">
-                {{ dossier.reference }}{{ dossier.vehicleLabel ? ' · ' + dossier.vehicleLabel : '' }}
-              </span>
-            </div>
-            <ds-badge [variant]="statusMeta[dossier.statut].variant">{{ statusMeta[dossier.statut].label }}</ds-badge>
-            <i class="fas fa-chevron-right dossier-card__chevron"></i>
-          </div>
-
-          @if (dossier.stepTotal > 0 && dossier.statut !== 'finalise' && dossier.statut !== 'annule' && dossier.statut !== 'rejete') {
-            <div class="dossier-card__progress">
-              <span class="text-xs dossier-card__progress-label">
-                Étape {{ dossier.stepIndex + 1 }}/{{ dossier.stepTotal }}
-                @if (dossier.remainingDays !== null) {
-                  <span
-                    class="dossier-card__estimate"
-                    title="Estimation indicative, non contractuelle — le délai réel peut varier selon les pièces reçues."
-                  >
-                    · ≈ {{ dossier.remainingDays }} jour{{ dossier.remainingDays > 1 ? 's' : '' }} restant{{ dossier.remainingDays > 1 ? 's' : '' }} (estimation)
-                  </span>
-                }
-              </span>
-              <div class="dossier-card__progress-track">
-                <div class="dossier-card__progress-fill" [style.width.%]="((dossier.stepIndex + 1) / dossier.stepTotal) * 100"></div>
-              </div>
-            </div>
-          }
-
-          <div class="dossier-card__message" [class.dossier-card__message--action]="dossier.needsUpload">
-            <i [class]="dossier.messageIcon"></i>
-            <span class="text-sm">{{ dossier.message }}</span>
-          </div>
-
-          @if (dossier.needsUpload && authService.hasPermission(Permission.PortalUpload)) {
-            <!-- Simple hint, pas un vrai bouton — toute la carte est déjà un lien vers le
-                 détail (où le vrai dépôt se fait), le style bouton laissait croire à un
-                 téléversement immédiat au clic. -->
-            <span class="dossier-card__hint-link">Ajouter la pièce manquante <i class="fas fa-arrow-right" aria-hidden="true"></i></span>
-          }
-
-          @if (isFinalise(dossier) && authService.hasPermission(Permission.PortalRequest)) {
-            <button type="button" class="btn btn--secondary dossier-card__cta" (click)="$event.stopPropagation(); redoRequest(dossier)">
-              <i class="fas fa-redo"></i> Refaire cette démarche
-            </button>
-          }
-        </ds-card>
-      </div>
-    }
-  </div>
+  </app-modal-shell>
 }

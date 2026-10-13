@@ -1,11 +1,15 @@
 import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { debouncedAction } from '../../../core/utils/debounced-action.util';
+import { Subscription } from 'rxjs';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { EmptyStateComponent, PreviewDrawerComponent, ImageLightboxComponent } from '../../../shared';
+import { EmptyStateComponent } from '../../../shared/ui/empty-state/empty-state.component';
+import { PreviewDrawerComponent } from '../../../shared/ui/preview-drawer/preview-drawer.component';
+import { ImageLightboxComponent } from '../../../shared/ui/image-lightbox/image-lightbox.component';
 import { FichierService } from '../data/fichier.service';
 import { ClientService } from '../../clients/data/client.service';
 import { DocumentTypeService } from '../../document-types/data/document-type.service';
@@ -16,7 +20,7 @@ import { formatBytes } from '../../../core/utils/file-size.util';
 import { clientDisplayName } from '../../../core/utils/client-display-name.util';
 import { downloadBlob } from '../../../core/utils/download-blob.util';
 import { fileIcon } from '../../../core/utils/file-icon.util';
-import { filePreviewKind } from '../../../core/utils/file-preview-kind.util';
+import { filePreviewKind, previewBlob } from '../../../core/utils/file-preview-kind.util';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { UndoToastService } from '../../../shared/ui/undo-toast/undo-toast.service';
@@ -158,9 +162,15 @@ export class FichierListComponent implements OnInit, OnDestroy {
 
   protected onSearch(value: string): void {
     this.search.set(value);
+    this.runSearch();
+  }
+
+  /** One request ~250 ms after the last keystroke, not one per keystroke. */
+  private readonly runSearch = debouncedAction(() => {
+    const value = this.search();
     this.filter = { ...this.filter, search: value, page: 1 };
     this.load();
-  }
+  });
 
   protected onPageChange(page: number): void {
     this.filter = { ...this.filter, page };
@@ -241,7 +251,7 @@ export class FichierListComponent implements OnInit, OnDestroy {
         this.previewMediaLoading.set(true);
         this.fichierService.fetchBlob(full.id).subscribe({
           next: (blob) => {
-            const objectUrl = URL.createObjectURL(blob);
+            const objectUrl = URL.createObjectURL(previewBlob(blob, this.previewKind() ?? 'image'));
             this.previewMediaObjectUrl = objectUrl;
             this.previewMediaUrl.set(this.previewKind() === 'pdf' ? this.sanitizer.bypassSecurityTrustResourceUrl(objectUrl) : objectUrl);
             this.previewMediaLoading.set(false);
@@ -322,9 +332,12 @@ export class FichierListComponent implements OnInit, OnDestroy {
       });
   }
 
+  private loadSub?: Subscription;
+
   private load(restoreScroll = false): void {
     this.loading.set(true);
-    this.fichierService.list(this.filter).subscribe({
+    this.loadSub?.unsubscribe();
+    this.loadSub = this.fichierService.list(this.filter).subscribe({
       next: (response) => {
         const visible = response.data.filter((r) => !this.undoToast.isPending(`fichiers:${r.id}`));
         this.rows.set(visible);

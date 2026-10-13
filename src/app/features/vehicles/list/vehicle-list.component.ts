@@ -1,7 +1,10 @@
 import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { debouncedAction } from '../../../core/utils/debounced-action.util';
+import { Subscription } from 'rxjs';
 import { finalize } from 'rxjs';
 import { Router, RouterLink } from '@angular/router';
-import { EmptyStateComponent, PreviewDrawerComponent } from '../../../shared';
+import { EmptyStateComponent } from '../../../shared/ui/empty-state/empty-state.component';
+import { PreviewDrawerComponent } from '../../../shared/ui/preview-drawer/preview-drawer.component';
 import { VehicleService } from '../data/vehicle.service';
 import { Vehicle, VehicleType } from '../../../core/models/vehicle/vehicle.model';
 import { VehicleFilter } from '../../../core/models/vehicle/vehicle-filter.model';
@@ -119,9 +122,15 @@ export class VehicleListComponent implements OnInit, OnDestroy {
 
   protected onSearch(value: string): void {
     this.search.set(value);
+    this.runSearch();
+  }
+
+  /** One request ~250 ms after the last keystroke, not one per keystroke. */
+  private readonly runSearch = debouncedAction(() => {
+    const value = this.search();
     this.filter = { ...this.filter, search: value, page: 1 };
     this.load();
-  }
+  });
 
   protected onPageChange(page: number): void {
     this.filter = { ...this.filter, page };
@@ -231,11 +240,14 @@ export class VehicleListComponent implements OnInit, OnDestroy {
       });
   }
 
+  private loadSub?: Subscription;
+
   private load(restoreScroll = false): void {
     this.loading.set(true);
     // Owner name comes straight from the eager-loaded `client` field (see
     // VehicleController@index) — no separate bulk client-list fetch needed.
-    this.vehicleService.list(this.filter).subscribe({
+    this.loadSub?.unsubscribe();
+    this.loadSub = this.vehicleService.list(this.filter).subscribe({
       next: (vehicles) => {
         const rows = vehicles.data
           .map((v) => ({ ...v, ownerName: v.client?.displayName ?? `Client #${v.clientId}` }))

@@ -60,6 +60,8 @@
 <app-modal-shell [open]="scannerOpen()" title="Scanner un document" (closed)="scannerOpen.set(false)">
   @defer (when scannerOpen()) {
     <app-document-scanner (sessionComplete)="onScanComplete($event)" [autoDownloadPdf]="false" />
+  } @error {
+    <p class="file-upload__error" role="alert">Le scanner n'a pas pu être chargé. Vérifiez votre connexion et réessayez.</p>
   } @loading {
     <div class="file-upload__scanner-loading">
       <i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Chargement du scanner…

@@ -8,7 +8,11 @@
 .pdt-page {
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 64px); // topbar height, matches other full-height screens
+  // topbar (64px) + the shell's own vertical padding (--space-6 top and bottom) — without the
+  // padding term the page overflows the shell by 48px and the whole page scrolls on top of the
+  // list's own scroll. dvh (with a vh fallback) tracks the mobile browser's collapsing URL bar.
+  height: calc(100vh - 64px - 2 * var(--space-6));
+  height: calc(100dvh - 64px - 2 * var(--space-6));
   background: var(--color-surface);
 }
 
@@ -25,11 +29,6 @@
   flex-wrap: wrap;
 }
 
-.pdt-toolbar__title {
-  margin: 0;
-  font-weight: var(--font-weight-extrabold);
-}
-
 .pdt-toolbar__count {
   color: var(--color-text-tertiary);
 }
@@ -43,6 +42,10 @@
   // around ~1280px, wrapping "+ Nouveau" onto its own line — lower only this page's search
   // field floor so it's the one that yields space, not the whole row.
   min-width: 150px;
+}
+
+.pdt-mode {
+  flex-shrink: 0;
 }
 
 .filters__hint {
@@ -169,7 +172,20 @@
 }
 
 .pdt-mobile {
-  display: none;
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  position: relative;
+
+  .pdt-group-bar {
+    position: sticky;
+    bottom: 0;
+    flex-wrap: wrap;
+  }
+}
+
+.pdt-pagination {
+  flex-shrink: 0;
 }
 
 .pdt-mobile-list {
@@ -237,32 +253,138 @@
 
 
 @include bp.until(md) {
-  .pdt-desktop {
-    display: none;
+  // Edge to edge on a phone: cancel the shell's 24px padding (the 2×24px reclaimed width is worth
+  // more than the gutter on a 375px screen) and fill exactly the space under the topbar.
+  .pdt-page {
+    margin: calc(-1 * var(--space-6));
+    height: calc(100vh - 64px);
+    height: calc(100dvh - 64px);
   }
+}
 
-  .pdt-mobile {
-    display: block;
-    flex: 1;
-    overflow-y: auto;
-    position: relative;
-  }
-
-  // .pdt-toolbar__row wraps on narrow viewports (flex-wrap: wrap) — .filters can end up
-  // anywhere in that row, so anchor the panel to the row itself instead (same fix as
-  // dossier-list.component.scss's own mobile override).
+// Compact lane (card list) — chosen from the page's measured width, not the viewport, so these
+// apply to phones in portrait, phones in landscape and tablets alike.
+.pdt-page--compact {
+  // .pdt-toolbar__row wraps (flex-wrap: wrap) — .filters can end up anywhere in that row, so
+  // anchor the panel to the row itself instead (same fix as dossier-list.component.scss's own
+  // mobile override).
   .filters {
     position: static;
   }
 
   .pdt-toolbar__row {
     position: relative;
+    gap: 8px;
+    padding: 8px 12px;
+  }
+
+  // Three rows: [bascule de mode · compteur · Nouveau] / [recherche pleine largeur] /
+  // [tri ···· Filtres · Exporter]. The page title is only kept for screen readers (sr-only) — the
+  // topbar breadcrumb already names the page. "Nouveau" is the primary action, so it sits on the
+  // first row rather than at the end of the wrapped controls.
+  .pdt-mode {
+    order: 1;
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+
+    .segmented-control__btn {
+      flex: 1;
+      min-width: 0;
+      min-height: 44px;
+      padding-inline: var(--space-2);
+      white-space: nowrap;
+    }
+  }
+
+  .pdt-toolbar__count {
+    order: 2;
+    white-space: nowrap;
+  }
+
+  .pdt-toolbar__row > .btn--primary {
+    order: 3;
+  }
+
+  .pdt-toolbar__search {
+    order: 4;
+    flex: 1 0 100%;
+    max-width: none;
+  }
+
+  .sort-control {
+    order: 5;
+    flex: 1;
+    min-width: 0;
+
+    select {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+
+  .filters {
+    order: 6;
+  }
+
+  ds-dropdown-menu {
+    order: 7;
+    --ds-dropdown-trigger-min-height: 44px;
+  }
+
+  .pdt-toolbar .ds-dropdown-menu__item {
+    min-height: 44px;
+  }
+
+  // 44px touch targets for everything on the toolbar and the filter panel (shared primitives
+  // default to 32-38px, sized for a mouse).
+  .pdt-toolbar .btn,
+  .pdt-group-bar .btn,
+  .pdt-toolbar .toolbar,
+  .pdt-toolbar .sort-control select,
+  .pdt-toolbar .sort-control .icon-btn,
+  .filters__field select,
+  .filters__clear {
+    min-height: 44px;
+  }
+
+  .pdt-toolbar .sort-control .icon-btn {
+    min-width: 44px;
   }
 
   .filters__panel {
     top: calc(100% + var(--space-2));
-    left: var(--space-4);
-    right: var(--space-4);
+    left: var(--space-3);
+    right: var(--space-3);
     width: auto;
+    // Never taller than the screen can show — scrolls inside instead of running off the bottom.
+    max-height: 60vh;
+    max-height: 60dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .pdt-mobile-list {
+    padding: 8px 12px 12px;
+  }
+
+  .pdt-pagination {
+    --ds-pagination-btn-size: 44px;
+    padding: 0 12px 8px;
+  }
+}
+
+// Landscape phone: there is barely any height left once the topbar, the toolbar and the pagination
+// are pinned, so the page stops being a fixed-height box with an inner scroller — the toolbar and
+// the list scroll together with the shell instead.
+@media (max-height: 520px) {
+  .pdt-page--compact {
+    height: auto;
+    min-height: calc(100dvh - 64px - 2 * var(--space-6));
+
+    .pdt-body,
+    .pdt-mobile {
+      overflow: visible;
+    }
   }
 }

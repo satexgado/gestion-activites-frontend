@@ -23,6 +23,8 @@ export interface Titulaire {
   email?: string;
   telephone?: string;
   adresse?: string;
+  /** Portail client only: this titulaire is the connected client themself (the "Vous" entry). */
+  isSelf?: boolean;
   vehiclesCount?: number;
   dossiersCount?: number;
   createdAt: string;

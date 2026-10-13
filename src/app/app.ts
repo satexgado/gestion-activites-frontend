@@ -1,7 +1,7 @@
+import { AsyncPipe, NgIf } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router, RouterOutlet } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
-import { SharedModule } from './shared/shared-module';
 import { ConfirmDialogComponent } from './shared/ui/confirm-dialog/confirm-dialog.component';
 import { UndoToastComponent } from './shared/ui/undo-toast/undo-toast.component';
 import { ThemeService } from './core/services/theme.service';
@@ -9,7 +9,7 @@ import { AppUpdateService } from './core/services/app-update.service';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, SharedModule, ConfirmDialogComponent, UndoToastComponent],
+  imports: [RouterOutlet, NgIf, AsyncPipe, ConfirmDialogComponent, UndoToastComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss',
   // Global overlays (app-confirm-dialog, app-undo-toast) are mounted here as siblings of

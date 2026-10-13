@@ -1,7 +1,9 @@
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
-import { EmptyStateComponent, PreviewDrawerComponent, RefreshToastComponent } from '../../../../shared';
+import { EmptyStateComponent } from '../../../../shared/ui/empty-state/empty-state.component';
+import { PreviewDrawerComponent } from '../../../../shared/ui/preview-drawer/preview-drawer.component';
+import { RefreshToastComponent } from '../../../../shared/ui/refresh-toast/refresh-toast.component';
 import { RemoteUpdateWatcherService } from '../../../../core/services/remote-update-watcher.service';
 import { AdminUserService } from '../data/admin-user.service';
 import { DossierService } from '../../../dossiers/data/dossier.service';

@@ -12,6 +12,8 @@ Cet écran permet d'importer en masse des clients, des véhicules ou des dossier
 
 ## Pièges courants
 
+- Les exports (ici comme sur les listes et dans Statistiques) demandent la permission « Export de données » ; ils sont limités à une quinzaine par minute et inscrits dans le journal d'activité.
+- Dans les fichiers exportés, un texte commençant par =, +, - ou @ est enregistré comme du texte (jamais comme une formule) : ce que vous lisez est ce qui est saisi dans l'application.
 - Utilisez toujours le modèle téléchargé depuis cette page plutôt qu'un fichier fait maison : l'ordre et le nom des colonnes doivent correspondre exactement.
 - Un import ne bloque pas l'intégralité du fichier à cause d'une seule ligne en erreur : seules les lignes valides sont importées, les lignes en erreur sont signalées à part pour être corrigées et réimportées séparément.
 - L'import d'un véhicule ou d'un dossier suppose que le client (ou le véhicule) auquel il se rattache existe déjà — importez toujours les clients avant les véhicules, et les véhicules avant les dossiers.

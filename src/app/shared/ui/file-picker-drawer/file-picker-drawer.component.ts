@@ -7,6 +7,7 @@ import { Fichier } from '../../../core/models/fichier/fichier.model';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
 import { formatBytes } from '../../../core/utils/file-size.util';
 import { fileIcon } from '../../../core/utils/file-icon.util';
+import { debouncedAction } from '../../../core/utils/debounced-action.util';
 
 /**
  * Reusable "choisir un fichier existant" picker (plan Bloc 3) — a purely
@@ -39,6 +40,16 @@ export class FilePickerDrawerComponent {
   protected readonly formatBytes = formatBytes;
   protected readonly fileIcon = fileIcon;
 
+  private typed = '';
+  private readonly emitTyped = debouncedAction(() => this.searchChange.emit(this.typed));
+
+  /** Typing: one request ~250 ms after the last keystroke. */
+  protected onType(value: string): void {
+    this.typed = value;
+    this.emitTyped();
+  }
+
+  /** Enter: search right now. */
   protected onSearch(value: string): void {
     this.searchChange.emit(value);
   }

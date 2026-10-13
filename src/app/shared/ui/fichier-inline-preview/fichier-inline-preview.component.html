@@ -1,0 +1,50 @@
+<div class="fip">
+  @if (loading()) {
+    <div class="fip__stage"><span class="skeleton fip__skeleton"></span></div>
+  } @else if (failed()) {
+    <div class="fip__stage fip__stage--message">
+      <i class="fas fa-exclamation-triangle"></i>
+      <span class="text-sm">Aperçu indisponible — le fichier n'a pas pu être chargé.</span>
+    </div>
+  } @else if (current(); as f) {
+    @if (imageUrl(); as url) {
+      <div class="fip__stage">
+        <img
+          [src]="url"
+          [alt]="f.nomOriginal"
+          class="fip__image"
+          role="button"
+          tabindex="0"
+          aria-label="Agrandir l'image"
+          (click)="lightboxOpen.set(true)"
+          (keydown.enter)="lightboxOpen.set(true)"
+        />
+      </div>
+    } @else if (pdfUrl(); as url) {
+      <div class="fip__stage fip__stage--pdf">
+        <iframe [src]="url" class="fip__pdf" title="Aperçu PDF"></iframe>
+      </div>
+    } @else {
+      <div class="fip__stage fip__stage--message">
+        <i [class]="fileIcon(f.mimeType)"></i>
+        <span class="text-sm">Pas d'aperçu pour ce type de fichier.</span>
+      </div>
+    }
+    <div class="fip__meta">
+      <span class="text-sm fip__name">{{ f.nomOriginal }}</span>
+      <span class="text-xs fip__size">{{ formatBytes(f.taille) }}</span>
+      @if (allowDownload()) {
+        <button type="button" class="btn btn--ghost fip__download" (click)="download()">
+          <i class="fas fa-download"></i> Télécharger
+        </button>
+      }
+    </div>
+  } @else {
+    <div class="fip__stage fip__stage--message">
+      <i class="fas fa-file"></i>
+      <span class="text-sm">Aucun fichier à afficher.</span>
+    </div>
+  }
+</div>
+
+<app-image-lightbox [open]="lightboxOpen()" [src]="imageUrl()" [alt]="current()?.nomOriginal ?? 'Aperçu du document'" (closed)="lightboxOpen.set(false)" />

@@ -6,16 +6,14 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { DsProcessStepperComponent, ProcessStepView } from '../../../design-system/ui/ds-process-stepper/ds-process-stepper.component';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import {
-  FileUploadComponent,
-  FileUploadValue,
-  HelpTooltipComponent,
-  FilePickerDrawerComponent,
-  PreviewDrawerComponent,
-  ImageLightboxComponent,
-  UserLinkComponent,
-  RefreshToastComponent,
-} from '../../../shared';
+import { FileUploadComponent } from '../../../shared/ui/file-upload/file-upload.component';
+import type { FileUploadValue } from '../../../shared/ui/file-upload/file-upload.component';
+import { HelpTooltipComponent } from '../../../shared/ui/help-tooltip/help-tooltip.component';
+import { FilePickerDrawerComponent } from '../../../shared/ui/file-picker-drawer/file-picker-drawer.component';
+import { PreviewDrawerComponent } from '../../../shared/ui/preview-drawer/preview-drawer.component';
+import { ImageLightboxComponent } from '../../../shared/ui/image-lightbox/image-lightbox.component';
+import { UserLinkComponent } from '../../../shared/ui/user-link/user-link.component';
+import { RefreshToastComponent } from '../../../shared/ui/refresh-toast/refresh-toast.component';
 import { RemoteUpdateWatcherService } from '../../../core/services/remote-update-watcher.service';
 import { DossierService } from '../data/dossier.service';
 import { DossierWorkflowService } from '../data/dossier-workflow.service';
@@ -51,7 +49,7 @@ import { ScrollMemoryService } from '../../../core/services/scroll-memory.servic
 import { formatBytes } from '../../../core/utils/file-size.util';
 import { downloadBlob } from '../../../core/utils/download-blob.util';
 import { fileIcon } from '../../../core/utils/file-icon.util';
-import { filePreviewKind } from '../../../core/utils/file-preview-kind.util';
+import { filePreviewKind, previewBlob } from '../../../core/utils/file-preview-kind.util';
 import { buildProcessSteps } from '../../../core/utils/dossier-process-steps.util';
 
 interface DossierDetailSnapshot {
@@ -554,7 +552,7 @@ export class DossierDetailComponent implements OnInit, OnDestroy {
         this.filePreviewMediaLoading.set(true);
         this.fichierService.fetchBlob(full.id).subscribe({
           next: (blob) => {
-            const objectUrl = URL.createObjectURL(blob);
+            const objectUrl = URL.createObjectURL(previewBlob(blob, this.filePreviewKind() ?? 'image'));
             this.filePreviewObjectUrl = objectUrl;
             this.filePreviewMediaUrl.set(this.filePreviewKind() === 'pdf' ? this.sanitizer.bypassSecurityTrustResourceUrl(objectUrl) : objectUrl);
             this.filePreviewMediaLoading.set(false);

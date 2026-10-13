@@ -25,7 +25,11 @@ import { expiryStatus } from '../../../core/utils/expiry-status.util';
 import { buildAcceptAttribute } from '../../../core/utils/file-accept.util';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
-import { EmptyStateComponent, FileUploadComponent, FileUploadValue, UserLinkComponent, RefreshToastComponent } from '../../../shared';
+import { EmptyStateComponent } from '../../../shared/ui/empty-state/empty-state.component';
+import { FileUploadComponent } from '../../../shared/ui/file-upload/file-upload.component';
+import type { FileUploadValue } from '../../../shared/ui/file-upload/file-upload.component';
+import { UserLinkComponent } from '../../../shared/ui/user-link/user-link.component';
+import { RefreshToastComponent } from '../../../shared/ui/refresh-toast/refresh-toast.component';
 
 /** Composite key identifying one échéance form slot on the page. */
 function slotKey(vehicleId: number, documentTypeId: number): string {

@@ -43,7 +43,7 @@
               <span class="notifications-bell__item-body">
                 <span class="notifications-bell__item-label">{{ notification.libelle }}</span>
                 <span class="notifications-bell__item-meta">
-                  {{ notification.dossierReference }} · {{ notification.auteur }} · {{ timeAgo(notification.createdAt) }}
+                  {{ notification.dossierReference }}@if (notification.auteur) { · {{ notification.auteur }}} · {{ timeAgo(notification.createdAt) }}
                 </span>
               </span>
               @if (!notification.readAt) {

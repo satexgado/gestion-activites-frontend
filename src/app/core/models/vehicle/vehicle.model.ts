@@ -18,7 +18,7 @@ export interface VehicleEcheance {
   dateExpiration: string | null;
   /** 'dossier' = derived from a validated démarche document; 'direct' = attached straight to the vehicle from the Portail. */
   source: 'dossier' | 'direct' | null;
-  /** Only set when source === 'dossier' — lets "Renouveler" prefill /portal/demande with the dossier that produced this date. */
+  /** Only set when source === 'dossier' — links the échéance back to the dossier that produced this date (staff vehicle sheet). */
   dossierId: number | null;
   processTemplateId: number | null;
 }

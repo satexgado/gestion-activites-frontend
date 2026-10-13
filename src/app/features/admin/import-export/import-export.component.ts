@@ -3,7 +3,11 @@ import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angula
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { interval, switchMap, takeWhile } from 'rxjs';
-import { EmptyStateComponent, FileUploadComponent, FileUploadValue, HelpTooltipComponent, UserLinkComponent } from '../../../shared';
+import { EmptyStateComponent } from '../../../shared/ui/empty-state/empty-state.component';
+import { FileUploadComponent } from '../../../shared/ui/file-upload/file-upload.component';
+import type { FileUploadValue } from '../../../shared/ui/file-upload/file-upload.component';
+import { HelpTooltipComponent } from '../../../shared/ui/help-tooltip/help-tooltip.component';
+import { UserLinkComponent } from '../../../shared/ui/user-link/user-link.component';
 import { DsBadgeComponent, DsBadgeVariant } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/ds-pagination.component';

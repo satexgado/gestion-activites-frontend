@@ -260,10 +260,10 @@
         <dt class="text-xs">Adresse</dt>
         <dd class="text-sm">{{ c.adresse || '—' }}</dd>
       </div>
-      @if (c.actif !== undefined) {
+      @if (clientAccountStatus(c); as status) {
         <div class="info-list__row">
-          <dt class="text-xs">Statut</dt>
-          <dd class="text-sm"><ds-badge [variant]="c.actif ? 'success' : 'neutral'">{{ c.actif ? 'Actif' : 'Inactif' }}</ds-badge></dd>
+          <dt class="text-xs">Statut du compte</dt>
+          <dd class="text-sm"><ds-badge [variant]="status.variant">{{ status.label }}</ds-badge></dd>
         </div>
       }
     </dl>

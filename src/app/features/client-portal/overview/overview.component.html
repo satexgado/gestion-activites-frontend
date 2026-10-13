@@ -1,153 +1,114 @@
-<div class="portal-greeting">
-  <div>
-    <h1 class="text-3xl">Bonjour {{ firstName }} 👋</h1>
-    <p class="text-base portal-greeting__sub">Voici la situation de vos véhicules et démarches.</p>
-  </div>
-  @if (authService.hasPermission(Permission.PortalRequest)) {
-    <div class="portal-greeting__actions">
-      <a routerLink="/portal/demande" class="btn btn--primary" data-tour="new-request">
-        <i class="fas fa-plus"></i> Nouvelle demande
-      </a>
+<div class="ov">
+  <header class="ov__hello">
+    <h1 class="ov__title">Bonjour{{ firstName ? ' ' + firstName : '' }}</h1>
+    @if (!loading() && !failed()) {
+      <p class="ov__summary">{{ summary() }}</p>
+    }
+  </header>
+
+  @if (loading()) {
+    <div class="ov__grid" aria-busy="true" aria-label="Chargement">
+      @for (i of [1, 2]; track i) {
+        <div class="ov-card ov-card--skeleton"></div>
+      }
+    </div>
+  } @else if (failed()) {
+    <app-empty-state icon="fas fa-exclamation-triangle" title="Chargement impossible" message="Vos informations n'ont pas pu être chargées. Rechargez la page dans un instant." />
+  } @else if (cards().length === 0) {
+    <app-empty-state icon="fas fa-car" title="Aucun véhicule pour le moment" message="Vos véhicules et vos démarches apparaîtront ici dès que l'agence aura ouvert un dossier pour vous." />
+  } @else {
+    <div class="ov__grid">
+      @for (card of cards(); track card.vehicle.id) {
+        <article class="ov-card">
+          <header class="ov-card__head">
+            <span class="ov-card__car" aria-hidden="true"><i class="fas fa-car-side"></i></span>
+            <div class="ov-card__id">
+              <h2 class="ov-card__name">{{ vehicleTitle(card.vehicle) }}</h2>
+              @if (card.vehicle.immatriculation) {
+                <span class="mono ov-card__plate">{{ card.vehicle.immatriculation }}</span>
+              }
+            </div>
+          </header>
+
+          @if (card.current; as d) {
+            <div class="ov-card__demarche">
+              <div class="ov-card__row">
+                <span class="ov-card__label">{{ d.processTemplate?.label ?? 'Démarche' }}</span>
+                <ds-badge [variant]="stateView(d).variant">{{ stateView(d).label }}</ds-badge>
+              </div>
+              <p class="text-sm ov-card__muted">{{ headline(d) }}</p>
+
+              @if (card.progress; as p) {
+                <div
+                  class="ov-bar"
+                  role="progressbar"
+                  [attr.aria-valuenow]="p.index"
+                  aria-valuemin="0"
+                  [attr.aria-valuemax]="p.total"
+                  [attr.aria-label]="'Étape ' + p.index + ' sur ' + p.total"
+                >
+                  <span class="ov-bar__fill ov-bar__fill--{{ stateView(d).tone }}" [style.width.%]="progressPercent(card)"></span>
+                </div>
+                <p class="text-xs ov-card__muted">
+                  Étape {{ p.index }} sur {{ p.total }} · {{ p.label }} · mis à jour {{ timeAgo(d.updatedAt) }}
+                </p>
+              }
+
+              @if (card.remainingDays; as days) {
+                <p class="text-xs ov-card__estimate">≈ {{ days }} jour{{ days > 1 ? 's' : '' }} restant{{ days > 1 ? 's' : '' }}, à titre indicatif</p>
+              }
+
+              @if (card.otherOngoing > 0) {
+                <p class="text-xs ov-card__muted">
+                  + {{ card.otherOngoing }} autre{{ card.otherOngoing > 1 ? 's' : '' }} démarche{{ card.otherOngoing > 1 ? 's' : '' }} en cours sur ce véhicule
+                </p>
+              }
+
+              <a class="ov-card__link" [routerLink]="['/portal/dossiers']" [queryParams]="{ dossier: d.id }">
+                Voir le dossier <i class="fas fa-arrow-right" aria-hidden="true"></i>
+              </a>
+            </div>
+          } @else {
+            <p class="text-sm ov-card__muted ov-card__idle">Aucune démarche en cours pour ce véhicule.</p>
+          }
+
+          @if (card.echeances.length) {
+            <ul class="ov-ech">
+              @for (e of card.echeances; track e.label) {
+                <li class="ov-ech__item">
+                  <span class="ov-ech__label">{{ e.label }}</span>
+                  <ds-badge [variant]="e.tone">{{ e.date }}</ds-badge>
+                </li>
+              }
+            </ul>
+          }
+
+          @if (card.finishedCount > 0) {
+            <p class="text-xs ov-card__muted ov-card__done">
+              {{ card.finishedCount }} démarche{{ card.finishedCount > 1 ? 's' : '' }} terminée{{ card.finishedCount > 1 ? 's' : '' }}
+            </p>
+          }
+        </article>
+      }
     </div>
   }
-</div>
 
-@if (loading()) {
-  <div class="kpi-row">
-    @for (i of [1, 2, 3, 4]; track i) {
-      <ds-card class="kpi-card">
-        <div class="kpi-card__top">
-          <span class="skeleton skeleton--text skeleton--kpi-label"></span>
-          <span class="skeleton skeleton--kpi-icon"></span>
-        </div>
-        <span class="skeleton skeleton--text skeleton--kpi-value"></span>
-      </ds-card>
-    }
-  </div>
-} @else {
-  <div class="kpi-row">
-    <a routerLink="/portal/dossiers" class="kpi-card-link">
-      <ds-card class="kpi-card">
-        <div class="kpi-card__top">
-          <span class="kpi-card__label text-sm">Dossiers actifs</span>
-          <i class="fas fa-folder-open kpi-card__icon"></i>
-        </div>
-        <span class="kpi-card__value text-3xl">{{ activeDossiers().length }}</span>
-      </ds-card>
-    </a>
-    <a routerLink="/portal/dossiers" class="kpi-card-link">
-      <ds-card class="kpi-card" [class.kpi-card--warning]="actionRequired().length > 0" [variant]="actionRequired().length > 0 ? 'warning' : 'default'">
-        <div class="kpi-card__top">
-          <span class="kpi-card__label text-sm">Pièces à fournir</span>
-          <i class="fas fa-file-alt kpi-card__icon"></i>
-        </div>
-        <span class="kpi-card__value text-3xl">{{ actionRequired().length }}</span>
-      </ds-card>
-    </a>
-    <a routerLink="/portal/vehicules" class="kpi-card-link">
-      <ds-card class="kpi-card">
-        <div class="kpi-card__top">
-          <span class="kpi-card__label text-sm">Véhicules</span>
-          <i class="fas fa-car kpi-card__icon"></i>
-        </div>
-        <span class="kpi-card__value text-3xl">{{ vehicles().length }}</span>
-      </ds-card>
-    </a>
-    <a routerLink="/portal/dossiers" class="kpi-card-link">
-      <ds-card class="kpi-card">
-        <div class="kpi-card__top">
-          <span class="kpi-card__label text-sm">Total dû</span>
-          <i class="fas fa-file-invoice kpi-card__icon"></i>
-        </div>
-        <span class="kpi-card__value text-3xl">{{ formatFcfa(totalDue()) }}</span>
-      </ds-card>
-    </a>
-  </div>
-
-  <div class="overview-columns">
-    <ds-card class="section-card">
-      <h2 class="text-xl section-card__title">Démarches en cours</h2>
-      @if (recentDossiers().length === 0) {
-        <app-empty-state
-          icon="fas fa-folder-open"
-          title="Aucune démarche"
-          message="Vous n'avez pas encore de démarche en cours."
-        />
-      } @else {
-        <ul class="demarche-list">
-          @for (row of recentDossiers(); track row.id) {
-            <li>
-              <a [routerLink]="['/portal', row.id]" class="demarche-row" [class.demarche-row--action]="row.needsUpload">
-                <span
-                  class="demarche-row__icon"
-                  [class.demarche-row__icon--action]="row.needsUpload"
-                  [class.demarche-row__icon--done]="isFinalise(row)"
-                >
-                  @if (row.needsUpload) {
-                    <i class="fas fa-file-upload"></i>
-                  } @else if (isFinalise(row)) {
-                    <i class="fas fa-check"></i>
-                  } @else {
-                    <i class="fas fa-info"></i>
-                  }
-                </span>
-                <div class="demarche-row__body">
-                  <span class="text-sm demarche-row__title">{{ row.processLabel }}</span>
-                  <span class="text-xs mono demarche-row__meta">
-                    {{ row.reference }}
-                    @if (row.needsUpload) {
-                      · justificatif attendu
-                    } @else if (isFinalise(row)) {
-                      · terminé le {{ formatShortDate(row.dateCloture!) }}
-                    } @else {
-                      · Étape {{ row.stepIndex + 1 }}/{{ row.stepTotal }}
-                    }
-                  </span>
-                </div>
-                @if (row.needsUpload) {
-                  <span class="btn btn--warning-solid btn--sm">Téléverser</span>
-                } @else if (!isFinalise(row)) {
-                  <ds-badge [variant]="statusVariant(row.statut)">{{ statusLabel(row.statut) }}</ds-badge>
-                }
-              </a>
-            </li>
-          }
-        </ul>
-      }
-    </ds-card>
-
-    <ds-card class="section-card">
-      <h2 class="text-xl section-card__title">Échéances à venir</h2>
-      @if (upcomingEcheances().length === 0) {
-        <app-empty-state
-          icon="fas fa-calendar-check"
-          title="Aucune échéance"
-          message="Aucune échéance de véhicule à venir pour le moment."
-        />
-      } @else {
-        <ul class="echeance-upcoming-list">
-          @for (echeance of upcomingEcheances(); track echeance.documentTypeId + echeance.vehicleLabel) {
-            <li>
-              <button type="button" class="echeance-upcoming-row" (click)="openVehicleDrawer(echeance)">
-                <span class="date-badge" [class]="'date-badge--' + badgeTone(echeance.dateExpiration)">
-                  <span class="date-badge__day">{{ dayNumber(echeance.dateExpiration) }}</span>
-                  <span class="date-badge__month">{{ monthAbbrev(echeance.dateExpiration) }}</span>
-                </span>
-                <div class="echeance-upcoming-row__body">
-                  <span class="text-sm echeance-upcoming-row__title">{{ echeanceLabel(echeance) }}</span>
-                  <span class="text-xs echeance-upcoming-row__meta">{{ echeance.vehicleLabel }}</span>
-                </div>
-              </button>
-            </li>
-          }
-        </ul>
-      }
-    </ds-card>
-  </div>
-}
-
-<app-preview-drawer [open]="!!selectedVehicle()" title="Détail du véhicule" (closed)="closeVehicleDrawer()">
-  @if (selectedVehicle(); as v) {
-    <app-vehicle-card [vehicle]="v" (vehicleUpdated)="onVehicleUpdated($event)" />
+  @if (agence(); as a) {
+    <aside class="ov-agence" aria-label="Votre agence">
+      <div>
+        <h2 class="ov-agence__name">{{ a.nom }}</h2>
+        <p class="text-sm ov-card__muted">Une question sur l'un de vos dossiers ? Contactez l'agence.</p>
+      </div>
+      <div class="ov-agence__actions">
+        @if (a.telephone) {
+          <a class="ov-agence__btn" [href]="'tel:' + a.telephone"><i class="fas fa-phone" aria-hidden="true"></i> {{ a.telephone }}</a>
+        }
+        @if (a.whatsapp) {
+          <a class="ov-agence__btn" [href]="whatsappUrl(a.whatsapp)" target="_blank" rel="noopener noreferrer">
+            <i class="fab fa-whatsapp" aria-hidden="true"></i> WhatsApp
+          </a>
+        }
+      </div>
+    </aside>
   }
-</app-preview-drawer>
+</div>

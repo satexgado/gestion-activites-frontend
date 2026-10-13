@@ -5,6 +5,8 @@ import type { DsBadgeVariant } from '../../design-system/ui/ds-badge/ds-badge.co
 /** Sidebar / portal navigation item definition. */
 export interface NavItem {
   label: string;
+  /** Short label for narrow spaces (the portal's phone tab bar). Falls back to `label`. */
+  shortLabel?: string;
   route: string;
   icon: string;
   roles?: UserRole[];
@@ -12,6 +14,10 @@ export interface NavItem {
   /** Admin module's sole gate — see AuthService.isFullAccess / permissionGuard. */
   requiresFullAccess?: boolean;
   children?: NavItem[];
+  /** Portal only: shown in the top bar but not in the phone tab bar (reached through another screen instead). */
+  desktopOnly?: boolean;
+  /** Portal tab bar: other routes on which this item must read as active (e.g. a sibling screen it fronts for). */
+  alsoActiveOn?: string[];
   /** Optional badge shown next to a sub-link's label (accordion sublist and rail flyout). Not set on any current entry — pure plumbing for future use. */
   badge?: { label: string; variant?: DsBadgeVariant };
 }
@@ -171,45 +177,51 @@ export const BACKOFFICE_NAV_ITEMS: NavItem[] = [
   },
 ];
 
+/**
+ * Client portal navigation — read-only space: five views plus the profile. Desktop shows the views
+ * as top-bar links and the profile behind the "Mon profil" menu; phones show every item except the
+ * `desktopOnly` ones as a bottom tab bar (`shortLabel`) — titulaires live behind a switch on "Mes véhicules".
+ */
 export const PORTAL_NAV_ITEMS: NavItem[] = [
   {
     label: "Vue d'ensemble",
+    shortLabel: 'Accueil',
     route: '/portal',
-    icon: 'fas fa-th-large',
+    icon: 'fas fa-home',
     permissions: [Permission.PortalRead],
   },
   {
     label: 'Mes dossiers',
+    shortLabel: 'Dossiers',
     route: '/portal/dossiers',
     icon: 'fas fa-folder-open',
     permissions: [Permission.PortalRead],
   },
   {
     label: 'Mes véhicules',
+    shortLabel: 'Véhicules',
     route: '/portal/vehicules',
     icon: 'fas fa-car',
     permissions: [Permission.PortalRead],
+    alsoActiveOn: ['/portal/titulaires'],
   },
   {
     label: 'Mes titulaires',
     route: '/portal/titulaires',
     icon: 'fas fa-id-card',
     permissions: [Permission.PortalRead],
+    desktopOnly: true,
   },
   {
     label: 'Documents',
+    shortLabel: 'Documents',
     route: '/portal/documents',
-    icon: 'fas fa-folder',
+    icon: 'fas fa-file-alt',
     permissions: [Permission.PortalRead],
   },
   {
-    label: 'Nouvelle demande',
-    route: '/portal/demande',
-    icon: 'fas fa-plus-circle',
-    permissions: [Permission.PortalRequest],
-  },
-  {
     label: 'Mon profil',
+    shortLabel: 'Profil',
     route: '/portal/profil',
     icon: 'fas fa-user',
     permissions: [Permission.PortalRead],

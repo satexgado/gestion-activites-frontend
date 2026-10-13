@@ -20,7 +20,7 @@
 <div class="list-toolbar">
   <form class="toolbar" (ngSubmit)="onSearch(searchInput.value)">
     <i class="fas fa-search"></i>
-    <input #searchInput type="search" class="toolbar__input" placeholder="Rechercher par référence, client ou véhicule…" aria-label="Rechercher un dossier" [value]="search()" (input)="onSearch(searchInput.value)" />
+    <input #searchInput type="search" class="toolbar__input" placeholder="Référence, client, téléphone, véhicule, démarche…" aria-label="Rechercher un dossier" [value]="search()" (input)="onSearch(searchInput.value)" />
   </form>
 
   <div class="sort-control">

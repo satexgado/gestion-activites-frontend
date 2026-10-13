@@ -1,12 +1,14 @@
 import { Inject, Injectable, PLATFORM_ID, computed, effect, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { isPlatformBrowser } from '@angular/common';
-import { Subject, firstValueFrom } from 'rxjs';
+import { Subject, firstValueFrom, map } from 'rxjs';
 import { NetworkStatusService } from './network-status.service';
 import { NotificationService } from './notification.service';
 import { DossierService } from '../../features/dossiers/data/dossier.service';
 import { DossierWorkflowService } from '../../features/dossiers/data/dossier-workflow.service';
 import { QueuedAction, QueuedActionPayload, QueuedActionType } from '../models/offline/queued-action.model';
-import { isNetworkFailure } from '../utils/http-network-failure.util';
+import { isRetryableFailure } from '../utils/http-network-failure.util';
+import { AuthService } from './auth.service';
 import { decideReplay } from '../utils/offline-action-conflict.util';
 
 const DB_NAME = 'autosuivi-offline-queue';
@@ -40,13 +42,18 @@ export class OfflineActionQueueService {
   private readonly notifications = inject(NotificationService);
   private readonly dossierService = inject(DossierService);
   private readonly workflowService = inject(DossierWorkflowService);
+  private readonly authService = inject(AuthService);
+  private readonly currentUserId = toSignal(this.authService.currentUser$.pipe(map((u) => u?.id ?? null)), { initialValue: this.authService.currentUser?.id ?? null });
 
   private readonly isBrowser: boolean;
   private dbPromise: Promise<IDBDatabase> | null = null;
   private syncing = false;
 
-  private readonly _pending = signal<QueuedAction[]>([]);
-  readonly pending = this._pending.asReadonly();
+  /** Everything stored in IndexedDB on this browser, whoever queued it. */
+  private readonly _stored = signal<QueuedAction[]>([]);
+  /** Only the signed-in user's actions (plus legacy ones queued before ownership was recorded): after an account switch, someone else's queue is neither shown nor replayed. */
+  private readonly _pending = computed(() => this._stored().filter((a) => a.userId === undefined || a.userId === this.currentUserId()));
+  readonly pending = this._pending;
   readonly pendingCount = computed(() => this._pending().length);
 
   /** Emits the dossierId of an action that just synced successfully — dossier-detail listens to reload if it's the one on screen. */
@@ -57,7 +64,8 @@ export class OfflineActionQueueService {
     if (this.isBrowser) {
       this.loadFromDb();
       effect(() => {
-        if (this.networkStatus.online()) {
+        // Re-runs when the connection returns AND when the signed-in user changes.
+        if (this.networkStatus.online() && this.currentUserId() !== null) {
           void this.sync();
         }
       });
@@ -74,8 +82,8 @@ export class OfflineActionQueueService {
   }
 
   async enqueue(type: QueuedActionType, dossierId: number, payload: QueuedActionPayload): Promise<void> {
-    const action: QueuedAction = { id: crypto.randomUUID(), type, dossierId, createdAt: Date.now(), payload };
-    this._pending.update((list) => [...list, action]);
+    const action: QueuedAction = { id: crypto.randomUUID(), type, dossierId, createdAt: Date.now(), payload, userId: this.currentUserId() ?? undefined };
+    this._stored.update((list) => [...list, action]);
     await this.persist(action);
     this.notifications.info(
       `Action mise en file d'attente — sera synchronisée à la reconnexion (${this._pending().length} en attente).`
@@ -89,15 +97,20 @@ export class OfflineActionQueueService {
     this.syncing = true;
     try {
       for (const action of [...this._pending()]) {
-        if (!this.networkStatus.online()) {
+        if (!this.networkStatus.online() || this.currentUserId() === null) {
           break;
+        }
+        if (action.userId === undefined) {
+          // Queued before ownership was recorded: it was queued from this browser's session, adopt it for the current user.
+          action.userId = this.currentUserId() ?? undefined;
+          await this.persist(action);
         }
         const outcome = await this.replay(action);
         if (outcome === 'network-error') {
           break;
         }
         await this.removeFromDb(action.id);
-        this._pending.update((list) => list.filter((a) => a.id !== action.id));
+        this._stored.update((list) => list.filter((a) => a.id !== action.id));
         if (outcome === 'success') {
           this.syncCompleted$.next({ dossierId: action.dossierId });
         }
@@ -112,7 +125,7 @@ export class OfflineActionQueueService {
     try {
       dossier = await firstValueFrom(this.dossierService.get(action.dossierId));
     } catch (err) {
-      if (isNetworkFailure(err)) {
+      if (isRetryableFailure(err)) {
         return 'network-error';
       }
       // Dossier itself no longer reachable for a non-network reason (e.g. deleted) — drop, can't be retried meaningfully.
@@ -158,7 +171,7 @@ export class OfflineActionQueueService {
       }
       return 'success';
     } catch (err) {
-      if (isNetworkFailure(err)) {
+      if (isRetryableFailure(err)) {
         return 'network-error';
       }
       this.notifications.error(`Dossier ${dossier.reference} : une action en attente a échoué à la synchronisation.`);
@@ -174,7 +187,7 @@ export class OfflineActionQueueService {
       req.onsuccess = () => resolve(req.result as QueuedAction[]);
       req.onerror = () => reject(req.error);
     });
-    this._pending.set(actions);
+    this._stored.set(actions);
     if (actions.length > 0 && this.networkStatus.online()) {
       void this.sync();
     }

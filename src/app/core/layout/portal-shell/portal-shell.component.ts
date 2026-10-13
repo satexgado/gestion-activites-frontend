@@ -1,5 +1,8 @@
-import { Component, HostListener, inject, signal } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, ElementRef, HostListener, ViewChild, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter, map } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 import { ThemeService } from '../../services/theme.service';
 import { OnboardingService } from '../../services/onboarding.service';
@@ -9,24 +12,16 @@ import { PORTAL_ONBOARDING_STEPS } from '../../config/onboarding-steps';
 import { NotificationsBellComponent } from '../notifications-bell/notifications-bell.component';
 import { OnboardingTourComponent } from '../../../shared/ui/onboarding-tour/onboarding-tour.component';
 import { DsOfflineBadgeComponent } from '../../../design-system/ui/ds-offline-badge/ds-offline-badge.component';
-import { DsSyncQueueBadgeComponent } from '../../../design-system/ui/ds-sync-queue-badge/ds-sync-queue-badge.component';
 
 /**
- * Client-portal shell (redesign) — sidebar layout matching the AutoSuivi
- * back-office grammar (logo, nav, user block). Wraps every /portal route.
+ * Client-portal shell — a read-only space. Wide screens: a top bar (brand, the four views, bell and
+ * a "Mon profil" menu). Phones: a slim header (brand + bell) and a bottom tab bar with the same
+ * views plus the profile. Wraps every /portal route.
  */
 @Component({
   selector: 'app-portal-shell',
   standalone: true,
-  imports: [
-    RouterOutlet,
-    RouterLink,
-    RouterLinkActive,
-    NotificationsBellComponent,
-    OnboardingTourComponent,
-    DsOfflineBadgeComponent,
-    DsSyncQueueBadgeComponent,
-  ],
+  imports: [NgTemplateOutlet, RouterOutlet, RouterLink, RouterLinkActive, NotificationsBellComponent, OnboardingTourComponent, DsOfflineBadgeComponent],
   templateUrl: './portal-shell.component.html',
   styleUrl: './portal-shell.component.scss',
 })
@@ -35,35 +30,81 @@ export class PortalShellComponent {
   protected readonly themeService = inject(ThemeService);
   protected readonly onboardingService = inject(OnboardingService);
   protected readonly networkStatus = inject(NetworkStatusService);
+  private readonly router = inject(Router);
+  private readonly currentUrl = toSignal(
+    this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map((e) => e.urlAfterRedirects)
+    ),
+    { initialValue: this.router.url }
+  );
   protected readonly onboardingSteps = PORTAL_ONBOARDING_STEPS;
 
   protected readonly currentUser = this.authService.currentUser;
   protected readonly isMobile = signal(this.computeIsMobile());
-  protected readonly mobileOpen = signal(false);
+  protected readonly menuOpen = signal(false);
 
-  protected readonly navItems = this.computeNavItems();
+  private readonly allowedItems = this.computeNavItems();
+  /** Top-bar links: every view except the profile (which lives behind the "Mon profil" menu). */
+  protected readonly viewLinks = this.allowedItems.filter((item) => item.route !== '/portal/profil');
+  /** Phone tab bar: every view plus the profile, minus the desktop-only entries. */
+  protected readonly tabs = this.allowedItems.filter((item) => !item.desktopOnly);
+
+  /** A tab also reads as active on the sibling routes it fronts for ("Véhicules" on the titulaires screen). */
+  protected isAlsoActive(item: NavItem): boolean {
+    const url = this.currentUrl();
+    return (item.alsoActiveOn ?? []).some((route) => url === route || url.startsWith(route + '/') || url.startsWith(route + '?'));
+  }
+
+  protected readonly initials = computed(() => {
+    const name = this.currentUser?.name ?? '';
+    return name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part.charAt(0).toUpperCase())
+      .join('');
+  });
+
+  @ViewChild('menuRef') private readonly menuRef?: ElementRef<HTMLElement>;
 
   @HostListener('window:resize')
   protected onResize(): void {
     this.isMobile.set(this.computeIsMobile());
   }
 
-  protected toggleMobileMenu(): void {
-    this.mobileOpen.update((v) => !v);
+  @HostListener('document:click', ['$event.target'])
+  protected onDocumentClick(target: EventTarget | null): void {
+    if (this.menuOpen() && target instanceof Node && !this.menuRef?.nativeElement.contains(target)) {
+      this.menuOpen.set(false);
+    }
   }
 
-  protected closeMobileMenu(): void {
-    this.mobileOpen.set(false);
+  @HostListener('document:keydown.escape')
+  protected onEscape(): void {
+    this.menuOpen.set(false);
+  }
+
+  protected toggleMenu(): void {
+    this.menuOpen.update((v) => !v);
   }
 
   protected logout(): void {
-    this.authService.logout().subscribe(() => {
+    // The local session is already cleared by logout(); leave for /login even if the server call failed
+    // (offline, expired session) rather than stranding the user in the shell.
+    const leave = () => {
       window.location.href = '/login';
-    });
+    };
+    this.authService.logout().subscribe({ next: leave, error: leave });
   }
 
   protected restartTour(): void {
+    this.menuOpen.set(false);
     this.onboardingService.restart().subscribe();
+  }
+
+  protected toggleTheme(): void {
+    this.themeService.toggle();
   }
 
   private computeNavItems(): NavItem[] {

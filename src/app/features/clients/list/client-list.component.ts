@@ -1,11 +1,15 @@
 import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { debouncedAction } from '../../../core/utils/debounced-action.util';
+import { Subscription } from 'rxjs';
 import { finalize } from 'rxjs';
 import { Router, RouterLink } from '@angular/router';
-import { EmptyStateComponent, PreviewDrawerComponent } from '../../../shared';
+import { EmptyStateComponent } from '../../../shared/ui/empty-state/empty-state.component';
+import { PreviewDrawerComponent } from '../../../shared/ui/preview-drawer/preview-drawer.component';
 import { ClientService } from '../data/client.service';
 import { Client, ClientType } from '../../../core/models/client/client.model';
 import { clientDeleteBlockedReason } from '../../../core/utils/client-delete-guard.util';
-import { ClientFilter } from '../../../core/models/client/client-filter.model';
+import { ClientAccountFilter, ClientFilter } from '../../../core/models/client/client-filter.model';
+import { clientAccountStatus } from '../../../core/utils/client-account-status.util';
 import { clientDisplayName } from '../../../core/utils/client-display-name.util';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
 import { AuthService } from '../../../core/services/auth.service';
@@ -79,8 +83,8 @@ export class ClientListComponent implements OnInit, OnDestroy {
 
   protected readonly filtersOpen = signal(false);
   protected readonly typeFilter = signal<ClientType | ''>('');
-  protected readonly actifFilter = signal<'' | 'true' | 'false'>('');
-  protected readonly activeFilterCount = computed(() => (this.typeFilter() ? 1 : 0) + (this.actifFilter() ? 1 : 0));
+  protected readonly compteFilter = signal<ClientAccountFilter | ''>('');
+  protected readonly activeFilterCount = computed(() => (this.typeFilter() ? 1 : 0) + (this.compteFilter() ? 1 : 0));
 
   /** Fixed-length placeholder array for skeleton rows/cards while loading(). */
   protected readonly skeletonRows = Array.from({ length: 5 }, (_, i) => i);
@@ -103,9 +107,15 @@ export class ClientListComponent implements OnInit, OnDestroy {
 
   protected onSearch(value: string): void {
     this.search.set(value);
+    this.runSearch();
+  }
+
+  /** One request ~250 ms after the last keystroke, not one per keystroke. */
+  private readonly runSearch = debouncedAction(() => {
+    const value = this.search();
     this.filter = { ...this.filter, search: value, page: 1 };
     this.load();
-  }
+  });
 
   protected onPageChange(page: number): void {
     this.filter = { ...this.filter, page };
@@ -135,14 +145,14 @@ export class ClientListComponent implements OnInit, OnDestroy {
     this.applyFilters();
   }
 
-  protected onActifFilterChange(value: string): void {
-    this.actifFilter.set(value as '' | 'true' | 'false');
+  protected onCompteFilterChange(value: string): void {
+    this.compteFilter.set(value as ClientAccountFilter | '');
     this.applyFilters();
   }
 
   protected clearFilters(): void {
     this.typeFilter.set('');
-    this.actifFilter.set('');
+    this.compteFilter.set('');
     this.applyFilters();
   }
 
@@ -150,7 +160,7 @@ export class ClientListComponent implements OnInit, OnDestroy {
     this.filter = {
       ...this.filter,
       type: this.typeFilter() || undefined,
-      actif: this.actifFilter() === '' ? undefined : this.actifFilter() === 'true',
+      compte: this.compteFilter() || undefined,
       page: 1,
     };
     this.load();
@@ -169,6 +179,7 @@ export class ClientListComponent implements OnInit, OnDestroy {
   }
 
   protected readonly displayName = clientDisplayName;
+  protected readonly accountStatus = clientAccountStatus;
 
   protected openClientPreview(client: Client): void {
     this.previewClient.set(client);
@@ -179,7 +190,7 @@ export class ClientListComponent implements OnInit, OnDestroy {
     this.previewOpen.set(false);
   }
 
-  /** Respects the current search/type/actif filter (Bloc 3 — "exporte ce qui est affiché/filtré"). */
+  /** Respects the current search/type/compte filter (Bloc 3 — "exporte ce qui est affiché/filtré"). */
   protected onExportExcel(): void {
     if (this.blockIfOffline()) {
       return;
@@ -239,9 +250,12 @@ export class ClientListComponent implements OnInit, OnDestroy {
       });
   }
 
+  private loadSub?: Subscription;
+
   private load(restoreScroll = false): void {
     this.loading.set(true);
-    this.clientService.list(this.filter).subscribe({
+    this.loadSub?.unsubscribe();
+    this.loadSub = this.clientService.list(this.filter).subscribe({
       next: (response) => {
         const visible = response.data.filter((r) => !this.undoToast.isPending(`clients:${r.id}`));
         this.rows.set(visible);

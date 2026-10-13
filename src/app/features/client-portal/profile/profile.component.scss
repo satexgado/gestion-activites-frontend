@@ -1,85 +1,114 @@
-// .section-card(*), .info-list(*) live in styles/_primitives.scss.
-// .form-section__header follows the same local-copy convention as the other
-// form pages (client-form, vehicle-form, titulaire-form, admin-user-form,
-// role-form, and the staff profile page it's modeled after) — not centralized.
+// .input, .btn, .field, .toggle-switch and the skeleton helpers live in styles/_primitives.scss.
 
-// Spacing between the stacked cards — same value/technique as the staff profile page's
-// ds-card.form-section (features/profile/profile.component.scss), which this page is modeled
-// after. .section-card itself is spacing-neutral globally (other pages that stack it wrap it in
-// .detail-main's flex gap instead), so this stays a local override.
-ds-card.section-card {
-  margin-bottom: var(--space-5);
-}
-
-.form-section__header {
+.pp {
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-6);
   display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
+  flex-direction: column;
+  gap: var(--space-6);
 
-  i {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    border-radius: var(--radius-md);
-    background: var(--color-accent-tint);
-    color: var(--color-accent);
-    font-size: var(--text-sm);
-    flex-shrink: 0;
-  }
-
-  h2 {
-    margin: 0;
-    font-size: var(--text-lg);
-    font-weight: var(--font-weight-bold);
-    color: var(--color-text-primary);
+  @media (max-width: 768px) {
+    padding: var(--space-5) var(--space-4);
+    gap: var(--space-5);
   }
 }
 
-.page-header {
+.pp__hero {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  margin-bottom: var(--space-6);
+  gap: var(--space-4);
 }
 
-.page-header__meta {
+.pp__hero-meta {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
 }
 
-.page-header h1 {
+.pp__name {
   margin: 0;
+  font-size: var(--text-2xl);
+  line-height: var(--text-2xl-lh);
   font-weight: var(--font-weight-bold);
   color: var(--color-text-primary);
 }
 
-.page-header__email {
+.pp__muted {
   margin: 0;
   color: var(--color-text-tertiary);
 }
 
-// ---- Loading skeleton — mirrors the real header/info-list structure 1:1
-// so the page doesn't reflow once real data replaces it. ----
-.skeleton--profile-avatar { width: 56px; height: 56px; border-radius: 50%; flex-shrink: 0; }
-.skeleton--profile-name { width: 160px; height: 20px; margin-bottom: var(--space-2); }
-.skeleton--profile-email { width: 200px; }
-.skeleton--profile-section-title { width: 130px; height: 18px; margin-bottom: var(--space-4); }
-.skeleton--profile-label { width: 80px; }
-.skeleton--profile-value { width: 140px; }
+.pp__error {
+  color: var(--color-danger-text);
+}
 
-.profile-form {
+.pp__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+
+  @media (max-width: 900px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.pp-card {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  max-width: 360px;
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  min-width: 0;
+}
 
-  // Sans permission d'écriture, téléphone/adresse restent affichés (pas de duplication de
-  // template) mais passent en [readonly] — aucun style distinctif au-delà du curseur
-  // aujourd'hui, ce qui les fait passer pour des champs éditables cliqués par erreur.
+.pp-card__title {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+}
+
+.pp-dl {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+
+  > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+
+  dt {
+    font-size: var(--text-sm);
+    color: var(--color-text-secondary);
+  }
+
+  dd {
+    margin: 0;
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-primary);
+    text-align: right;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.pp-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+
+  // Without the write permission the fields stay visible but read as locked, not as editable.
   .input:read-only {
     background: var(--color-sunken);
     color: var(--color-text-secondary);
@@ -87,14 +116,41 @@ ds-card.section-card {
   }
 }
 
-.profile-form__actions {
+.pp-form__actions {
   display: flex;
   justify-content: flex-end;
 }
 
-@media (max-width: 480px) {
-  .page-header {
-    flex-direction: column;
-    align-items: flex-start;
-  }
+.pp-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.pp-toggle__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pp-toggle__title {
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+// Loading skeleton — mirrors the real header so the page doesn't reflow.
+.skeleton--profile-avatar { width: 56px; height: 56px; border-radius: 50%; flex-shrink: 0; }
+.skeleton--profile-name { width: 160px; height: 20px; margin-bottom: var(--space-2); }
+.skeleton--profile-email { width: 200px; }
+
+.pp__notice {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-tint);
+  color: var(--color-warning-text);
+  font-size: var(--text-sm);
 }

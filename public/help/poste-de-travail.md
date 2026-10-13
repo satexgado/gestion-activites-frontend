@@ -32,7 +32,7 @@ détail dès qu'un seul dossier est sélectionné :
 - "M'assigner" — se déclarer responsable du dossier (visible seulement quand pertinent, par
   exemple un dossier non encore assigné).
 - "Modifier" — éditer les informations du dossier.
-- "Assigner" — ouvre une petite fenêtre pour attribuer le dossier à un autre agent.
+- "Assigner" — ouvre une petite fenêtre pour attribuer le dossier à un autre agent (la liste ne propose que des comptes actifs pouvant traiter des dossiers).
 - "Changer d'étape" — ouvre une petite fenêtre pour amener le dossier directement à une étape
   choisie du processus.
 

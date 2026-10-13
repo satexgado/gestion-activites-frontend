@@ -24,4 +24,6 @@ export interface QueuedAction {
   dossierId: number;
   createdAt: number;
   payload: QueuedActionPayload;
+  /** Who queued it — an action is only ever replayed under that user's session. Absent on actions queued before this field existed. */
+  userId?: number;
 }

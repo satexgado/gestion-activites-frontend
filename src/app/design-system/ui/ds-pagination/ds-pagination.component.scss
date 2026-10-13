@@ -13,16 +13,19 @@
 
 .ds-pagination__controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1);
 }
 
+// Hosts that need a touch-sized control (phones) override --ds-pagination-btn-size; every other
+// screen keeps the 32px desktop default.
 .ds-pagination__btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-width: 32px;
-  height: 32px;
+  min-width: var(--ds-pagination-btn-size, 32px);
+  height: var(--ds-pagination-btn-size, 32px);
   padding: 0 var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);

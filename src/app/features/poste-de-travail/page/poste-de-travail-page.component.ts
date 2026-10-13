@@ -1,11 +1,17 @@
-import { Component, ElementRef, HostListener, ViewChild, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, HostListener, ViewChild, afterNextRender, computed, effect, inject, signal } from '@angular/core';
+import { debouncedAction } from '../../../core/utils/debounced-action.util';
+import { Subscription } from 'rxjs';
+import { NgTemplateOutlet } from '@angular/common';
 import { catchError, of } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/ds-pagination.component';
 import { DsDropdownMenuComponent } from '../../../design-system/ui/ds-dropdown-menu/ds-dropdown-menu.component';
-import { EmptyStateComponent } from '../../../shared';
+import { EmptyStateComponent } from '../../../shared/ui/empty-state/empty-state.component';
 import { DossierRowComponent } from '../dossier-row/dossier-row.component';
 import { DossierCardComponent } from '../dossier-card/dossier-card.component';
+import { ActionWorkstationComponent } from '../by-action/action-workstation.component';
+import { StorageService } from '../../../core/services/storage.service';
+import { DossierPriorityActionId } from '../../../core/utils/dossier-priority-action.util';
 import { DossierDetailPanelComponent } from '../dossier-detail-panel/dossier-detail-panel.component';
 import { DossierDetailContentComponent } from '../dossier-detail-content/dossier-detail-content.component';
 import { ModalShellComponent } from '../../../shared/ui/modal-shell/modal-shell.component';
@@ -37,21 +43,29 @@ const FINANCIAL_STATUS_FILTERS: { value: DisplayFinancialStatus | ''; label: str
   { value: PRIX_NON_DEFINI, label: displayFinancialStatusLabel(PRIX_NON_DEFINI) },
 ];
 
+/** The dense table (~600px of columns) plus the permanent 326px detail panel need this much width
+ * in the page itself — below it the page switches to the card lane, whatever the device. Measured
+ * on the page container (not the viewport) so a phone in landscape, a tablet, or a narrow window
+ * with the sidebar open all fall back to cards instead of a squeezed table. */
+const COMPACT_BELOW_PX = 930;
+
 /**
  * "Poste de travail" — master-detail work queue (NOT a Kanban board — see plan doc "Trouvaille
- * critique" / "Reformulation du nom/de l'architecture"). Desktop: dense table + permanent right
- * detail panel. Mobile: card list + bottom sheets. Both lanes render unconditionally in the
- * template, CSS (`bp.until(md)`, 768px) toggles which is visible — same responsive convention
- * already used by client-list/dossier-list, not a JS-computed breakpoint signal.
+ * critique" / "Reformulation du nom/de l'architecture"). Wide: dense table + permanent right
+ * detail panel. Compact: card list + bottom sheet. Only the active lane is rendered (never both,
+ * so a selection never instantiates two detail components), chosen from the page container's
+ * measured width — see COMPACT_BELOW_PX.
  */
 @Component({
   selector: 'app-poste-de-travail-page',
   imports: [
+    NgTemplateOutlet,
     EmptyStateComponent,
     DsPaginationComponent,
     DsDropdownMenuComponent,
     DossierRowComponent,
     DossierCardComponent,
+    ActionWorkstationComponent,
     DossierDetailPanelComponent,
     DossierDetailContentComponent,
     ModalShellComponent,
@@ -71,7 +85,18 @@ export class PosteDeTravailPageComponent {
   private readonly notifications = inject(NotificationService);
   protected readonly Permission = Permission;
 
+  private readonly storage = inject(StorageService);
+
+  /** "Par dossier" (master-detail on dossiers) or "Par action" (work queues) — remembered per user. */
+  protected readonly mode = signal<'dossier' | 'action'>(this.storage.getItem(this.modeStorageKey()) === 'action' ? 'action' : 'dossier');
+
   @ViewChild('filtersRef') private readonly filtersRef?: ElementRef<HTMLElement>;
+  @ViewChild('pageRef', { static: true }) private readonly pageRef!: ElementRef<HTMLElement>;
+  private readonly destroyRef = inject(DestroyRef);
+
+  /** null until the first measurement (one frame after the first render) — neither lane renders
+   * before that, so no wrong-lane flash and no throwaway instances. */
+  protected readonly compact = signal<boolean | null>(null);
 
   protected readonly rows = signal<Dossier[]>([]);
   protected readonly meta = signal<PaginationMeta | null>(null);
@@ -140,6 +165,30 @@ export class PosteDeTravailPageComponent {
   private filter: DossierFilter = { page: 1, per_page: 20, status: 'active' };
 
   constructor() {
+    afterNextRender(() => {
+      const apply = (width: number) => {
+        const isCompact = width < COMPACT_BELOW_PX;
+        if (isCompact !== this.compact()) {
+          this.compact.set(isCompact);
+          // The bottom sheet only exists in the compact lane.
+          if (!isCompact) this.mobileDetailOpen.set(false);
+        }
+      };
+      // Synchronous first read (the observer's first callback only lands with the next paint);
+      // the observer then follows every later resize — window, sidebar toggle, rotation.
+      apply(this.pageRef.nativeElement.getBoundingClientRect().width);
+      const observer = new ResizeObserver((entries) => apply(entries[0].contentRect.width));
+      observer.observe(this.pageRef.nativeElement);
+      this.destroyRef.onDestroy(() => observer.disconnect());
+    });
+
+    effect(() => {
+      const id = this.pendingPiecesScroll();
+      if (id === null || this.selectedDossierId() !== id || !this.selectedDossierLoaded()) return;
+      this.pendingPiecesScroll.set(null);
+      setTimeout(() => document.getElementById(`pdt-pieces-${id}`)?.scrollIntoView({ behavior: 'smooth' }), 50);
+    });
+
     this.load();
     this.processTemplateService.list({ per_page: 100 }).subscribe((response) => this.processTemplates.set(response.data));
     // assignableUsers is only ever rendered by the "Agent" filter's isFullAccess branch (the
@@ -158,13 +207,27 @@ export class PosteDeTravailPageComponent {
     }
   }
 
+  private modeStorageKey(): string {
+    return `poste-de-travail:mode:${this.authService.currentUser?.id ?? 'anonymous'}`;
+  }
+
+  protected setMode(mode: 'dossier' | 'action'): void {
+    this.mode.set(mode);
+    this.storage.setItem(this.modeStorageKey(), mode);
+    this.filtersOpen.set(false);
+    this.mobileDetailOpen.set(false);
+  }
+
+  private loadSub?: Subscription;
+
   private load(): void {
     this.loading.set(true);
     // A fresh list fetch always returns the abbreviated (no documents/paiements/depenses) shape
     // — any row previously upgraded to the full shape via loadFullDossier() must be re-fetched
     // again on next selection, never trusted as still-fresh.
     this.loadedDossierIds.set(new Set());
-    this.dossierService.list(this.filter).subscribe({
+    this.loadSub?.unsubscribe();
+    this.loadSub = this.dossierService.list(this.filter).subscribe({
       next: (response) => {
         this.rows.set(response.data);
         this.meta.set(response.meta);
@@ -179,9 +242,15 @@ export class PosteDeTravailPageComponent {
 
   protected onSearch(value: string): void {
     this.search.set(value);
+    this.runSearch();
+  }
+
+  /** One request ~250 ms after the last keystroke, not one per keystroke. */
+  private readonly runSearch = debouncedAction(() => {
+    const value = this.search();
     this.filter = { ...this.filter, search: value || undefined, page: 1 };
     this.load();
-  }
+  });
 
   protected onPageChange(page: number): void {
     this.filter = { ...this.filter, page };
@@ -294,11 +363,21 @@ export class PosteDeTravailPageComponent {
     this.loadFullDossier(id);
   }
 
-  protected openMobileDetail(id: number): void {
+  protected openMobileDetail(id: number, action?: DossierPriorityActionId): void {
     this.selectedDossierId.set(id);
     this.mobileDetailOpen.set(true);
     this.loadFullDossier(id);
+    // The card's footer band names an action; the piece actions are "go to the Pièces section" —
+    // do that for the user instead of leaving them at the top of the sheet. The other actions
+    // (payment, advance, confirm price…) need the full dossier and stay one tap away in the sheet.
+    // Deferred until the full dossier is in: the section's position shifts when the skeletons are
+    // replaced by the real buttons/pieces, so scrolling any earlier lands short.
+    if (action === 'ajouterPiece' || action === 'validerPieces') {
+      this.pendingPiecesScroll.set(id);
+    }
   }
+
+  private readonly pendingPiecesScroll = signal<number | null>(null);
 
   /** Reactive (unlike a plain Set) so selectedDossierLoaded below re-renders when it changes —
    * needed to gate the priority-action button on it and avoid the "flip" bug: the panel used to

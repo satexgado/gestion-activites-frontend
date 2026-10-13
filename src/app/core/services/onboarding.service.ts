@@ -15,7 +15,8 @@ export class OnboardingService {
 
   private readonly currentUser = toSignal(this.authService.currentUser$);
 
-  readonly tourCompleted = computed(() => !!this.currentUser()?.onboardingCompletedAt);
+  /** Also "done" (i.e. not shown) while an administrator-set password is pending: the tour would navigate away from the profile screen the user was sent to. */
+  readonly tourCompleted = computed(() => !!this.currentUser()?.onboardingCompletedAt || this.currentUser()?.mustChangePassword === true);
 
   complete() {
     return this.http.patch<User>(`${this.apiUrl}/user/onboarding`, { completed: true }).pipe(tap((user) => this.authService.setCurrentUser(user)));

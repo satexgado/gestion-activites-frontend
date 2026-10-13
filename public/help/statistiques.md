@@ -8,7 +8,7 @@ Le module Statistiques et Analyse permet de construire des graphiques et des tab
 - Construire son propre graphique : choisir une métrique (ex. nombre de dossiers), une dimension pour regrouper les résultats (ex. par statut, par mois), puis cliquer sur "Valider".
 - Ajouter plusieurs séries à un même graphique, chacune avec ses propres filtres et sa propre couleur.
 - Afficher aussi les résultats sous forme de tableau, avec les colonnes de votre choix.
-- Exporter le graphique ou le tableau en CSV, Excel ou PDF.
+- Exporter le graphique ou le tableau en CSV, Excel ou PDF (permission « Export de données » requise).
 - Enregistrer un rapport personnalisé pour le retrouver plus tard dans "Mes rapports".
 
 ## Pièges courants

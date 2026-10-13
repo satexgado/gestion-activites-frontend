@@ -7,7 +7,7 @@ export interface AppNotification {
   dossierReference: string | null;
   type: string;
   libelle: string;
-  auteur: string;
+  auteur: string | null;
   auteurId: number | null;
   readAt: string | null;
   createdAt: string;

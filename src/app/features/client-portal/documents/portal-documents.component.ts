@@ -1,227 +1,212 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
-import { PreviewDrawerComponent, ImageLightboxComponent, EmptyStateComponent } from '../../../shared';
+import { Component, DestroyRef, ElementRef, HostListener, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { catchError, forkJoin, of } from 'rxjs';
+import { Dossier } from '../../../core/models/dossier/dossier.model';
+import { Fichier } from '../../../core/models/fichier/fichier.model';
+import { Vehicle } from '../../../core/models/vehicle/vehicle.model';
+import { fileIcon } from '../../../core/utils/file-icon.util';
+import { formatBytes } from '../../../core/utils/file-size.util';
+import { matchesSearch } from '../../../core/utils/normalize-for-search.util';
+import { DsBadgeComponent, DsBadgeVariant } from '../../../design-system/ui/ds-badge/ds-badge.component';
+import { EmptyStateComponent } from '../../../shared/ui/empty-state/empty-state.component';
+import { ModalShellComponent } from '../../../shared/ui/modal-shell/modal-shell.component';
+import { PortalDossierService } from '../data/portal-dossier.service';
 import { PortalFichierService } from '../data/portal-fichier.service';
 import { PortalVehicleService } from '../data/portal-vehicle.service';
-import { Fichier, FichierFilter } from '../../../core/models/fichier/fichier.model';
-import { DocumentStatus } from '../../../core/models/dossier/dossier.model';
-import { Vehicle } from '../../../core/models/vehicle/vehicle.model';
-import { PaginationMeta } from '../../../core/models/common/pagination.model';
-import { formatBytes } from '../../../core/utils/file-size.util';
-import { downloadBlob } from '../../../core/utils/download-blob.util';
-import { documentStatusVariant } from '../../../core/utils/status-variant.util';
-import { DOCUMENT_STATUS_LABELS } from '../../../core/config/route-data.types';
-import { filePreviewKind } from '../../../core/utils/file-preview-kind.util';
-import { NotificationService } from '../../../core/services/notification.service';
-import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
-import { DsBadgeComponent, DsBadgeVariant } from '../../../design-system/ui/ds-badge/ds-badge.component';
-import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/ds-pagination.component';
+import { DocumentFicheComponent } from '../document-fiche/document-fiche.component';
+import { DOCUMENT_STATUS_VIEWS, DocumentStatus, earliestExpiry, expiryView, worstStatus } from './portal-documents.util';
+
+const COMPACT_QUERY = '(max-width: 900px)';
+
+interface DocRow {
+  fichier: Fichier;
+  /** Document types this file serves (carte grise, CNI…), from where it is used. */
+  types: string[];
+  /** Third-party titulaires of the vehicles this file is used for. */
+  titulaires: string[];
+  vehicleIds: number[];
+  /** Plate, make and model of those vehicles + references of the dossiers it serves — searchable, not displayed. */
+  related: string[];
+  /** The most worrying status among the places the file is used (null when it serves nothing). */
+  status: DocumentStatus | null;
+  /** The earliest expiry date among those usages, ready to display. */
+  expiry: { label: string; variant: DsBadgeVariant } | null;
+}
 
 /**
- * "Documents" — the client's own coffre-fort, one row per physical file (see
- * FIC-4/PortalFichierController). DOCUMENT/VÉHICULE/STATUT/EXPIRE LE are all
- * derived from `fichier.usages` (populated since PortalFichierController::index
- * now eager-loads dossierDocuments/vehicleDocuments — see FichierResource):
- * a vehicle-attached document (VehicleDocument, no staff workflow) is always
- * "Validé"; a dossier-attached document can be "Rejeté" (DossierDocument.statut).
- * "— (personnel)" means the file's usages don't all point at the same vehicle
- * (or it has none yet) — e.g. an ID card reused across dossiers for different
- * vehicles isn't attributable to any single one.
+ * "Documents" — the client's file library, read-only: search, filter by vehicle and by type of
+ * document, preview, and where each file is used.
  */
 @Component({
   selector: 'app-portal-documents',
-  imports: [
-    DatePipe,
-    RouterLink,
-    EmptyStateComponent,
-    DsCardComponent,
-    DsBadgeComponent,
-    DsPaginationComponent,
-    PreviewDrawerComponent,
-    ImageLightboxComponent,
-  ],
+  imports: [DatePipe, DsBadgeComponent, EmptyStateComponent, ModalShellComponent, DocumentFicheComponent],
   templateUrl: './portal-documents.component.html',
   styleUrl: './portal-documents.component.scss',
 })
-export class PortalDocumentsComponent implements OnInit, OnDestroy {
-  private readonly portalFichierService = inject(PortalFichierService);
-  private readonly portalVehicleService = inject(PortalVehicleService);
-  private readonly notifications = inject(NotificationService);
-  private readonly sanitizer = inject(DomSanitizer);
+export class PortalDocumentsComponent implements OnInit {
+  private readonly fichierService = inject(PortalFichierService);
+  private readonly dossierService = inject(PortalDossierService);
+  private readonly vehicleService = inject(PortalVehicleService);
+  private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly rows = signal<Fichier[]>([]);
-  protected readonly meta = signal<PaginationMeta | null>(null);
-  protected readonly loading = signal(true);
-  protected readonly vehicles = signal<Vehicle[]>([]);
-  protected readonly selectedVehicleId = signal<number | null>(null);
-  protected readonly search = signal('');
-  protected readonly previewFichier = signal<Fichier | null>(null);
   protected readonly formatBytes = formatBytes;
-  protected readonly DocumentStatus = DocumentStatus;
+  protected statusView(status: DocumentStatus): { label: string; variant: DsBadgeVariant } {
+    return DOCUMENT_STATUS_VIEWS[status];
+  }
+  protected readonly fileIcon = fileIcon;
 
-  // Aperçu image/PDF — même motif que FichierListComponent/DossierDetailComponent : blob objet
-  // chargé à part des métadonnées (déjà présentes sur la ligne portail, voir Fichier.usages),
-  // révoqué à la fermeture/destruction pour ne pas fuiter de mémoire.
-  protected readonly previewKind = computed(() => filePreviewKind(this.previewFichier()?.mimeType));
-  protected readonly previewMediaLoading = signal(false);
-  protected readonly previewMediaUrl = signal<string | SafeResourceUrl | null>(null);
-  private previewMediaObjectUrl: string | null = null;
+  protected readonly compact = signal(window.matchMedia(COMPACT_QUERY).matches);
+  protected readonly loading = signal(true);
+  protected readonly failed = signal(false);
+  protected readonly fichiers = signal<Fichier[]>([]);
+  protected readonly dossiers = signal<Dossier[]>([]);
+  protected readonly vehicles = signal<Vehicle[]>([]);
 
-  /** Lightbox trigger — reuses the blob URL already held in previewMediaUrl; no second fetch. */
-  protected readonly lightboxOpen = signal(false);
-  protected readonly lightboxSrc = signal<string | null>(null);
+  protected readonly search = signal('');
+  protected readonly vehicleId = signal<number | null>(null);
+  protected readonly type = signal<string | null>(null);
+  protected readonly selectedId = signal<number | null>(null);
+  protected readonly sheetOpen = signal(false);
 
-  protected openLightbox(): void {
-    const url = this.previewMediaUrl();
-    if (typeof url === 'string') {
-      this.lightboxSrc.set(url);
-      this.lightboxOpen.set(true);
-    }
+  private readonly rows = computed<DocRow[]>(() => {
+    const dossiersById = new Map(this.dossiers().map((d) => [d.id, d]));
+    const vehiclesById = new Map(this.vehicles().map((v) => [v.id, v]));
+    return this.fichiers().map((fichier) => {
+      const usages = fichier.usages ?? [];
+      const vehicleIds = usages
+        .map((u) => u.vehicleId ?? (u.dossierId ? dossiersById.get(u.dossierId)?.vehicleId : undefined))
+        .filter((id): id is number => id !== undefined);
+      return {
+        fichier,
+        types: [...new Set(usages.map((u) => u.documentTypeLabel).filter((l): l is string => !!l))],
+        titulaires: [...new Set(usages.map((u) => u.titulaireLabel).filter((l): l is string => !!l))],
+        vehicleIds: [...new Set(vehicleIds)],
+        related: [
+          ...[...new Set(vehicleIds)].flatMap((id) => {
+            const v = vehiclesById.get(id);
+            return v ? [v.immatriculation, v.marque, v.modele] : [];
+          }),
+          ...usages.map((u) => u.dossierReference),
+        ].filter((x): x is string => !!x),
+        status: worstStatus(usages),
+        expiry: (() => {
+          const date = earliestExpiry(usages);
+          return date ? expiryView(date) : null;
+        })(),
+      };
+    });
+  });
+
+  protected readonly typeChips = computed(() => {
+    const counts = new Map<string, number>();
+    this.rows().forEach((r) => r.types.forEach((t) => counts.set(t, (counts.get(t) ?? 0) + 1)));
+    return [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0], 'fr')).map(([label, count]) => ({ label, count }));
+  });
+
+  protected readonly filtered = computed(() => {
+    return this.rows().filter(
+      (r) =>
+        (this.vehicleId() === null || r.vehicleIds.includes(this.vehicleId()!)) &&
+        (this.type() === null || r.types.includes(this.type()!)) &&
+        matchesSearch([r.fichier.nomOriginal, ...r.types, ...r.titulaires, ...r.related], this.search())
+    );
+  });
+
+  protected readonly filtersOpen = signal(false);
+  /** Vehicle and type — the two filters inside the "Filtres" dropdown (the search stays on the bar). */
+  protected readonly activeFilterCount = computed(() => (this.vehicleId() !== null ? 1 : 0) + (this.type() !== null ? 1 : 0));
+  protected readonly filtering = computed(() => this.search().trim() !== '' || this.vehicleId() !== null || this.type() !== null);
+
+  protected readonly selected = computed(() => this.rows().find((r) => r.fichier.id === this.selectedId()) ?? null);
+
+  @ViewChild('filtersRef') private readonly filtersRef?: ElementRef<HTMLElement>;
+
+  constructor() {
+    const query = window.matchMedia(COMPACT_QUERY);
+    const onChange = (e: MediaQueryListEvent) => this.compact.set(e.matches);
+    query.addEventListener('change', onChange);
+    this.destroyRef.onDestroy(() => query.removeEventListener('change', onChange));
   }
 
-  private filter: FichierFilter = { page: 1, per_page: 15 };
-
   ngOnInit(): void {
-    this.load();
-    this.portalVehicleService.list().subscribe((vehicles) => this.vehicles.set(vehicles));
+    forkJoin({
+      fichiers: this.fichierService.listAll(),
+      dossiers: this.dossierService.list({ per_page: 100 }).pipe(catchError(() => of({ data: [] as Dossier[] }))),
+      vehicles: this.vehicleService.list().pipe(catchError(() => of([] as Vehicle[]))),
+    })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ fichiers, dossiers, vehicles }) => {
+          this.fichiers.set(fichiers);
+          this.dossiers.set(dossiers.data);
+          this.vehicles.set(vehicles);
+          this.loading.set(false);
+          if (!this.compact() && fichiers.length > 0) {
+            this.selectedId.set(fichiers[0].id);
+          }
+        },
+        error: () => {
+          this.failed.set(true);
+          this.loading.set(false);
+        },
+      });
   }
 
   protected onSearch(value: string): void {
     this.search.set(value);
-    this.filter = { ...this.filter, search: value, page: 1 };
-    this.load();
   }
 
-  protected onVehicleFilterChange(value: string): void {
-    this.selectedVehicleId.set(value ? Number(value) : null);
-    this.filter = { ...this.filter, vehicle_id: value ? Number(value) : undefined, page: 1 };
-    this.load();
+  protected toggleFiltersPanel(): void {
+    this.filtersOpen.update((v) => !v);
   }
 
-  protected onPageChange(page: number): void {
-    this.filter = { ...this.filter, page };
-    this.load();
+  protected onVehicleChange(value: string): void {
+    this.vehicleId.set(value ? Number(value) : null);
   }
 
-  protected fileIcon(mimeType: string): string {
-    if (mimeType.startsWith('image/')) {
-      return 'fas fa-file-image';
-    }
-    if (mimeType === 'application/pdf') {
-      return 'fas fa-file-pdf';
-    }
-    return 'fas fa-file';
+  protected onTypeChange(value: string): void {
+    this.type.set(value || null);
   }
 
-  /** Icon for the DOCUMENT column — a warning triangle takes over once the row is rejected. */
-  protected rowIcon(fichier: Fichier): string {
-    return this.rowStatut(fichier) === DocumentStatus.Rejete ? 'fas fa-exclamation-triangle' : this.fileIcon(fichier.mimeType);
+  protected clearFilters(): void {
+    this.vehicleId.set(null);
+    this.type.set(null);
   }
 
-  protected documentLabel(fichier: Fichier): string {
-    return fichier.usages?.[0]?.documentTypeLabel ?? fichier.nomOriginal;
-  }
-
-  protected reusedHint(fichier: Fichier): string | null {
-    return fichier.usagesCount > 1 ? `réutilisée sur ${fichier.usagesCount} dossiers` : null;
-  }
-
-  /** The shared plate if every usage points at the same vehicle, "— (personnel)" otherwise (no usage, or usages spread across several vehicles). */
-  protected vehicleColumnLabel(fichier: Fichier): string {
-    const usages = fichier.usages ?? [];
-    const plates = new Set(usages.map((u) => u.vehiclePlate).filter((plate): plate is string => !!plate));
-    return plates.size === 1 ? [...plates][0] : '— (personnel)';
-  }
-
-  /** Worst-case statut across usages: any rejection wins, else "valide" if there's at least one usage, else no statut at all. */
-  protected rowStatut(fichier: Fichier): DocumentStatus | null {
-    const usages = fichier.usages ?? [];
-    if (usages.length === 0) {
-      return null;
-    }
-    return usages.some((u) => u.statut === DocumentStatus.Rejete) ? DocumentStatus.Rejete : DocumentStatus.Valide;
-  }
-
-  protected rowStatutLabel(fichier: Fichier): string | null {
-    const statut = this.rowStatut(fichier);
-    if (statut === null) {
-      return null;
-    }
-    return statut === DocumentStatus.Rejete ? 'Rejeté — à renvoyer' : DOCUMENT_STATUS_LABELS[statut].label;
-  }
-
-  protected rowStatutVariant(fichier: Fichier): DsBadgeVariant | null {
-    const statut = this.rowStatut(fichier);
-    return statut === null ? null : documentStatusVariant(statut);
-  }
-
-  /** The soonest non-null expiry among the file's usages, or null. */
-  protected rowExpiry(fichier: Fichier): string | null {
-    const dates = (fichier.usages ?? [])
-      .map((u) => u.dateExpiration)
-      .filter((d): d is string => !!d)
-      .sort();
-    return dates[0] ?? null;
-  }
-
-  protected openPreview(fichier: Fichier): void {
-    this.previewFichier.set(fichier);
-    this.revokePreviewMediaUrl();
-    if (this.previewKind() !== null) {
-      this.previewMediaLoading.set(true);
-      this.portalFichierService.fetchBlob(fichier.id).subscribe({
-        next: (blob) => {
-          const objectUrl = URL.createObjectURL(blob);
-          this.previewMediaObjectUrl = objectUrl;
-          this.previewMediaUrl.set(
-            this.previewKind() === 'pdf' ? this.sanitizer.bypassSecurityTrustResourceUrl(objectUrl) : objectUrl
-          );
-          this.previewMediaLoading.set(false);
-        },
-        error: () => this.previewMediaLoading.set(false),
-      });
+  @HostListener('document:click', ['$event.target'])
+  protected onDocumentClick(target: EventTarget | null): void {
+    if (this.filtersOpen() && target instanceof Node && !this.filtersRef?.nativeElement.contains(target)) {
+      this.filtersOpen.set(false);
     }
   }
 
-  protected closePreview(): void {
-    this.previewFichier.set(null);
-    this.revokePreviewMediaUrl();
+  @HostListener('document:keydown.escape')
+  protected onEscape(): void {
+    this.filtersOpen.set(false);
   }
 
-  private revokePreviewMediaUrl(): void {
-    if (this.previewMediaObjectUrl) {
-      URL.revokeObjectURL(this.previewMediaObjectUrl);
-      this.previewMediaObjectUrl = null;
-    }
-    this.previewMediaUrl.set(null);
-    this.previewMediaLoading.set(false);
+  protected resetFilters(searchInput: HTMLInputElement): void {
+    searchInput.value = '';
+    this.search.set('');
+    this.vehicleId.set(null);
+    this.type.set(null);
   }
 
-  ngOnDestroy(): void {
-    this.revokePreviewMediaUrl();
+  protected select(row: DocRow): void {
+    this.selectedId.set(row.fichier.id);
+    this.sheetOpen.set(this.compact());
   }
 
-  protected downloadFichier(fichier: Fichier): void {
-    this.portalFichierService.fetchBlob(fichier.id).subscribe({
-      next: (blob) => downloadBlob(blob, fichier.nomOriginal),
-      error: () => this.notifications.error('Impossible de télécharger ce fichier.'),
-    });
+  protected closeSheet(): void {
+    this.sheetOpen.set(false);
   }
 
-  private load(): void {
-    this.loading.set(true);
-    this.portalFichierService.list(this.filter).subscribe({
-      next: (response) => {
-        this.rows.set(response.data);
-        this.meta.set(response.meta);
-        this.loading.set(false);
-      },
-      error: () => {
-        this.loading.set(false);
-        this.notifications.error('Impossible de charger vos documents.');
-      },
-    });
+  protected vehicleLabel(vehicle: Vehicle): string {
+    return vehicle.immatriculation || `${vehicle.marque} ${vehicle.modele}`.trim();
+  }
+
+  protected typeLabel(row: DocRow): string {
+    return row.types.length > 0 ? row.types.join(', ') : 'Document';
   }
 }

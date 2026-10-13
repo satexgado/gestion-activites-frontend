@@ -1,0 +1,413 @@
+// Same master-detail frame as "Mes véhicules" (my-vehicles.component.scss), "mt-" prefixed.
+.mt {
+  display: grid;
+  grid-template-columns: minmax(320px, 400px) minmax(0, 1fr);
+  height: calc(100dvh - var(--pchrome, 64px));
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+
+  &--compact {
+    display: block;
+    height: auto;
+  }
+}
+
+.mt__list-col {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--color-border);
+  background: var(--color-bg);
+
+  .mt--compact & {
+    border-right: none;
+  }
+}
+
+.mt__tools {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-5) var(--space-3);
+
+  .mt--compact & {
+    padding: var(--space-4);
+  }
+}
+
+.mt__title {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+}
+
+.mt__search {
+  position: relative;
+  display: flex;
+  align-items: center;
+
+  > i {
+    position: absolute;
+    left: var(--space-3);
+    color: var(--color-text-tertiary);
+    pointer-events: none;
+  }
+}
+
+.mt__search-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--space-3) 0 calc(var(--space-3) * 2 + 12px);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--text-sm);
+
+  &:focus-visible {
+    outline: none;
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 3px var(--focus-ring);
+  }
+}
+
+.mt__rows {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-2) var(--space-5) var(--space-5);
+
+  .mt--compact & {
+    overflow: visible;
+    padding: var(--space-2) var(--space-4) var(--space-4);
+  }
+}
+
+.mt__ul,
+.mt-list,
+.mt-pieces {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.mt-pieces {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+.mt-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 60px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-surface-2);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--focus-ring);
+  }
+
+  &--active {
+    border-color: var(--color-accent);
+    background: var(--color-accent-tint);
+  }
+
+  &--skeleton {
+    height: 64px;
+    cursor: default;
+    background: linear-gradient(90deg, var(--color-surface-2), var(--color-sunken), var(--color-surface-2));
+    background-size: 200% 100%;
+    animation: mt-shimmer 1.4s linear infinite;
+  }
+}
+
+@keyframes mt-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mt-row--skeleton {
+    animation: none;
+  }
+}
+
+.mt-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--color-accent-tint);
+  color: var(--color-accent);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-bold);
+
+  &--self {
+    background: var(--color-text-primary);
+    color: var(--color-surface);
+  }
+
+  &--lg {
+    width: 56px;
+    height: 56px;
+    font-size: var(--text-lg);
+  }
+}
+
+.mt-row__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mt-row__name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.mt-row__meta {
+  color: var(--color-text-tertiary);
+}
+
+.mt-row__chevron {
+  color: var(--color-text-tertiary);
+}
+
+.mt-plates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.mt-plate {
+  padding: 2px var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.mt__detail {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--color-surface);
+}
+
+// ---- Fiche ----
+
+.mt-fiche {
+  display: flex;
+  flex-direction: column;
+}
+
+.mt-fiche__head,
+.mt-fiche__section {
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--color-border);
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.mt-fiche__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.mt-fiche__name {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+}
+
+.mt-fiche__sub {
+  margin: 0;
+  color: var(--color-text-tertiary);
+}
+
+.mt-fiche__note {
+  margin: var(--space-3) 0 0;
+  color: var(--color-text-tertiary);
+}
+
+.mt-fiche__title {
+  margin: 0 0 var(--space-3);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-tertiary);
+}
+
+// Identity and vehicles side by side on a wide pane, stacked otherwise.
+.mt-fiche__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  .mt-fiche__section:first-child {
+    border-right: 1px solid var(--color-border);
+  }
+
+  @media (max-width: 1100px) {
+    grid-template-columns: minmax(0, 1fr);
+
+    .mt-fiche__section:first-child {
+      border-right: none;
+    }
+  }
+}
+
+.mt-dl {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+
+  > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+
+  dt {
+    font-size: var(--text-sm);
+    color: var(--color-text-secondary);
+  }
+
+  dd {
+    margin: 0;
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-primary);
+    text-align: right;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.mt-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 48px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  color: inherit;
+  text-decoration: none;
+
+  &:hover {
+    background: var(--color-surface-2);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--focus-ring);
+  }
+}
+
+.mt-item__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-md);
+  background: var(--color-accent-tint);
+  color: var(--color-accent);
+}
+
+.mt-item__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.mt-item__label {
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.mt-item__link {
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-accent);
+}
+
+.mt-piece {
+  display: inline-flex;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  color: var(--color-text-primary);
+  font-size: var(--text-sm);
+  text-decoration: none;
+
+  &:hover {
+    background: var(--color-surface-2);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--focus-ring);
+  }
+
+  > i {
+    color: var(--color-text-tertiary);
+  }
+}
+
+// "Fiche" opens the vehicle drawer: a <button> that must read like the other rows.
+.mt-item--button {
+  width: 100%;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}

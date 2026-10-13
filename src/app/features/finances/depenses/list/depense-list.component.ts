@@ -1,4 +1,6 @@
 import { Component, ElementRef, HostListener, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { debouncedAction } from '../../../../core/utils/debounced-action.util';
+import { Subscription } from 'rxjs';
 import { DecimalPipe, UpperCasePipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -8,7 +10,7 @@ import { DsAvatarComponent } from '../../../../design-system/ui/ds-avatar/ds-ava
 import { DsPaginationComponent } from '../../../../design-system/ui/ds-pagination/ds-pagination.component';
 import { DsDropdownMenuComponent } from '../../../../design-system/ui/ds-dropdown-menu/ds-dropdown-menu.component';
 import { ModalShellComponent } from '../../../../shared/ui/modal-shell/modal-shell.component';
-import { EmptyStateComponent } from '../../../../shared';
+import { EmptyStateComponent } from '../../../../shared/ui/empty-state/empty-state.component';
 import {
   DsSearchableSelectComponent,
   SearchableSelectOption,
@@ -185,9 +187,14 @@ export class DepenseListComponent implements OnInit {
 
   protected onSearch(value: string): void {
     this.search.set(value);
+    this.runSearch();
+  }
+
+  /** One request ~250 ms after the last keystroke, not one per keystroke. */
+  private readonly runSearch = debouncedAction(() => {
     this.page.set(1);
     this.load();
-  }
+  });
 
   protected onSortFieldChange(field: string): void {
     this.sortField.set(field || null);
@@ -343,11 +350,15 @@ export class DepenseListComponent implements OnInit {
     return filter;
   }
 
+  private loadSub?: Subscription;
+
   private load(): void {
     this.loading.set(true);
     const filter = this.buildFilter();
 
-    this.depenseListService.list(filter).subscribe({
+    this.loadSub?.unsubscribe();
+
+    this.loadSub = this.depenseListService.list(filter).subscribe({
       next: (res) => {
         this.rows.set(res.data);
         this.meta.set(res.meta);

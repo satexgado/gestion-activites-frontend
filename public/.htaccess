@@ -35,7 +35,21 @@
 <IfModule mod_headers.c>
   <FilesMatch "index\.html$">
     Header set Cache-Control "no-cache, no-store, must-revalidate"
+    # CSP côté serveur pour la page d'entrée seulement (public/guide et autres fichiers statiques
+    # ne sont pas concernés). Complète la balise <meta> de index.html (les deux s'appliquent) avec
+    # ce qu'une balise <meta> ne peut pas exprimer : frame-ancestors, base-uri, form-action, object-src.
+    Header set Content-Security-Policy "default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; frame-src 'self' blob:; connect-src 'self' https://api.mak2s.com https://demo-api.mak2s.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
   </FilesMatch>
+
+  # En-têtes de sécurité (tous les fichiers servis par l'hôte du frontend).
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "DENY"
+  # strict-origin-when-cross-origin (et NON no-referrer) : les liens directs vers les fichiers de l'API
+  # (autre origine) ont besoin du Referer pour que Sanctum les reconnaisse comme requêtes de l'application.
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "camera=(self), microphone=(), geolocation=()"
+  # HSTS volontairement court au début (5 min) : à allonger une fois le HTTPS validé sur tous les sous-domaines.
+  Header always set Strict-Transport-Security "max-age=300"
 </IfModule>
 
 # Compression gzip
