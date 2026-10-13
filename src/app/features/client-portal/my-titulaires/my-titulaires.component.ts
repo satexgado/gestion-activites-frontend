@@ -14,6 +14,8 @@ import { EmptyStateComponent } from '../../../shared/ui/empty-state/empty-state.
 import { ModalShellComponent } from '../../../shared/ui/modal-shell/modal-shell.component';
 import { DocumentFicheComponent } from '../document-fiche/document-fiche.component';
 import { PreviewDrawerComponent } from '../../../shared/ui/preview-drawer/preview-drawer.component';
+import { InfiniteScrollSentinelComponent } from '../../../shared/ui/infinite-scroll-sentinel/infinite-scroll-sentinel.component';
+import { createWindowedList } from '../../../core/utils/windowed-list.util';
 import { PortalDossierService } from '../data/portal-dossier.service';
 import { PortalFichierService } from '../data/portal-fichier.service';
 import { PortalTitulaireService } from '../data/portal-titulaire.service';
@@ -40,7 +42,7 @@ const COMPACT_QUERY = '(max-width: 900px)';
  */
 @Component({
   selector: 'app-my-titulaires',
-  imports: [DatePipe, NgTemplateOutlet, RouterLink, DsBadgeComponent, EmptyStateComponent, ModalShellComponent, FleetSwitchComponent, PreviewDrawerComponent, VehicleFicheComponent, DocumentFicheComponent],
+  imports: [DatePipe, NgTemplateOutlet, RouterLink, DsBadgeComponent, EmptyStateComponent, ModalShellComponent, FleetSwitchComponent, PreviewDrawerComponent, VehicleFicheComponent, DocumentFicheComponent, InfiniteScrollSentinelComponent],
   templateUrl: './my-titulaires.component.html',
   styleUrl: './my-titulaires.component.scss',
 })
@@ -87,6 +89,9 @@ export class MyTitulairesComponent implements OnInit {
     return this.titulaires().filter((t) => matchesSearch(index.get(t.id) ?? [], query));
   });
 
+  /** Progressive rendering (infinite scroll on the display side): search, filters and counts keep covering the whole list. */
+  protected readonly shown = createWindowedList(this.filtered);
+
   protected readonly selected = computed(() => this.titulaires().find((t) => t.id === this.selectedId()) ?? null);
   protected readonly selectedVehicles = computed(() => {
     const t = this.selected();
@@ -110,7 +115,7 @@ export class MyTitulairesComponent implements OnInit {
     forkJoin({
       titulaires: this.titulaireService.list(),
       vehicles: this.vehicleService.list(),
-      dossiers: this.dossierService.list({ per_page: 100 }).pipe(catchError(() => of({ data: [] as Dossier[] }))),
+      dossiers: this.dossierService.listAll().pipe(catchError(() => of([] as Dossier[]))),
       fichiers: this.fichierService.listAll().pipe(catchError(() => of([] as Fichier[]))),
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -118,7 +123,7 @@ export class MyTitulairesComponent implements OnInit {
         next: ({ titulaires, vehicles, dossiers, fichiers }) => {
           this.titulaires.set(titulaires);
           this.vehicles.set(vehicles);
-          this.dossiers.set(dossiers.data);
+          this.dossiers.set(dossiers);
           this.fichiers.set(fichiers);
           if (!this.compact() && titulaires.length > 0) {
             this.selectedId.set(titulaires[0].id);

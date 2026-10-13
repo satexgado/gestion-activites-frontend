@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
-import { Observable, map, shareReplay } from 'rxjs';
+import { Observable, shareReplay } from 'rxjs';
+import { fetchAllPages } from '../../../core/utils/fetch-all-pages.util';
 import { BaseApiService } from '../../../core/services/http/base-api.service';
 import { Fichier, FichierFilter } from '../../../core/models/fichier/fichier.model';
 import { PaginatedResponse } from '../../../core/models/common/pagination.model';
@@ -12,11 +13,8 @@ import { PaginatedResponse } from '../../../core/models/common/pagination.model'
 export class PortalFichierService extends BaseApiService {
   protected readonly resourcePath = 'portal/fichiers';
 
-  /** The client's whole library (a client owns a few dozen files) — fetched once per session, shared by Documents and the dossier pieces' "Voir". */
-  private readonly all$ = this.getList<Fichier>({ per_page: 100 }).pipe(
-    map((response) => response.data),
-    shareReplay(1)
-  );
+  /** The client's whole library, every page — fetched once per session, shared by Documents and the dossier pieces' "Voir". */
+  private readonly all$ = fetchAllPages((page) => this.getList<Fichier>({ per_page: 100, page })).pipe(shareReplay(1));
 
   list(filter?: FichierFilter): Observable<PaginatedResponse<Fichier>> {
     return this.getList<Fichier>(filter);

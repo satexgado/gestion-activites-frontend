@@ -363,3 +363,27 @@
 .md__bar .filters .btn {
   min-height: 44px;
 }
+
+// Infinite scroll — status line under the last loaded row.
+.md__more {
+  padding: var(--space-4);
+  text-align: center;
+  font-size: var(--text-sm);
+  color: var(--color-text-tertiary);
+
+  &--error {
+    color: var(--color-danger-text);
+  }
+}
+
+.md__retry {
+  margin-left: var(--space-2);
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  text-decoration: underline;
+  cursor: pointer;
+}

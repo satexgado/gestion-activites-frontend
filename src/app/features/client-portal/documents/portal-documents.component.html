@@ -81,7 +81,7 @@
         />
       } @else {
         <ul class="pdoc__ul">
-          @for (r of filtered(); track r.fichier.id) {
+          @for (r of shown.visible(); track r.fichier.id) {
             <li>
               <button type="button" class="pdoc-row" [class.pdoc-row--active]="!compact() && r.fichier.id === selectedId()" [attr.aria-current]="r.fichier.id === selectedId() ? 'true' : null" (click)="select(r)">
                 <span class="pdoc-row__icon" aria-hidden="true"><i [class]="fileIcon(r.fichier.mimeType)"></i></span>
@@ -105,6 +105,7 @@
             </li>
           }
         </ul>
+        <app-infinite-scroll-sentinel [disabled]="!shown.hasMore()" (reached)="shown.showMore()" />
       }
     </div>
   </section>

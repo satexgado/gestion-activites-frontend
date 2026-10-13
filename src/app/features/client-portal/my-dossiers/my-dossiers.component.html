@@ -170,6 +170,18 @@
           }
         </ul>
       }
+
+      @if (dossiers().length > 0) {
+        @if (loadingMore()) {
+          <div class="md__more" role="status">Chargement…</div>
+        } @else if (loadMoreFailed()) {
+          <div class="md__more md__more--error">
+            Les dossiers suivants n'ont pas pu être chargés.
+            <button type="button" class="md__retry" (click)="loadMore()">Réessayer</button>
+          </div>
+        }
+        <app-infinite-scroll-sentinel [disabled]="!hasMore() || loadingMore() || loadMoreFailed()" (reached)="loadMore()" />
+      }
     </section>
 
     @if (!compact()) {

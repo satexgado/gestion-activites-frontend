@@ -8,6 +8,8 @@ import { matchesSearch } from '../../../core/utils/normalize-for-search.util';
 import { vehicleTypeIcon, vehicleTypeLabel } from '../../../core/utils/vehicle-type.util';
 import { EmptyStateComponent } from '../../../shared/ui/empty-state/empty-state.component';
 import { ModalShellComponent } from '../../../shared/ui/modal-shell/modal-shell.component';
+import { InfiniteScrollSentinelComponent } from '../../../shared/ui/infinite-scroll-sentinel/infinite-scroll-sentinel.component';
+import { createWindowedList } from '../../../core/utils/windowed-list.util';
 import { PortalDossierService } from '../data/portal-dossier.service';
 import { PortalVehicleService } from '../data/portal-vehicle.service';
 import { FleetSwitchComponent } from '../fleet-switch/fleet-switch.component';
@@ -22,7 +24,7 @@ const COMPACT_QUERY = '(max-width: 900px)';
  */
 @Component({
   selector: 'app-my-vehicles',
-  imports: [EmptyStateComponent, ModalShellComponent, FleetSwitchComponent, VehicleFicheComponent],
+  imports: [EmptyStateComponent, ModalShellComponent, FleetSwitchComponent, VehicleFicheComponent, InfiniteScrollSentinelComponent],
   templateUrl: './my-vehicles.component.html',
   styleUrl: './my-vehicles.component.scss',
 })
@@ -50,6 +52,9 @@ export class MyVehiclesComponent implements OnInit {
     );
   });
 
+  /** Progressive rendering (infinite scroll on the display side): search, filters and counts keep covering the whole list. */
+  protected readonly shown = createWindowedList(this.filtered);
+
   protected readonly selected = computed(() => this.vehicles().find((v) => v.id === this.selectedId()) ?? null);
   protected readonly selectedDossiers = computed(() => this.dossiers().filter((d) => d.vehicleId === this.selectedId()));
 
@@ -63,13 +68,13 @@ export class MyVehiclesComponent implements OnInit {
   ngOnInit(): void {
     forkJoin({
       vehicles: this.vehicleService.list(),
-      dossiers: this.dossierService.list({ per_page: 100 }).pipe(catchError(() => of({ data: [] as Dossier[] }))),
+      dossiers: this.dossierService.listAll().pipe(catchError(() => of([] as Dossier[]))),
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: ({ vehicles, dossiers }) => {
           this.vehicles.set(vehicles);
-          this.dossiers.set(dossiers.data);
+          this.dossiers.set(dossiers);
           if (!this.compact() && vehicles.length > 0) {
             this.selectedId.set(vehicles[0].id);
           }

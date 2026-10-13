@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
+import { fetchAllPages } from '../../../core/utils/fetch-all-pages.util';
 import { BaseApiService } from '../../../core/services/http/base-api.service';
 import { ClientDossierState, Dossier } from '../../../core/models/dossier/dossier.model';
 import { BaseFilter } from '../../../core/models/common/base-filter.model';
@@ -38,6 +39,14 @@ export class PortalDossierService extends BaseApiService {
 
   list(filter?: PortalDossierFilter): Observable<PortalDossierPage> {
     return this.getList<Dossier>(filter) as Observable<PortalDossierPage>;
+  }
+
+  /**
+   * Every dossier of the client — all pages. For screens that cross dossiers with vehicles / titulaires / files
+   * (a bare per_page=100 silently dropped anything past the 100th). "Mes dossiers" pages instead (infinite scroll).
+   */
+  listAll(): Observable<Dossier[]> {
+    return fetchAllPages((page) => this.getList<Dossier>({ per_page: 100, page }));
   }
 
   get(id: number): Observable<Dossier> {

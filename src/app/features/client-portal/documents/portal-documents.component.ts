@@ -11,6 +11,8 @@ import { matchesSearch } from '../../../core/utils/normalize-for-search.util';
 import { DsBadgeComponent, DsBadgeVariant } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { EmptyStateComponent } from '../../../shared/ui/empty-state/empty-state.component';
 import { ModalShellComponent } from '../../../shared/ui/modal-shell/modal-shell.component';
+import { InfiniteScrollSentinelComponent } from '../../../shared/ui/infinite-scroll-sentinel/infinite-scroll-sentinel.component';
+import { createWindowedList } from '../../../core/utils/windowed-list.util';
 import { PortalDossierService } from '../data/portal-dossier.service';
 import { PortalFichierService } from '../data/portal-fichier.service';
 import { PortalVehicleService } from '../data/portal-vehicle.service';
@@ -41,7 +43,7 @@ interface DocRow {
  */
 @Component({
   selector: 'app-portal-documents',
-  imports: [DatePipe, DsBadgeComponent, EmptyStateComponent, ModalShellComponent, DocumentFicheComponent],
+  imports: [DatePipe, DsBadgeComponent, EmptyStateComponent, ModalShellComponent, DocumentFicheComponent, InfiniteScrollSentinelComponent],
   templateUrl: './portal-documents.component.html',
   styleUrl: './portal-documents.component.scss',
 })
@@ -114,6 +116,9 @@ export class PortalDocumentsComponent implements OnInit {
     );
   });
 
+  /** Progressive rendering (infinite scroll on the display side): search, filters and counts keep covering the whole list. */
+  protected readonly shown = createWindowedList(this.filtered);
+
   protected readonly filtersOpen = signal(false);
   /** Vehicle and type — the two filters inside the "Filtres" dropdown (the search stays on the bar). */
   protected readonly activeFilterCount = computed(() => (this.vehicleId() !== null ? 1 : 0) + (this.type() !== null ? 1 : 0));
@@ -133,14 +138,14 @@ export class PortalDocumentsComponent implements OnInit {
   ngOnInit(): void {
     forkJoin({
       fichiers: this.fichierService.listAll(),
-      dossiers: this.dossierService.list({ per_page: 100 }).pipe(catchError(() => of({ data: [] as Dossier[] }))),
+      dossiers: this.dossierService.listAll().pipe(catchError(() => of([] as Dossier[]))),
       vehicles: this.vehicleService.list().pipe(catchError(() => of([] as Vehicle[]))),
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: ({ fichiers, dossiers, vehicles }) => {
           this.fichiers.set(fichiers);
-          this.dossiers.set(dossiers.data);
+          this.dossiers.set(dossiers);
           this.vehicles.set(sortedByFilterLabel(vehicles));
           this.loading.set(false);
           if (!this.compact() && fichiers.length > 0) {

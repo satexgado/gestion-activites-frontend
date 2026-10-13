@@ -34,7 +34,7 @@
         <app-empty-state icon="fas fa-search" title="Aucun titulaire ne correspond" message="Modifiez votre recherche." />
       } @else {
         <ul class="mt__ul">
-          @for (t of filtered(); track t.id) {
+          @for (t of shown.visible(); track t.id) {
             <li>
               <button type="button" class="mt-row" [class.mt-row--active]="!compact() && t.id === selectedId()" [attr.aria-current]="t.id === selectedId() ? 'true' : null" (click)="select(t)">
                 <span class="mt-avatar" [class.mt-avatar--self]="t.isSelf" aria-hidden="true">{{ initials(t.displayName) }}</span>
@@ -57,6 +57,7 @@
             </li>
           }
         </ul>
+        <app-infinite-scroll-sentinel [disabled]="!shown.hasMore()" (reached)="shown.showMore()" />
       }
     </div>
   </section>

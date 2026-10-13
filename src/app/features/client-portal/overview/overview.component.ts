@@ -81,12 +81,12 @@ export class OverviewComponent implements OnInit {
 
   ngOnInit(): void {
     forkJoin({
-      dossiers: this.dossierService.list({ per_page: 100 }),
+      dossiers: this.dossierService.listAll(),
       vehicles: this.vehicleService.list(),
       averages: this.dossierService.averageDurations().pipe(catchError(() => of({ data: [] as AverageDuration[] }))),
     }).subscribe({
       next: ({ dossiers, vehicles, averages }) => {
-        this.dossiers.set(dossiers.data);
+        this.dossiers.set(dossiers);
         this.vehicles.set(vehicles);
         this.averages.set(averages.data);
         this.loading.set(false);

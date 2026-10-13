@@ -1,13 +1,14 @@
 import { Component, DestroyRef, ElementRef, HostListener, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Subject, catchError, debounceTime, distinctUntilChanged, forkJoin, of, switchMap, tap } from 'rxjs';
+import { Subject, Subscription, catchError, debounceTime, distinctUntilChanged, forkJoin, of, switchMap, tap } from 'rxjs';
 import { ClientDossierState, Dossier, DossierStatus } from '../../../core/models/dossier/dossier.model';
 import { Fichier } from '../../../core/models/fichier/fichier.model';
 import { Vehicle } from '../../../core/models/vehicle/vehicle.model';
 import { timeAgo } from '../../../core/utils/time-ago.util';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { EmptyStateComponent } from '../../../shared/ui/empty-state/empty-state.component';
+import { InfiniteScrollSentinelComponent } from '../../../shared/ui/infinite-scroll-sentinel/infinite-scroll-sentinel.component';
 import { ModalShellComponent } from '../../../shared/ui/modal-shell/modal-shell.component';
 import { PortalDossierDetailComponent } from '../dossier-detail/portal-dossier-detail.component';
 import { AgenceContact, PortalAgenceService } from '../data/portal-agence.service';
@@ -19,7 +20,8 @@ import { PORTAL_STATE_CHIPS, portalHeadline, portalStateView, stepProgress } fro
 
 /** Same breakpoint as the portal shell's phone layout — below it the detail opens in a bottom sheet. */
 const COMPACT_QUERY = '(max-width: 900px)';
-const PER_PAGE = 100;
+/** Dossiers fetched per request; the next page is requested as the end of the list scrolls into view. */
+const PER_PAGE = 20;
 
 const EMPTY_COUNTS: PortalDossierCounts = { tous: 0, en_cours: 0, termine: 0, annule: 0 };
 
@@ -30,7 +32,7 @@ const EMPTY_COUNTS: PortalDossierCounts = { tous: 0, en_cours: 0, termine: 0, an
  */
 @Component({
   selector: 'app-my-dossiers',
-  imports: [DsBadgeComponent, EmptyStateComponent, ModalShellComponent, PortalDossierDetailComponent],
+  imports: [DsBadgeComponent, EmptyStateComponent, InfiniteScrollSentinelComponent, ModalShellComponent, PortalDossierDetailComponent],
   templateUrl: './my-dossiers.component.html',
   styleUrl: './my-dossiers.component.scss',
 })
@@ -53,6 +55,12 @@ export class MyDossiersComponent implements OnInit {
 
   protected readonly loading = signal(true);
   protected readonly failed = signal(false);
+  /** Infinite scroll: more pages exist / the next one is loading / it failed (shows "Réessayer"). */
+  protected readonly hasMore = signal(false);
+  protected readonly loadingMore = signal(false);
+  protected readonly loadMoreFailed = signal(false);
+  private page = 1;
+  private moreSub?: Subscription;
   protected readonly dossiers = signal<Dossier[]>([]);
   protected readonly counts = signal<PortalDossierCounts>(EMPTY_COUNTS);
   protected readonly vehicles = signal<Vehicle[]>([]);
@@ -97,18 +105,14 @@ export class MyDossiersComponent implements OnInit {
   ngOnInit(): void {
     this.reload$
       .pipe(
-        tap(() => this.loading.set(true)),
-        switchMap(() =>
-          this.dossierService
-            .list({
-              per_page: PER_PAGE,
-              search: this.search().trim() || undefined,
-              vehicle_id: this.vehicleId() ?? undefined,
-              state: this.state() || undefined,
-              order: this.order(),
-            })
-            .pipe(catchError(() => of(null)))
-        ),
+        tap(() => {
+          // A new search / filter / sort starts over from the first page.
+          this.moreSub?.unsubscribe();
+          this.loadingMore.set(false);
+          this.loadMoreFailed.set(false);
+          this.loading.set(true);
+        }),
+        switchMap(() => this.dossierService.list(this.pageFilter(1)).pipe(catchError(() => of(null)))),
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe((page) => {
@@ -117,6 +121,8 @@ export class MyDossiersComponent implements OnInit {
         if (!page) {
           return;
         }
+        this.page = 1;
+        this.hasMore.set(page.meta.current_page < page.meta.last_page);
         this.dossiers.set(page.data);
         this.counts.set(page.meta.counts ?? EMPTY_COUNTS);
         this.ensureSelection();
@@ -154,6 +160,39 @@ export class MyDossiersComponent implements OnInit {
     });
 
     this.reload$.next();
+  }
+
+  private pageFilter(page: number) {
+    return {
+      per_page: PER_PAGE,
+      page,
+      search: this.search().trim() || undefined,
+      vehicle_id: this.vehicleId() ?? undefined,
+      state: this.state() || undefined,
+      order: this.order(),
+    };
+  }
+
+  /** Called by the end-of-list sentinel (and by "Réessayer"): appends the next page, skipping rows already shown. */
+  protected loadMore(): void {
+    if (!this.hasMore() || this.loadingMore() || this.loading()) {
+      return;
+    }
+    this.loadingMore.set(true);
+    this.loadMoreFailed.set(false);
+    this.moreSub = this.dossierService.list(this.pageFilter(this.page + 1)).subscribe({
+      next: (page) => {
+        this.page = page.meta.current_page;
+        this.hasMore.set(page.meta.current_page < page.meta.last_page);
+        const known = new Set(this.dossiers().map((d) => d.id));
+        this.dossiers.update((list) => [...list, ...page.data.filter((d) => !known.has(d.id))]);
+        this.loadingMore.set(false);
+      },
+      error: () => {
+        this.loadingMore.set(false);
+        this.loadMoreFailed.set(true);
+      },
+    });
   }
 
   protected onSearch(value: string): void {

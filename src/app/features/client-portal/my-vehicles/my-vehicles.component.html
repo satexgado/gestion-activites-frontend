@@ -32,7 +32,7 @@
         <app-empty-state icon="fas fa-search" title="Aucun véhicule ne correspond" message="Modifiez votre recherche." />
       } @else {
         <ul class="mv__ul">
-          @for (v of filtered(); track v.id) {
+          @for (v of shown.visible(); track v.id) {
             <li>
               <button type="button" class="mv-row" [class.mv-row--active]="!compact() && v.id === selectedId()" [attr.aria-current]="v.id === selectedId() ? 'true' : null" (click)="select(v)">
                 <span class="mv-row__icon" aria-hidden="true"><i [class]="typeIcon(v.type)"></i></span>
@@ -52,6 +52,7 @@
             </li>
           }
         </ul>
+        <app-infinite-scroll-sentinel [disabled]="!shown.hasMore()" (reached)="shown.showMore()" />
       }
     </div>
   </section>
