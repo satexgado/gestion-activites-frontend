@@ -6,6 +6,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { Dossier } from '../../../core/models/dossier/dossier.model';
 import { Vehicle, VehicleEcheance } from '../../../core/models/vehicle/vehicle.model';
 import { expiryStatus } from '../../../core/utils/expiry-status.util';
+import { formatFcfa } from '../../../core/utils/currency.util';
 import { timeAgo } from '../../../core/utils/time-ago.util';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { EmptyStateComponent } from '../../../shared/ui/empty-state/empty-state.component';
@@ -14,7 +15,7 @@ import { AverageDuration, PortalDossierService } from '../data/portal-dossier.se
 import { PortalVehicleService } from '../data/portal-vehicle.service';
 import { estimateRemainingDays } from '../portal-estimate.util';
 import { portalHeadline, portalStateView, stepProgress } from '../portal-status.util';
-import { isOngoing, overviewSummary } from '../portal-summary.util';
+import { isOngoing, kpiHints, overviewKpis, overviewSummary } from '../portal-summary.util';
 
 interface VehicleCard {
   vehicle: Vehicle;
@@ -57,6 +58,18 @@ export class OverviewComponent implements OnInit {
   protected readonly headline = portalHeadline;
 
   protected readonly summary = computed(() => overviewSummary(this.dossiers()));
+  /** Same amount format as elsewhere, with a regular no-break space (the default narrow one sticks the digits together in this font). */
+  protected readonly formatFcfa = (value: number): string => formatFcfa(value).replace(/\u202f/g, '\u00a0');
+
+  /** The four key figures under the greeting — hidden while the client has no dossier at all. */
+  protected readonly kpis = computed(() => {
+    const dossiers = this.dossiers();
+    if (dossiers.length === 0) {
+      return null;
+    }
+    const figures = overviewKpis(dossiers, this.vehicles().length);
+    return { figures, hints: kpiHints(figures) };
+  });
 
   protected readonly cards = computed<VehicleCard[]>(() => {
     const dossiers = this.dossiers();

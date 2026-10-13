@@ -6,6 +6,33 @@
     }
   </header>
 
+  @if (!loading() && !failed()) {
+    @if (kpis(); as k) {
+      <section class="ov__kpis" aria-label="Chiffres clés">
+        <div class="ov-kpi" [class.ov-kpi--due]="k.figures.resteAPayer > 0">
+          <span class="ov-kpi__label"><i class="fas fa-wallet" aria-hidden="true"></i> Reste à payer</span>
+          <span class="ov-kpi__value">{{ formatFcfa(k.figures.resteAPayer) }}</span>
+          <span class="ov-kpi__hint">{{ k.hints.reste }}</span>
+        </div>
+        <div class="ov-kpi">
+          <span class="ov-kpi__label"><i class="fas fa-folder-open" aria-hidden="true"></i> Démarches en cours</span>
+          <span class="ov-kpi__value">{{ k.figures.enCours }}</span>
+          <span class="ov-kpi__hint">{{ k.hints.enCours }}</span>
+        </div>
+        <div class="ov-kpi">
+          <span class="ov-kpi__label"><i class="fas fa-receipt" aria-hidden="true"></i> Déjà payé</span>
+          <span class="ov-kpi__value">{{ formatFcfa(k.figures.dejaPaye) }}</span>
+          <span class="ov-kpi__hint">{{ k.hints.paye }}</span>
+        </div>
+        <div class="ov-kpi">
+          <span class="ov-kpi__label"><i class="fas fa-check-circle" aria-hidden="true"></i> Démarches terminées</span>
+          <span class="ov-kpi__value">{{ k.figures.terminees }}</span>
+          <span class="ov-kpi__hint">{{ k.hints.terminees }}</span>
+        </div>
+      </section>
+    }
+  }
+
   @if (loading()) {
     <div class="ov__grid" aria-busy="true" aria-label="Chargement">
       @for (i of [1, 2]; track i) {

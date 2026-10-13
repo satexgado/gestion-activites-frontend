@@ -256,3 +256,66 @@
     box-shadow: 0 0 0 3px var(--focus-ring);
   }
 }
+
+// ---- Chiffres clés ----
+
+.ov__kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+
+  @media (max-width: 900px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+}
+
+.ov-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+
+  // What is left to pay is the one figure worth a second look.
+  &--due {
+    border-color: var(--color-warning);
+    background: var(--color-warning-tint);
+
+    .ov-kpi__value,
+    .ov-kpi__label {
+      color: var(--color-warning-text);
+    }
+  }
+}
+
+.ov-kpi__label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 11px;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-text-tertiary);
+}
+
+.ov-kpi__value {
+  font-size: var(--text-2xl);
+  line-height: var(--text-2xl-lh);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+
+  @media (max-width: 900px) {
+    font-size: var(--text-lg);
+  }
+}
+
+.ov-kpi__hint {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}

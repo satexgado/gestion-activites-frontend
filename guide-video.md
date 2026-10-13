@@ -66,7 +66,7 @@ Exemples concrets déjà seedés, réutilisés dans les scripts ci-dessous :
 | 14 | Attribution des dossiers | Back-office | `/admin/dossier-assignments` | 1:10 |
 | 15 | Journal d'activité | Back-office | `/admin/activity-log` | 1:20 |
 | 16 | Import / Export Excel | Back-office | `/admin/import-export` | 1:50 |
-| 17 | Vue d'ensemble | Portail | `/portal` | 1:00 |
+| 17 | Vue d'ensemble | Portail | `/portal` | 1:05 |
 | 18 | Mes dossiers | Portail | `/portal/dossiers` | 1:30 |
 | 19 | Mes véhicules | Portail | `/portal/vehicules` | 1:20 |
 | 20 | Mes titulaires | Portail | `/portal/titulaires` | 1:40 |
@@ -561,7 +561,7 @@ Le portail est un espace de **consultation** : le client suit ses démarches, re
 
 ### Vidéo 17 — Vue d'ensemble
 
-**Public :** client portail — **Écran :** `/portal` — **Durée cible :** ~1:00
+**Public :** client portail — **Écran :** `/portal` — **Durée cible :** ~1:05
 **Objectif :** savoir où en sont ses démarches en un coup d'œil.
 **Compte / données de test :** `jean.dupont@example.com`.
 
@@ -569,15 +569,20 @@ Le portail est un espace de **consultation** : le client suit ses démarches, re
 🎙️ *Narration :* « Voici votre espace personnel MAK-IMMAT : une page d'accueil pour voir, en un coup d'œil, où en sont vos démarches avec l'agence. Votre espace est en consultation — c'est l'agence qui fait avancer vos dossiers. »
 🖥️ *À l'écran :* se connecter avec `jean.dupont@example.com`, arriver sur `/portal`, montrer la phrase de synthèse (« Vous avez N démarches en cours »).
 
-**[00:20–00:45]**
-🎙️ *Narration :* « Une carte par véhicule : la démarche en cours avec sa barre d'avancement, l'étape — par exemple "Étape 3 sur 8" —, la date de dernière mise à jour et, à titre indicatif, le nombre de jours restants. »
+**[00:20–00:40]**
+🎙️ *Narration :* « Juste dessous, quatre chiffres clés : ce qu'il vous reste à payer et sur combien de dossiers — la tuile est en orange quand il y a un solde —, vos démarches en cours dont celles qui attendent quelque chose de vous, ce que vous avez déjà payé toutes démarches confondues, et vos démarches terminées sur le total, avec votre nombre de véhicules. »
+🖥️ *À l'écran :* pointer les quatre tuiles de gauche à droite ; sur téléphone, elles se rangent en deux lignes de deux.
+
+**[00:40–00:52]**
+🎙️ *Narration :* « Ensuite, une carte par véhicule : la démarche en cours avec sa barre d'avancement, l'étape — par exemple "Étape 3 sur 8" —, la date de dernière mise à jour et, à titre indicatif, le nombre de jours restants. »
 🖥️ *À l'écran :* pointer une carte de véhicule, sa barre d'avancement et le nombre de jours restants.
 
-**[00:45–01:00]**
+**[00:52–01:05]**
 🎙️ *Narration :* « Sur chaque carte, les échéances du véhicule — carte grise, contrôle technique, assurance — et, en bas de page, les coordonnées de l'agence. »
 🖥️ *À l'écran :* montrer les échéances d'une carte, puis les coordonnées (téléphone, WhatsApp).
 
 **Pièges à mentionner / astuces :**
+- Le « reste à payer » ne compte pas les dossiers annulés ou rejetés ; « déjà payé » compte tous les paiements enregistrés.
 - Le nombre de jours restants est une estimation calculée à partir de la durée moyenne de ce type de démarche : il n'engage pas l'agence.
 - Vous ne voyez que vos propres véhicules et dossiers — jamais ceux d'un autre client.
 
