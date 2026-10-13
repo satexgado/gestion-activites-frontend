@@ -48,6 +48,11 @@ const GROUP_LABELS: Record<string, string> = {
   'process-templates': 'Modèles de processus',
   'import-export': 'Import / Export',
   reporting: 'Statistiques et Analyse',
+  fichiers: 'Fichiers',
+  exports: 'Exports',
+  depenses: 'Dépenses',
+  paiements: 'Paiements',
+  titulaires: 'Titulaires',
 };
 
 @Component({
@@ -265,10 +270,14 @@ export class ActivityLogListComponent implements OnInit, OnDestroy {
       const prefix = action.split(':')[0];
       byGroup.set(prefix, [...(byGroup.get(prefix) ?? []), action]);
     }
-    return Array.from(byGroup.entries()).map(([prefix, groupActions]) => ({
-      group: GROUP_LABELS[prefix] ?? prefix,
-      actions: groupActions,
-    }));
+    // Alphabetical on what is displayed (French labels), not on the technical slugs.
+    const byLabel = (a: string, b: string) => a.localeCompare(b, 'fr', { sensitivity: 'base' });
+    return Array.from(byGroup.entries())
+      .map(([prefix, groupActions]) => ({
+        group: GROUP_LABELS[prefix] ?? prefix,
+        actions: [...groupActions].sort((a, b) => byLabel(actionLabel(a), actionLabel(b))),
+      }))
+      .sort((a, b) => byLabel(a.group, b.group));
   }
 
   private loadSub?: Subscription;

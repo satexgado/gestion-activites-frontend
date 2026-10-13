@@ -29,6 +29,7 @@ const VERB_LABELS: Record<string, string> = {
   attached: 'Joint',
   detached: 'Détaché',
   'prix-confirmed': 'Prix confirmé',
+  'prix-updated': 'Prix modifié',
   renamed: 'Renommé',
   'attached-by-client': 'Joint par le client',
   'history-exported-by-client': 'Historique exporté par le client',
@@ -42,14 +43,22 @@ const VERB_LABELS: Record<string, string> = {
   'synced-from-template': 'Resynchronisé depuis le modèle',
 };
 
+/** Labels for slugs whose verb alone is ambiguous or not in VERB_LABELS — checked before the verb table. */
+const ACTION_LABELS: Record<string, string> = {
+  'auth:login-failed': 'Échec de connexion',
+  'fichiers:downloaded': 'Fichier consulté',
+  'exports:downloaded': 'Export téléchargé',
+};
+
 export function actionLabel(action: string): string {
+  if (ACTION_LABELS[action]) return ACTION_LABELS[action];
   const verb = action.split(':')[1] ?? action;
   return VERB_LABELS[verb] ?? verb.replace(/-/g, ' ');
 }
 
 export function actionVariant(action: string): DsBadgeVariant {
   if (action.endsWith(':created')) return 'success';
-  if (action.endsWith(':deleted')) return 'danger';
+  if (action.endsWith(':deleted') || action.endsWith(':login-failed')) return 'danger';
   if (action.includes('login')) return 'info';
   return 'neutral';
 }

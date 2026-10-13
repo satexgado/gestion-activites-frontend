@@ -14,6 +14,7 @@ import { AgenceContact, PortalAgenceService } from '../data/portal-agence.servic
 import { AverageDuration, PortalDossierCounts, PortalDossierService } from '../data/portal-dossier.service';
 import { PortalFichierService } from '../data/portal-fichier.service';
 import { PortalVehicleService } from '../data/portal-vehicle.service';
+import { sortedByFilterLabel, vehicleFilterLabel } from '../portal-vehicles.util';
 import { PORTAL_STATE_CHIPS, portalHeadline, portalStateView, stepProgress } from '../portal-status.util';
 
 /** Same breakpoint as the portal shell's phone layout — below it the detail opens in a bottom sheet. */
@@ -135,7 +136,7 @@ export class MyDossiersComponent implements OnInit {
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(({ vehicles, fichiers, averages }) => {
-        this.vehicles.set(vehicles);
+        this.vehicles.set(sortedByFilterLabel(vehicles));
         this.fichiers.set(fichiers);
         this.averages.set(averages.data);
       });
@@ -223,9 +224,7 @@ export class MyDossiersComponent implements OnInit {
     this.sheetOpen.set(false);
   }
 
-  protected vehicleLabel(vehicle: Vehicle): string {
-    return vehicle.immatriculation || `${vehicle.marque} ${vehicle.modele}`.trim();
-  }
+  protected readonly vehicleLabel = vehicleFilterLabel;
 
   /** One cell per étape of the démarche, filled up to (and including) the current one. */
   protected segments(dossier: Dossier): boolean[] {

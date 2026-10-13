@@ -25,6 +25,8 @@ import { dossierStatusVariant } from '../../../core/utils/status-variant.util';
 import { vehicleTypeLabel } from '../../../core/utils/vehicle-type.util';
 import { VehicleType } from '../../../core/models/vehicle/vehicle.model';
 import { clientDisplayName } from '../../../core/utils/client-display-name.util';
+import { fetchAllPages } from '../../../core/utils/fetch-all-pages.util';
+import { Client } from '../../../core/models/client/client.model';
 import { NotificationService } from '../../../core/services/notification.service';
 import { WorkspaceProfileService } from '../../../core/services/workspace-profile.service';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
@@ -261,13 +263,16 @@ export class StatisticsPageComponent implements OnInit {
       // the "Client" report-filter dimension instead of leaving ready() permanently false,
       // which used to blank the entire Statistiques page for exactly the role finances:read
       // was added to support.
-      this.clientService
-        .list({ per_page: 100 })
-        .pipe(catchError(() => of({ data: [], meta: { current_page: 1, last_page: 1, per_page: 0, total: 0 } })))
+      // Every page (the API caps per_page at 100: a bare per_page=100 silently dropped clients past the
+      // 100th), then alphabetical on the label shown — the server orders by `nom`, the label prefers the raison sociale.
+      fetchAllPages((page) => this.clientService.list({ per_page: 100, page }))
+        .pipe(catchError(() => of([] as Client[])))
         .subscribe((clients) => {
           this.buildVocabulary(
             templates.data.map((t) => ({ value: String(t.id), label: t.label })),
-            clients.data.map((c) => ({ value: String(c.id), label: clientDisplayName(c) }))
+            clients
+              .map((c) => ({ value: String(c.id), label: clientDisplayName(c) }))
+              .sort((a, b) => a.label.localeCompare(b.label, 'fr', { sensitivity: 'base' }))
           );
           this.ready.set(true);
         });

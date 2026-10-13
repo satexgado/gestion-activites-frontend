@@ -15,6 +15,7 @@ import { PortalDossierService } from '../data/portal-dossier.service';
 import { PortalFichierService } from '../data/portal-fichier.service';
 import { PortalVehicleService } from '../data/portal-vehicle.service';
 import { DocumentFicheComponent } from '../document-fiche/document-fiche.component';
+import { sortedByFilterLabel, vehicleFilterLabel } from '../portal-vehicles.util';
 import { DOCUMENT_STATUS_VIEWS, DocumentStatus, earliestExpiry, expiryView, worstStatus } from './portal-documents.util';
 
 const COMPACT_QUERY = '(max-width: 900px)';
@@ -140,7 +141,7 @@ export class PortalDocumentsComponent implements OnInit {
         next: ({ fichiers, dossiers, vehicles }) => {
           this.fichiers.set(fichiers);
           this.dossiers.set(dossiers.data);
-          this.vehicles.set(vehicles);
+          this.vehicles.set(sortedByFilterLabel(vehicles));
           this.loading.set(false);
           if (!this.compact() && fichiers.length > 0) {
             this.selectedId.set(fichiers[0].id);
@@ -202,9 +203,7 @@ export class PortalDocumentsComponent implements OnInit {
     this.sheetOpen.set(false);
   }
 
-  protected vehicleLabel(vehicle: Vehicle): string {
-    return vehicle.immatriculation || `${vehicle.marque} ${vehicle.modele}`.trim();
-  }
+  protected readonly vehicleLabel = vehicleFilterLabel;
 
   protected typeLabel(row: DocRow): string {
     return row.types.length > 0 ? row.types.join(', ') : 'Document';

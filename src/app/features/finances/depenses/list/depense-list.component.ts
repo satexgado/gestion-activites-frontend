@@ -171,7 +171,10 @@ export class DepenseListComponent implements OnInit {
 
   ngOnInit(): void {
     this.load();
-    this.depenseListService.byAgent().subscribe((res) => this.agentOptions.set(res.data));
+    // byAgent() ranks by amount (the sidebar block); the dropdown reads better alphabetically.
+    this.depenseListService
+      .byAgent()
+      .subscribe((res) => this.agentOptions.set([...res.data].sort((a, b) => a.agentName.localeCompare(b.agentName, 'fr', { sensitivity: 'base' }))));
     this.depenseListService.libelles().subscribe((res) => this.libelleOptions.set(res.data));
   }
 
