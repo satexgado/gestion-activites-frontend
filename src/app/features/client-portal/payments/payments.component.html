@@ -1,0 +1,177 @@
+<div class="pay">
+  <header class="pay__head">
+    <a class="pay__back" routerLink="/portal" aria-label="Retour à l'accueil"><i class="fas fa-chevron-left" aria-hidden="true"></i></a>
+    <h1 class="pay__title">Paiements</h1>
+    <button type="button" class="pay__pdf" [disabled]="exporting()" (click)="exportPdf()" aria-label="Exporter le relevé en PDF">
+      <i class="fas fa-file-pdf" aria-hidden="true"></i>
+      <span class="pay__pdf-label">{{ exporting() ? 'Préparation…' : 'Exporter le relevé' }}</span>
+    </button>
+  </header>
+
+  <div class="pay__bar">
+    <div class="pay__search">
+      <i class="fas fa-search" aria-hidden="true"></i>
+      <input
+        #searchInput
+        type="search"
+        class="pay__search-input"
+        placeholder="Dossier, véhicule, démarche, montant, date…"
+        aria-label="Rechercher dans les paiements"
+        autocomplete="off"
+        (input)="onSearch(searchInput.value)"
+      />
+    </div>
+
+    <div class="filters" #filtersRef>
+      <button type="button" class="btn btn--secondary" [class.btn--active]="filtersOpen()" (click)="toggleFiltersPanel()" title="Filtres" [attr.aria-expanded]="filtersOpen()">
+        <i class="fas fa-sliders-h" aria-hidden="true"></i> Filtres
+        @if (activeFilters() > 0) {
+          <span class="filters__count">{{ activeFilters() }}</span>
+        }
+      </button>
+
+      <div class="filters__panel pay-filters" [class.filters__panel--hidden]="!filtersOpen()">
+        <div class="pay-filters__row">
+          <div class="filters__field">
+            <label for="pf-year">Année</label>
+            <select id="pf-year" [value]="year() ?? ''" (change)="onYear($any($event.target).value)">
+              <option value="">Toutes</option>
+              @for (y of options().years; track y) {
+                <option [value]="y">{{ y }}</option>
+              }
+            </select>
+          </div>
+          <div class="filters__field">
+            <label for="pf-month">Mois</label>
+            <select id="pf-month" [value]="month() ?? ''" (change)="onMonth($any($event.target).value)">
+              <option value="">Tous</option>
+              @for (m of months; track m.value) {
+                <option [value]="m.value">{{ m.label }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <div class="filters__field">
+          <label for="pf-type">Type d'opération</label>
+          <select id="pf-type" [value]="type() ?? ''" (change)="onType($any($event.target).value)">
+            <option value="">Versements et frais</option>
+            <option value="versement">Versements</option>
+            <option value="frais">Frais facturés</option>
+          </select>
+        </div>
+
+        @if (options().vehicles.length > 1) {
+          <div class="filters__field">
+            <label for="pf-vehicle">Véhicule</label>
+            <select id="pf-vehicle" [value]="vehicleId() ?? ''" (change)="onVehicle($any($event.target).value)">
+              <option value="">Tous</option>
+              @for (v of options().vehicles; track v.id) {
+                <option [value]="v.id">{{ v.label }}</option>
+              }
+            </select>
+          </div>
+        }
+
+        @if (options().demarches.length > 1) {
+          <div class="filters__field">
+            <label for="pf-template">Démarche</label>
+            <select id="pf-template" [value]="templateId() ?? ''" (change)="onTemplate($any($event.target).value)">
+              <option value="">Toutes</option>
+              @for (d of options().demarches; track d.id) {
+                <option [value]="d.id">{{ d.label }}</option>
+              }
+            </select>
+          </div>
+        }
+
+        <div class="pay-filters__row">
+          <div class="filters__field">
+            <label for="pf-from">Du</label>
+            <input id="pf-from" type="date" [value]="from() ?? ''" [max]="to() ?? ''" (change)="onFrom($any($event.target).value)" />
+          </div>
+          <div class="filters__field">
+            <label for="pf-to">Au</label>
+            <input id="pf-to" type="date" [value]="to() ?? ''" [min]="from() ?? ''" (change)="onTo($any($event.target).value)" />
+          </div>
+        </div>
+
+        <div class="pay-filters__row">
+          <div class="filters__field">
+            <label for="pf-min">Montant min (FCFA)</label>
+            <input id="pf-min" type="number" inputmode="numeric" min="0" step="1000" [value]="min() ?? ''" (change)="onMin($any($event.target).value)" />
+          </div>
+          <div class="filters__field">
+            <label for="pf-max">Montant max (FCFA)</label>
+            <input id="pf-max" type="number" inputmode="numeric" min="0" step="1000" [value]="max() ?? ''" (change)="onMax($any($event.target).value)" />
+          </div>
+        </div>
+
+        <label class="pay-filters__check">
+          <input type="checkbox" [checked]="withBalance()" (change)="withBalance.set($any($event.target).checked)" />
+          <span>Seulement les dossiers avec un reste à payer</span>
+        </label>
+
+        @if (activeFilters() > 0) {
+          <button type="button" class="filters__clear" (click)="clearFilters()">
+            <i class="fas fa-times" aria-hidden="true"></i> Réinitialiser les filtres
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="sort-control pay__sort">
+      <select id="pay-sort-field" [value]="sortField() ?? ''" (change)="onSortField($any($event.target).value)" aria-label="Trier par">
+        <option value="">Trier par…</option>
+        @for (f of sortFields(); track f.value) {
+          <option [value]="f.value">{{ f.label }}</option>
+        }
+      </select>
+      @if (sortField()) {
+        <button
+          type="button"
+          class="icon-btn"
+          (click)="toggleSortDirection()"
+          [title]="sortDirection() === 'asc' ? 'Ordre croissant' : 'Ordre décroissant'"
+          [attr.aria-label]="sortDirection() === 'asc' ? 'Ordre croissant' : 'Ordre décroissant'"
+        >
+          <i class="fas" [class.fa-sort-amount-up]="sortDirection() === 'asc'" [class.fa-sort-amount-down]="sortDirection() === 'desc'" aria-hidden="true"></i>
+        </button>
+      }
+    </div>
+  </div>
+
+  <section class="pay__totals" aria-label="Totaux" [attr.aria-busy]="totals() === null && !totalsFailed()">
+    <div class="pay-total pay-total--due" [class.pay-total--clear]="totals() !== null && totals()!.resteAPayer <= 0">
+      <span class="pay-total__label">Reste à payer</span>
+      <span class="pay-total__value">{{ totals() ? fcfa(totals()!.resteAPayer) : '—' }}</span>
+      <span class="pay-total__hint">
+        @if (totals(); as t) {
+          {{ t.resteAPayer > 0 ? 'sur ' + t.resteDossiers + (t.resteDossiers > 1 ? ' dossiers' : ' dossier') + ' · à régler à l\'agence' : 'rien à régler' }}
+        } @else if (totalsFailed()) {
+          indisponible
+        }
+      </span>
+    </div>
+    <div class="pay-total">
+      <span class="pay-total__label">Facturé</span>
+      <span class="pay-total__value">{{ totals() ? fcfa(totals()!.factures) : '—' }}</span>
+      <span class="pay-total__hint">{{ narrowed() ? 'selon votre sélection' : 'depuis le début' }}</span>
+    </div>
+    <div class="pay-total">
+      <span class="pay-total__label">Payé</span>
+      <span class="pay-total__value pay-total__value--paid">{{ totals() ? fcfa(totals()!.payes) : '—' }}</span>
+      <span class="pay-total__hint">{{ narrowed() ? 'selon votre sélection' : 'depuis le début' }}</span>
+    </div>
+  </section>
+
+  <div class="segmented-control pay__view" role="group" aria-label="Regrouper le relevé par">
+    @for (v of views; track v.value) {
+      <button type="button" class="segmented-control__btn" [class.segmented-control__btn--active]="by() === v.value" [attr.aria-pressed]="by() === v.value" (click)="by.set(v.value)">
+        <i [class]="v.icon" aria-hidden="true"></i> {{ v.label }}
+      </button>
+    }
+  </div>
+
+  <app-payment-groups [by]="by()" [query]="groupQuery()" [narrowed]="narrowed()" (cleared)="clearAll(searchInput)" />
+</div>

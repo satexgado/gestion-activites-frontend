@@ -1,0 +1,121 @@
+@if (groups.items().length > 0) {
+  <div class="pg" role="table" [attr.aria-label]="'Paiements par ' + view().label.toLowerCase()" [attr.aria-busy]="groups.loading()">
+    <div class="pg-head" role="row">
+      <span class="pg__chev" aria-hidden="true"></span>
+      <span role="columnheader">{{ view().heading }}</span>
+      <span role="columnheader" class="pg__num">Facturé</span>
+      <span role="columnheader" class="pg__num">Payé</span>
+      <span role="columnheader" class="pg__num">Reste</span>
+      <span role="columnheader" class="pg__num pg__count">Dossiers</span>
+    </div>
+
+    @for (g of groups.items(); track g.id) {
+      <div class="pg-group" [class.pg-group--open]="isOpen(g.id)" role="rowgroup">
+        <button type="button" class="pg-row" role="row" [attr.aria-expanded]="isOpen(g.id)" (click)="toggle(g)">
+          <span class="pg__chev" aria-hidden="true"><i class="fas" [class.fa-chevron-right]="!isOpen(g.id)" [class.fa-chevron-down]="isOpen(g.id)"></i></span>
+          <span class="pg-name" role="cell">
+            <span class="pg-name__icon" aria-hidden="true"><i [class]="view().icon"></i></span>
+            <span class="pg-name__text">
+              <span class="pg-name__label" [class.pg-name__label--mono]="by() !== 'titulaire'">
+                {{ g.label }}
+                @if (g.isSelf) {
+                  <span class="pg-self">Vous</span>
+                }
+              </span>
+              @if (g.sublabel) {
+                <span class="pg-name__sub">{{ g.sublabel }}</span>
+              }
+            </span>
+          </span>
+          <span class="pg__num pg__billed" role="cell" data-label="Facturé">{{ fcfa(g.factures) }}</span>
+          <span class="pg__num pg__paid" role="cell" data-label="Payé">{{ fcfa(g.payes) }}</span>
+          <span class="pg__num pg__rest" role="cell" data-label="Reste">
+            @if (g.reste > 0) {
+              <span class="pg__due">{{ fcfa(g.reste) }}</span>
+            } @else {
+              <span class="pg__settled">Soldé</span>
+            }
+          </span>
+          <span class="pg__num pg__count" role="cell" data-label="Dossiers">{{ g.dossiers }}</span>
+        </button>
+
+        @if (isOpen(g.id)) {
+          <div class="pg-details" role="rowgroup">
+            @if (detail(g.id); as d) {
+              @for (op of d.items; track $index) {
+                <div class="pg-op" role="row">
+                  <span class="pg__chev" aria-hidden="true"></span>
+                  <span class="pg-op__what" role="cell">
+                    <span class="pg-op__date">{{ shortDate(op.date, true) }}</span>
+                    <span class="pg-op__title">{{ operationTitle(op) }}</span>
+                    <span class="pg-op__ref">{{ op.dossierReference }}@if (by() !== 'dossier' && op.plaque && by() !== 'vehicule') { · {{ op.plaque }} }</span>
+                  </span>
+                  <span class="pg__num pg-op__billed" role="cell">{{ op.kind === 'frais' ? fcfa(op.montant) : '' }}</span>
+                  <span class="pg__num pg-op__paid" role="cell">{{ op.kind === 'versement' ? '+ ' + fcfa(op.montant) : '' }}</span>
+                  <span class="pg__num pg__rest" role="cell"></span>
+                  <span class="pg__count pg-op__receipt" role="cell">
+                    @if (op.paiementId !== null) {
+                      <button
+                        type="button"
+                        class="pg-receipt"
+                        [disabled]="receiptBusy() !== null"
+                        (click)="downloadReceipt(op)"
+                        [attr.aria-label]="'Télécharger le reçu du versement du ' + shortDate(op.date, true)"
+                        title="Télécharger le reçu"
+                      >
+                        <i class="fas" [class.fa-download]="receiptBusy() !== op.paiementId" [class.fa-spinner]="receiptBusy() === op.paiementId" [class.fa-spin]="receiptBusy() === op.paiementId" aria-hidden="true"></i>
+                      </button>
+                    }
+                  </span>
+                </div>
+              }
+              @if (d.loading) {
+                <p class="pg__note" role="status">Chargement des opérations…</p>
+              } @else if (d.failed) {
+                <p class="pg__note pg__note--error" role="alert">
+                  Les opérations n'ont pas pu être chargées.
+                  <button type="button" class="pg__retry" (click)="retryDetail(g.id)">Réessayer</button>
+                </p>
+              } @else if (d.items.length === 0) {
+                <p class="pg__note">Aucune opération.</p>
+              }
+            }
+          </div>
+        }
+      </div>
+    }
+
+    @if (totals(); as t) {
+      <div class="pg-total" role="row">
+        <span class="pg__chev" aria-hidden="true"></span>
+        <span role="cell" class="pg-total__label">Total</span>
+        <span class="pg__num pg__billed" role="cell" data-label="Facturé">{{ fcfa(t.factures) }}</span>
+        <span class="pg__num pg__paid" role="cell" data-label="Payé">{{ fcfa(t.payes) }}</span>
+        <span class="pg__num pg__rest" role="cell" data-label="Reste">
+          @if (t.reste > 0) {
+            <span class="pg__due">{{ fcfa(t.reste) }}</span>
+          } @else {
+            <span class="pg__settled">Soldé</span>
+          }
+        </span>
+        <span class="pg__num pg__count" role="cell" data-label="Dossiers">{{ t.dossiers }}</span>
+      </div>
+    }
+  </div>
+} @else if (!groups.loading() && !groups.failed()) {
+  @if (narrowed()) {
+    <app-empty-state icon="fas fa-search" title="Aucun résultat" message="Modifiez votre recherche ou vos filtres." actionLabel="Effacer la recherche et les filtres" (action)="cleared.emit()" />
+  } @else {
+    <app-empty-state icon="fas fa-receipt" title="Aucune opération pour le moment" message="Les frais facturés et les versements enregistrés par l'agence apparaîtront ici." />
+  }
+}
+
+@if (groups.loading()) {
+  <p class="pg__note" role="status">Chargement…</p>
+} @else if (groups.failed()) {
+  <div class="pg__note pg__note--error" role="alert">
+    Le relevé n'a pas pu être chargé.
+    <button type="button" class="pg__retry" (click)="groups.retry()">Réessayer</button>
+  </div>
+}
+<app-infinite-scroll-sentinel [disabled]="groups.idle()" (reached)="groups.loadMore()" />

@@ -181,6 +181,14 @@ export const HELP_CHAPTERS: HelpChapter[] = [
     roles: [AppUserRole.Client, AppUserRole.Admin],
   },
   {
+    id: 'portail-paiements',
+    title: 'Paiements',
+    icon: 'fas fa-wallet',
+    mdFile: 'portail-paiements.md',
+    route: '/portal/paiements',
+    roles: [AppUserRole.Client, AppUserRole.Admin],
+  },
+  {
     id: 'portail-profil',
     title: 'Mon profil',
     icon: 'fas fa-user',

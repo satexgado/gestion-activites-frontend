@@ -1,0 +1,360 @@
+$bp: 900px;
+
+.pay {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+
+  @media (max-width: $bp) {
+    padding: var(--space-4);
+    gap: var(--space-4);
+  }
+}
+
+// ---- Header ----
+
+.pay__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.pay__back {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  color: var(--color-text-primary);
+  text-decoration: none;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--focus-ring);
+  }
+
+  @media (max-width: $bp) {
+    display: inline-flex;
+  }
+}
+
+.pay__title {
+  margin: 0;
+  font-size: var(--text-2xl);
+  line-height: var(--text-2xl-lh);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+}
+
+.pay__pdf {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+
+  i {
+    color: var(--color-danger);
+  }
+
+  &:hover:not(:disabled) {
+    background: var(--color-surface-2);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: progress;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--focus-ring);
+  }
+
+  @media (max-width: $bp) {
+    padding: 0;
+    width: 44px;
+    justify-content: center;
+  }
+}
+
+.pay__pdf-label {
+  @media (max-width: $bp) {
+    display: none;
+  }
+}
+
+// ---- Search, filters, order ----
+
+.pay__bar {
+  position: relative; // anchors the "Filtres" panel on phones (see .filters in _primitives)
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+
+  @media (max-width: $bp) {
+    flex-wrap: wrap;
+  }
+}
+
+.pay__search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 320px;
+  max-width: 520px;
+  min-width: 220px;
+
+  > i {
+    position: absolute;
+    left: var(--space-3);
+    color: var(--color-text-tertiary);
+    pointer-events: none;
+  }
+
+  @media (max-width: $bp) {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+}
+
+.pay__search-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--space-3) 0 calc(var(--space-3) * 2 + 12px);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--text-sm);
+
+  &:focus-visible {
+    outline: none;
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 3px var(--focus-ring);
+  }
+}
+
+.pay__bar .filters .btn {
+  min-height: 44px;
+}
+
+// The "Trier par…" menu is the shared .sort-control (field + direction arrow), pushed to the right of the bar.
+.pay__sort {
+  margin-left: auto;
+
+  select {
+    min-height: 44px;
+  }
+
+  @media (max-width: $bp) {
+    flex: 1 1 100%;
+    margin-left: 0;
+
+    select {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+}
+// Phones: "Filtres" and the order share the second line; the panel opens under the whole bar.
+@media (max-width: $bp) {
+  .pay__bar .filters {
+    flex: 1 1 100%;
+    position: static;
+
+    .btn {
+      width: 100%;
+      justify-content: center;
+      min-height: 44px;
+    }
+
+    .filters__panel {
+      left: 0;
+      right: 0;
+      width: auto;
+    }
+  }
+}
+
+// The panel holds many fields: wider than the shared default, and it scrolls instead of leaving the screen.
+.pay-filters {
+  width: 340px;
+  max-height: min(78vh, 640px);
+  overflow-y: auto;
+
+  .filters__field input {
+    height: 36px;
+    min-width: 0;
+    padding: 0 var(--space-2);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+    color: var(--color-text-primary);
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+
+    &:focus-visible {
+      outline: none;
+      border-color: var(--color-accent);
+      box-shadow: 0 0 0 3px var(--focus-ring);
+    }
+  }
+}
+
+.pay-filters__row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.pay-filters__check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-height: 36px;
+  font-size: var(--text-sm);
+  color: var(--color-text-primary);
+  cursor: pointer;
+
+  input {
+    width: 18px;
+    height: 18px;
+    margin-top: 1px;
+    accent-color: var(--color-accent);
+  }
+}
+
+// ---- Totals ----
+
+.pay__totals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+
+  // Phone: what is left to pay on its own line, the two period totals side by side under it.
+  @media (max-width: $bp) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+
+    .pay-total--due {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+.pay-total {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+
+  // What is left to pay is the one figure worth a second look (first on a phone, as in the overview).
+  &--due {
+    order: -1;
+    border-color: var(--color-warning);
+    background: var(--color-warning-tint);
+
+    .pay-total__label,
+    .pay-total__value {
+      color: var(--color-warning-text);
+    }
+
+    @media (min-width: #{$bp + 1}) {
+      order: 3;
+    }
+  }
+
+  &--clear {
+    border-color: var(--color-border);
+    background: var(--color-surface);
+
+    .pay-total__label {
+      color: var(--color-text-tertiary);
+    }
+
+    .pay-total__value {
+      color: var(--color-success-text);
+    }
+  }
+}
+
+.pay-total__label {
+  font-size: 11px;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-text-tertiary);
+}
+
+.pay-total__value {
+  font-size: var(--text-2xl);
+  line-height: var(--text-2xl-lh);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+
+  &--paid {
+    color: var(--color-success-text);
+  }
+
+  // Phone: the two period totals share a line, so their figures are a size down.
+  @media (max-width: $bp) {
+    font-size: var(--text-lg);
+  }
+}
+
+.pay-total--due .pay-total__value {
+  @media (max-width: $bp) {
+    font-size: var(--text-2xl);
+  }
+}
+
+.pay-total__hint {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  min-height: 1.2em;
+}
+
+// ---- Reading mode ----
+
+// Vehicle / titulaire / dossier.
+.pay__view {
+  align-self: flex-start;
+
+  .segmented-control__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 40px;
+  }
+
+  @media (max-width: $bp) {
+    align-self: stretch;
+    display: flex;
+
+    .segmented-control__btn {
+      flex: 1;
+      justify-content: center;
+    }
+  }
+}

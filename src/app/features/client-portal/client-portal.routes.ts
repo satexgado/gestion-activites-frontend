@@ -36,6 +36,12 @@ export const CLIENT_PORTAL_ROUTES: Routes = [
     data: { title: 'Documents', permissions: [Permission.PortalRead] },
   },
   {
+    path: 'paiements',
+    loadComponent: () => import('./payments/payments.component').then((m) => m.PortalPaymentsComponent),
+    canActivate: [permissionGuard],
+    data: { title: 'Paiements', permissions: [Permission.PortalRead] },
+  },
+  {
     path: 'profil',
     loadComponent: () => import('./profile/profile.component').then((m) => m.ProfileComponent),
     canActivate: [permissionGuard],

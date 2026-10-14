@@ -7,13 +7,52 @@
   </header>
 
   @if (!loading() && !failed()) {
+    @if (news(); as n) {
+      <section class="ov-news" aria-labelledby="ov-news-title">
+        <header class="ov-news__head">
+          <i class="fas fa-bolt ov-news__bolt" aria-hidden="true"></i>
+          <h2 class="ov-news__title" id="ov-news-title">{{ newsHeading() }}</h2>
+          <span class="ov-news__count" [attr.aria-label]="n.total + (n.total > 1 ? ' nouveautés' : ' nouveauté')">{{ n.total }}</span>
+          <a class="ov-news__history" routerLink="/portal/profil">Historique complet</a>
+        </header>
+
+        <ul class="ov-news__list">
+          @for (item of newsItems(); track $index) {
+            <li class="ov-news__item">
+              <button type="button" class="ov-news__row" (click)="openNews(item)" [attr.aria-label]="item.title + ', dossier ' + item.dossierReference">
+                <span class="ov-news__icon ov-news__icon--{{ newsView(item.kind).tone }}" aria-hidden="true"><i [class]="newsView(item.kind).icon"></i></span>
+                <span class="ov-news__body">
+                  <span class="ov-news__row-title">{{ item.title }}</span>
+                  @if (item.detail) {
+                    <span class="ov-news__detail" [class.ov-news__detail--alert]="item.kind === 'document_refuse'">{{ item.detail }}</span>
+                  }
+                  <span class="ov-news__meta"><span class="ov-news__ref">{{ item.dossierReference }} · </span>{{ newsMeta(item) }}</span>
+                </span>
+                <i class="fas fa-chevron-right ov-news__chevron" aria-hidden="true"></i>
+              </button>
+              @if (item.paiementId !== undefined) {
+                <button type="button" class="ov-news__action" [disabled]="receiptBusy() !== null" (click)="downloadReceipt(item)">
+                  <i class="fas fa-file-pdf" aria-hidden="true"></i> {{ receiptBusy() === item.paiementId ? 'Préparation…' : 'Reçu' }}
+                </button>
+              }
+            </li>
+          }
+        </ul>
+
+        @if (newsMore(); as more) {
+          <button type="button" class="ov-news__more" [attr.aria-expanded]="newsExpanded()" (click)="newsExpanded.set(!newsExpanded())">
+            {{ newsExpanded() ? 'Réduire' : more }}
+          </button>
+        }
+      </section>
+    }
     @if (kpis(); as k) {
       <section class="ov__kpis" aria-label="Chiffres clés">
-        <div class="ov-kpi" [class.ov-kpi--due]="k.figures.resteAPayer > 0">
+        <a class="ov-kpi ov-kpi--link" [class.ov-kpi--due]="k.figures.resteAPayer > 0" routerLink="/portal/paiements" aria-label="Reste à payer : voir le détail de vos paiements">
           <span class="ov-kpi__label"><i class="fas fa-wallet" aria-hidden="true"></i> Reste à payer</span>
           <span class="ov-kpi__value">{{ formatFcfa(k.figures.resteAPayer) }}</span>
-          <span class="ov-kpi__hint">{{ k.hints.reste }}</span>
-        </div>
+          <span class="ov-kpi__hint">{{ k.hints.reste }} <i class="fas fa-chevron-right ov-kpi__go" aria-hidden="true"></i></span>
+        </a>
         <div class="ov-kpi">
           <span class="ov-kpi__label"><i class="fas fa-folder-open" aria-hidden="true"></i> Démarches en cours</span>
           <span class="ov-kpi__value">{{ k.figures.enCours }}</span>

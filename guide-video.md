@@ -27,7 +27,7 @@ Toutes les vidéos se filment avec la base de données de test (seeder `AutoSuiv
 | Client portail | `fatou.ndiaye@example.com` | Fatou Ndiaye |
 | Client portail (professionnel) | `contact@transport-rapide.fr` | Transport Rapide - Contact |
 
-**Pour les vidéos du portail (17 à 22)**, ajoutez les données de démonstration de Jean Dupont — 14 véhicules, 10 titulaires tiers, 23 dossiers à tous les statuts, paiements et échéances :
+**Pour les vidéos du portail (17 à 23)**, ajoutez les données de démonstration de Jean Dupont — 14 véhicules, 10 titulaires tiers, 23 dossiers à tous les statuts, paiements et échéances :
 
 ```bash
 php artisan db:seed --class=JeanDupontBulkDataSeeder
@@ -66,12 +66,13 @@ Exemples concrets déjà seedés, réutilisés dans les scripts ci-dessous :
 | 14 | Attribution des dossiers | Back-office | `/admin/dossier-assignments` | 1:10 |
 | 15 | Journal d'activité | Back-office | `/admin/activity-log` | 1:20 |
 | 16 | Import / Export Excel | Back-office | `/admin/import-export` | 1:50 |
-| 17 | Vue d'ensemble | Portail | `/portal` | 1:05 |
+| 17 | Vue d'ensemble | Portail | `/portal` | 1:10 |
 | 18 | Mes dossiers | Portail | `/portal/dossiers` | 1:30 |
 | 19 | Mes véhicules | Portail | `/portal/vehicules` | 1:20 |
 | 20 | Mes titulaires | Portail | `/portal/titulaires` | 1:40 |
 | 21 | Documents | Portail | `/portal/documents` | 1:10 |
 | 22 | Mon profil | Portail | `/portal/profil` | 1:10 |
+| 23 | Paiements | Portail | `/portal/paiements` | 1:40 |
 
 ---
 
@@ -561,7 +562,7 @@ Le portail est un espace de **consultation** : le client suit ses démarches, re
 
 ### Vidéo 17 — Vue d'ensemble
 
-**Public :** client portail — **Écran :** `/portal` — **Durée cible :** ~1:05
+**Public :** client portail — **Écran :** `/portal` — **Durée cible :** ~1:10
 **Objectif :** savoir où en sont ses démarches en un coup d'œil.
 **Compte / données de test :** `jean.dupont@example.com`.
 
@@ -569,21 +570,26 @@ Le portail est un espace de **consultation** : le client suit ses démarches, re
 🎙️ *Narration :* « Voici votre espace personnel MAK-IMMAT : une page d'accueil pour voir, en un coup d'œil, où en sont vos démarches avec l'agence. Votre espace est en consultation — c'est l'agence qui fait avancer vos dossiers. »
 🖥️ *À l'écran :* se connecter avec `jean.dupont@example.com`, arriver sur `/portal`, montrer la phrase de synthèse (« Vous avez N démarches en cours »).
 
-**[00:20–00:40]**
+**[00:20–00:35]**
+🎙️ *Narration :* « Si quelque chose a bougé depuis votre dernière visite, un bloc vous le dit en premier : une pièce refusée passe en tête avec son motif, puis les étapes franchies, les versements enregistrés — avec un lien Reçu — du plus récent au plus ancien. Touchez une ligne pour ouvrir le dossier. Quand il n'y a rien de nouveau, le bloc n'apparaît pas. »
+🖥️ *À l'écran :* montrer le bloc, déplier « Voir les N autres », ouvrir une ligne, puis revenir.
+
+**[00:35–00:50]**
 🎙️ *Narration :* « Juste dessous, quatre chiffres clés : ce qu'il vous reste à payer et sur combien de dossiers — la tuile est en orange quand il y a un solde —, vos démarches en cours dont celles qui attendent quelque chose de vous, ce que vous avez déjà payé toutes démarches confondues, et vos démarches terminées sur le total, avec votre nombre de véhicules. »
 🖥️ *À l'écran :* pointer les quatre tuiles de gauche à droite ; sur téléphone, elles se rangent en deux lignes de deux.
 
-**[00:40–00:52]**
+**[00:50–00:58]**
 🎙️ *Narration :* « Ensuite, une carte par véhicule : la démarche en cours avec sa barre d'avancement, l'étape — par exemple "Étape 3 sur 8" —, la date de dernière mise à jour et, à titre indicatif, le nombre de jours restants. »
 🖥️ *À l'écran :* pointer une carte de véhicule, sa barre d'avancement et le nombre de jours restants.
 
-**[00:52–01:05]**
+**[00:58–01:10]**
 🎙️ *Narration :* « Sur chaque carte, les échéances du véhicule — carte grise, contrôle technique, assurance — et, en bas de page, les coordonnées de l'agence. »
 🖥️ *À l'écran :* montrer les échéances d'une carte, puis les coordonnées (téléphone, WhatsApp).
 
 **Pièges à mentionner / astuces :**
 - Le « reste à payer » ne compte pas les dossiers annulés ou rejetés ; « déjà payé » compte tous les paiements enregistrés.
 - Le nombre de jours restants est une estimation calculée à partir de la durée moyenne de ce type de démarche : il n'engage pas l'agence.
+- Le bloc « Depuis votre dernière visite » ne s'affiche pas à la toute première visite, et une visite se termine après 30 minutes sans activité.
 - Vous ne voyez que vos propres véhicules et dossiers — jamais ceux d'un autre client.
 
 ---
@@ -724,3 +730,33 @@ Le portail est un espace de **consultation** : le client suit ses démarches, re
 **Pièges à mentionner / astuces :**
 - L'identité légale (nom, identifiant légal) n'est pas modifiable depuis le portail — contactez l'équipe pour la corriger.
 - Désactiver les e-mails ne désactive pas les notifications dans le portail lui-même, seulement leur envoi par e-mail.
+
+---
+
+### Vidéo 23 — Paiements
+
+**Public :** client portail — **Écran :** `/portal/paiements` — **Durée cible :** ~1:40
+**Objectif :** comprendre ce qui a été facturé et payé par véhicule, titulaire ou dossier, retrouver une opération (recherche, tri, filtres), télécharger un reçu et exporter son relevé.
+**Compte / données de test :** `jean.dupont@example.com`.
+
+**[00:00–00:20]**
+🎙️ *Narration :* « Voici votre relevé de compte. Sur la page d'accueil, touchez la tuile "Reste à payer" — sur ordinateur, c'est l'onglet "Paiements". Trois totaux : ce qui a été facturé, ce que vous avez payé, et ce qu'il vous reste à régler aujourd'hui. »
+🖥️ *À l'écran :* partir de `/portal`, toucher la tuile « Reste à payer », pointer les trois totaux.
+
+**[00:20–00:50]**
+🎙️ *Narration :* « Sous les totaux, choisissez comment lire le relevé : par véhicule, par titulaire ou par dossier. Chaque ligne affiche ce qui a été facturé, ce qui a été payé et ce qu'il reste à payer, avec le nombre de dossiers ; le total est en bas. Un clic ouvre la ligne : les frais et les versements, du plus ancien au plus récent, avec un bouton pour télécharger le reçu de chaque versement. »
+🖥️ *À l'écran :* basculer entre « Véhicule », « Titulaire » et « Dossier », ouvrir une ligne, télécharger un reçu.
+
+**[00:50–01:15]**
+🎙️ *Narration :* « Pour retrouver quelque chose, tapez dans la recherche : une plaque, une démarche, un montant — avec ou sans espaces —, une date comme "22/08", ou "versement". Le menu "Trier par…" classe les lignes par nom, facturé, payé, reste à payer ou dernière opération, et la flèche inverse l'ordre. »
+🖥️ *À l'écran :* taper « versement 75 000 », puis choisir « Reste à payer » dans « Trier par… » et cliquer la flèche.
+
+**[01:15–01:40]**
+🎙️ *Narration :* « Le bouton "Filtres" affine encore : année et mois, type d'opération, véhicule, démarche, dates précises, montants, ou seulement les dossiers avec un reste à payer. Les totaux suivent votre sélection ; seul le reste à payer ne bouge pas. Le bouton PDF exporte les opérations de la sélection. »
+🖥️ *À l'écran :* ouvrir « Filtres », choisir une année et un mois, montrer le compteur sur le bouton, puis « Exporter le relevé ».
+
+**Pièges à mentionner / astuces :**
+- Sans recherche ni filtre, « Facturé » et « Payé » couvrent tout l'historique.
+- Les frais sont datés du jour où l'agence a confirmé le tarif ; un dossier annulé ou rejeté n'est plus facturé, mais ses versements restent visibles.
+- La colonne « Reste » est la situation d'aujourd'hui : elle ne change pas avec les filtres.
+- Le mode de paiement (espèces, mobile money…) n'est pas affiché : l'agence ne l'enregistre pas.

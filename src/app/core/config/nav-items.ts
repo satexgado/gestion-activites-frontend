@@ -189,6 +189,7 @@ export const PORTAL_NAV_ITEMS: NavItem[] = [
     route: '/portal',
     icon: 'fas fa-home',
     permissions: [Permission.PortalRead],
+    alsoActiveOn: ['/portal/paiements'],
   },
   {
     label: 'Mes dossiers',
@@ -218,6 +219,13 @@ export const PORTAL_NAV_ITEMS: NavItem[] = [
     route: '/portal/documents',
     icon: 'fas fa-file-alt',
     permissions: [Permission.PortalRead],
+  },
+  {
+    label: 'Paiements',
+    route: '/portal/paiements',
+    icon: 'fas fa-wallet',
+    permissions: [Permission.PortalRead],
+    desktopOnly: true,
   },
   {
     label: 'Mon profil',
