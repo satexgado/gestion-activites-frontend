@@ -33,6 +33,10 @@ import { MONTHS } from '../../../core/config/months';
 import { downloadBlob } from '../../../core/utils/download-blob.util';
 import { DisplayFinancialStatus, PRIX_NON_DEFINI, displayFinancialStatusLabel } from '../../../core/utils/financial-status.util';
 
+/** Vue « État » par défaut : les dossiers actifs plus les finalisés qui ont encore un reste à payer
+ * (backend : Dossier::scopeToProcess()). */
+const DEFAULT_STATUS_VIEW = 'a_traiter';
+
 /** "Statut financier" filter options — voir dossier-list.component.ts pour la même constante
  * (pas de fichier utilitaire partagé entre les deux écrans de filtres). */
 const FINANCIAL_STATUS_FILTERS: { value: DisplayFinancialStatus | ''; label: string }[] = [
@@ -111,7 +115,7 @@ export class PosteDeTravailPageComponent {
   protected readonly sortDirection = signal<'asc' | 'desc'>('asc');
   protected readonly filtersOpen = signal(false);
 
-  protected readonly statusFilter = signal<string>('active');
+  protected readonly statusFilter = signal<string>(DEFAULT_STATUS_VIEW);
   protected readonly processTemplateFilter = signal<number | ''>('');
   protected readonly etapeFilter = signal<string>('');
   protected readonly assigneeFilter = signal<number | ''>('');
@@ -122,7 +126,7 @@ export class PosteDeTravailPageComponent {
 
   protected readonly activeFilterCount = computed(
     () =>
-      (this.statusFilter() !== 'active' ? 1 : 0) +
+      (this.statusFilter() !== DEFAULT_STATUS_VIEW ? 1 : 0) +
       (this.processTemplateFilter() ? 1 : 0) +
       (this.etapeFilter() ? 1 : 0) +
       (this.assigneeFilter() ? 1 : 0) +
@@ -162,7 +166,7 @@ export class PosteDeTravailPageComponent {
   protected readonly bulkAssignModalOpen = signal(false);
   protected readonly bulkChangeEtapeModalOpen = signal(false);
 
-  private filter: DossierFilter = { page: 1, per_page: 20, status: 'active' };
+  private filter: DossierFilter = { page: 1, per_page: 20, status: DEFAULT_STATUS_VIEW };
 
   constructor() {
     afterNextRender(() => {
@@ -323,7 +327,7 @@ export class PosteDeTravailPageComponent {
   }
 
   protected clearFilters(): void {
-    this.statusFilter.set('active');
+    this.statusFilter.set(DEFAULT_STATUS_VIEW);
     this.processTemplateFilter.set('');
     this.etapeFilter.set('');
     this.assigneeFilter.set('');

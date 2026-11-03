@@ -11,7 +11,7 @@ import { DossierService } from '../data/dossier.service';
 import { Dossier, DossierFilter, DossierStatus, FinancialStatus } from '../../../core/models/dossier/dossier.model';
 import { DOSSIER_STATUS_LABELS, AppRouteData } from '../../../core/config/route-data.types';
 import { dossierStatusVariant } from '../../../core/utils/status-variant.util';
-import { DisplayFinancialStatus, PRIX_NON_DEFINI, displayFinancialStatusLabel } from '../../../core/utils/financial-status.util';
+import { DisplayFinancialStatus, PRIX_NON_DEFINI, displayFinancialStatusLabel, dossierFinancialBadge } from '../../../core/utils/financial-status.util';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
@@ -54,7 +54,7 @@ interface DossierRow extends Dossier {
   etapeLabel: string;
 }
 
-/** Bloc 3 PWA — money fields never enter the offline snapshot, even though this list's template never renders them either. */
+/** Bloc 3 PWA — money fields never enter the offline snapshot (persistence is what matters: they may be shown live from memory, but are redacted before being saved). */
 interface DossierListSnapshot {
   rows: OfflineDossier<DossierRow>[];
   meta: PaginationMeta | null;
@@ -102,8 +102,8 @@ export class DossierListComponent implements OnInit, OnDestroy {
   /** Scoped to the route (Actifs vs Finalisés vs vehicle_id-filtered) so one screen's snapshot never leaks into another's. */
   private offlineCacheKey = 'dossiers-list';
 
-  /** Bloc 3 PWA — always the redacted (money-free) shape; the list template never needed those fields. */
-  protected readonly rows = signal<OfflineDossier<DossierRow>[]>([]);
+  /** Live rows carry the money fields (the status-financier badge reads them); rows restored from the offline snapshot are redacted — see financialBadge(). */
+  protected readonly rows = signal<(DossierRow | OfflineDossier<DossierRow>)[]>([]);
   protected readonly meta = signal<PaginationMeta | null>(null);
   protected readonly loading = signal(false);
   protected readonly search = signal('');
@@ -112,6 +112,8 @@ export class DossierListComponent implements OnInit, OnDestroy {
   protected readonly sortDirection = signal<'asc' | 'desc'>('asc');
 
   protected readonly statusVariant = dossierStatusVariant;
+  /** Null for cancelled/rejected dossiers and for rows restored offline (no money in the snapshot) — then no badge is shown. */
+  protected readonly financialBadge = dossierFinancialBadge;
 
   /** Fixed-length placeholder array for skeleton rows/cards while loading(). */
   protected readonly skeletonRows = Array.from({ length: 5 }, (_, i) => i);
@@ -372,22 +374,21 @@ export class DossierListComponent implements OnInit, OnDestroy {
     this.loadSub?.unsubscribe();
     this.loadSub = this.dossierService.list(this.filter).subscribe({
       next: (dossiers) => {
-        const rows = dossiers.data
-          .map((d) =>
-            redactDossierFinancials({
-              ...d,
-              clientName: d.client?.displayName ?? `Client #${d.clientId}`,
-              vehicleLabel: d.vehicle ? `${d.vehicle.marque} ${d.vehicle.modele}` : `Véhicule #${d.vehicleId}`,
-              processTemplateLabel: d.processTemplate?.label ?? `Modèle #${d.processTemplateId}`,
-              etapeLabel: d.processTemplate?.etapes?.find((e) => e.code === d.etapeCourante)?.label ?? d.etapeCourante,
-            })
-          )
+        const rows: DossierRow[] = dossiers.data
+          .map((d) => ({
+            ...d,
+            clientName: d.client?.displayName ?? `Client #${d.clientId}`,
+            vehicleLabel: d.vehicle ? `${d.vehicle.marque} ${d.vehicle.modele}` : `Véhicule #${d.vehicleId}`,
+            processTemplateLabel: d.processTemplate?.label ?? `Modèle #${d.processTemplateId}`,
+            etapeLabel: d.processTemplate?.etapes?.find((e) => e.code === d.etapeCourante)?.label ?? d.etapeCourante,
+          }))
           .filter((r) => !this.undoToast.isPending(`dossiers:${r.id}`));
         this.rows.set(rows);
         this.meta.set(dossiers.meta);
         this.loading.set(false);
         this.offlineMode.set(false);
-        this.offlineCache.save<DossierListSnapshot>(this.offlineCacheKey, { rows, meta: dossiers.meta });
+        // Money is shown from memory but never persisted: the snapshot is redacted row by row.
+        this.offlineCache.save<DossierListSnapshot>(this.offlineCacheKey, { rows: rows.map((r) => redactDossierFinancials(r)), meta: dossiers.meta });
         if (restoreScroll) {
           const savedScrollTop = this.scrollMemory.restore(this.scrollKey);
           if (savedScrollTop !== null) {

@@ -145,7 +145,7 @@ export interface Dossier {
 }
 
 export interface DossierFilter extends BaseFilter {
-  status?: DossierStatus | 'active' | 'completed';
+  status?: DossierStatus | 'active' | 'completed' | 'a_traiter';
   /** snake_case to match query-param convention (see VehicleFilter.client_id) — DossierController reads $request->query('client_id') etc. */
   client_id?: number;
   vehicle_id?: number;

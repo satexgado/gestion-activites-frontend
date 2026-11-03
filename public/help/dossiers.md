@@ -15,6 +15,7 @@ Le détail d'un dossier regroupe tout ce qui concerne une démarche en cours pou
 - Le prix du dossier est résolu automatiquement à la création : le tarif spécifique du client s'applique s'il en existe un pour ce type de démarche, sinon c'est le tarif de base qui s'applique.
 - Si aucun tarif n'est encore défini, le prix reste vide et peut être fixé manuellement via le bouton "Confirmer le prix" (une seule fois — un prix confirmé ne peut plus être modifié depuis cet écran).
 - Chaque paiement reçu s'enregistre via "Enregistrer un paiement" ; le restant dû et le statut financier (Payé / Partiellement payé / Impayé) se recalculent automatiquement à chaque paiement.
+- Dans les listes « Dossiers actifs » et « Finalisés », le statut financier s'affiche sous le statut du dossier (dans le tableau) ou à côté (sur les cartes mobiles) : « Payé », « Partiellement payé », « Impayé » ou « Prix à définir » quand aucun prix n'est encore fixé. Survoler le badge indique le reste à payer.
 - Une fois le dossier finalisé et son prix défini, le bouton "Télécharger la facture" génère un PDF récapitulatif (prix, paiements, restant dû).
 
 ## Pièges courants
@@ -23,5 +24,7 @@ Le détail d'un dossier regroupe tout ce qui concerne une démarche en cours pou
 - Faire avancer un dossier à l'étape suivante ne saute pas d'étape : chaque étape du modèle de processus doit être franchie dans l'ordre.
 - Un dossier annulé ne peut plus être modifié ni ravancé — en cas d'erreur, mieux vaut vérifier avant de confirmer l'annulation.
 - Le bouton "Télécharger la facture" n'apparaît que si le dossier est à la fois finalisé et a un prix défini — si l'un des deux manque, confirmez d'abord le prix ou finalisez le dossier.
+- Le statut financier n'apparaît pas dans les listes quand vous êtes hors-ligne (les montants ne sont jamais conservés pour la consultation hors-ligne), ni pour un dossier annulé ou rejeté (il n'est pas facturé).
+- Sur un petit écran, si « Partiellement payé » ne tient pas à côté du statut, il passe simplement à la ligne en dessous.
 - Le sous-menu « Finalisés » de la sidebar montre la même liste de dossiers, simplement filtrée
   sur le statut « Finalisé » — ce n'est pas un écran différent.

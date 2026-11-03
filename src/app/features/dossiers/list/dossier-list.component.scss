@@ -61,6 +61,14 @@ ds-card.list-card {
   }
 }
 
+// "Statut" column: the dossier's status badge with its financial status right below.
+.status-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
 .dossier-vehicle-cell {
   display: flex;
   flex-direction: column;
@@ -143,8 +151,18 @@ ds-card.list-card {
 }
 
 .dossier-card__ref {
+  flex-shrink: 0;
   color: var(--color-text-primary);
   font-weight: var(--font-weight-semibold);
+}
+
+// Statut + statut financier side by side; on a very narrow card the second badge wraps underneath instead of overflowing.
+.dossier-card__badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  min-width: 0;
 }
 
 .dossier-card__meta {

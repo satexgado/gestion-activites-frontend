@@ -164,7 +164,12 @@
                 <td><span class="skeleton skeleton--text skeleton--ref"></span></td>
                 <td><span class="skeleton skeleton--text skeleton--name"></span></td>
                 <td><span class="skeleton skeleton--text skeleton--name"></span></td>
-                <td><span class="skeleton skeleton--badge"></span></td>
+                <td>
+                  <div class="status-stack">
+                    <span class="skeleton skeleton--badge"></span>
+                    <span class="skeleton skeleton--badge"></span>
+                  </div>
+                </td>
                 <td><span class="skeleton skeleton--text skeleton--name"></span></td>
                 <td><span class="skeleton skeleton--text skeleton--etape"></span></td>
                 <td><span class="skeleton skeleton--text skeleton--date"></span></td>
@@ -186,7 +191,14 @@
                     }
                   </div>
                 </td>
-                <td><ds-badge [variant]="statusVariant(dossier.statut)">{{ statusLabel(dossier.statut) }}</ds-badge></td>
+                <td>
+                  <div class="status-stack">
+                    <ds-badge [variant]="statusVariant(dossier.statut)">{{ statusLabel(dossier.statut) }}</ds-badge>
+                    @if (financialBadge(dossier); as f) {
+                      <ds-badge [variant]="f.variant" [attr.title]="f.title">{{ f.label }}</ds-badge>
+                    }
+                  </div>
+                </td>
                 <td class="text-sm">{{ dossier.processTemplateLabel }}</td>
                 <td class="text-sm">{{ dossier.etapeLabel }}</td>
                 <td class="text-sm">{{ dossier.dateCreation | date: 'd MMM y' }}</td>
@@ -224,7 +236,10 @@
           <li class="dossier-card">
             <div class="dossier-card__top">
               <span class="skeleton skeleton--text skeleton--ref"></span>
-              <span class="skeleton skeleton--badge"></span>
+              <div class="dossier-card__badges">
+                <span class="skeleton skeleton--badge"></span>
+                <span class="skeleton skeleton--badge"></span>
+              </div>
             </div>
             <p class="dossier-card__meta"><span class="skeleton skeleton--text skeleton--meta"></span></p>
             <div class="dossier-card__footer">
@@ -237,7 +252,12 @@
           <li class="dossier-card">
             <div class="dossier-card__top">
               <span class="text-base mono dossier-card__ref">{{ dossier.reference }}</span>
-              <ds-badge [variant]="statusVariant(dossier.statut)">{{ statusLabel(dossier.statut) }}</ds-badge>
+              <div class="dossier-card__badges">
+                <ds-badge [variant]="statusVariant(dossier.statut)">{{ statusLabel(dossier.statut) }}</ds-badge>
+                @if (financialBadge(dossier); as f) {
+                  <ds-badge [variant]="f.variant" [attr.title]="f.title">{{ f.label }}</ds-badge>
+                }
+              </div>
             </div>
             <p class="text-sm dossier-card__meta">{{ dossier.processTemplateLabel }} · {{ dossier.clientName }} · {{ dossier.vehicleLabel }}</p>
             @if (dossier.vehicle?.titulaire; as titulaire) {

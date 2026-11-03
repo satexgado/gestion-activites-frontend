@@ -73,6 +73,7 @@
               <label for="pdt-filter-status">État</label>
               <select id="pdt-filter-status" [value]="statusFilter()" (change)="onStatusFilterChange($any($event.target).value)">
                 <optgroup label="Vues">
+                  <option value="a_traiter">À traiter</option>
                   <option value="active">Actifs</option>
                   <option value="completed">Finalisés</option>
                 </optgroup>

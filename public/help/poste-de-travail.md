@@ -1,7 +1,8 @@
 ## À quoi sert cet écran
 
-Le Poste de travail est la vue de traitement au quotidien : tous les dossiers actifs dans une
-seule liste, avec un panneau de détail pour agir dessus sans changer d'écran. C'est l'écran de
+Le Poste de travail est la vue de traitement au quotidien : les dossiers à traiter dans une
+seule liste — ceux en cours, et ceux déjà finalisés dont il reste de l'argent à encaisser —, avec un
+panneau de détail pour agir dessus sans changer d'écran. C'est l'écran de
 travail d'un agent — le détail d'un dossier isolé reste accessible en ouvrant la page complète
 depuis "Autres actions".
 
@@ -9,7 +10,9 @@ depuis "Autres actions".
 
 - La recherche et le tri ("Trier par…" : Dossier, Prix, Reste dû, Date de création) portent sur la
   liste actuellement affichée.
-- Le bouton "Filtres" ouvre un panneau avec État, Démarche, Agent, Mois et Année. Le filtre Agent
+- Le bouton "Filtres" ouvre un panneau avec État, Statut financier, Démarche, Agent, Mois et Année.
+  Dans "État", trois vues : "À traiter" (par défaut), "Actifs" et "Finalisés" ; la liste "Statut
+  exact" permet ensuite de cibler un seul statut. Le filtre Agent
   n'apparaît que pour les utilisateurs à accès complet ; pour les autres, il est restreint à "mes
   dossiers" et un message "Vue limitée à vos dossiers assignés." le rappelle.
 - "Exporter" génère un export de la liste filtrée/triée actuellement affichée.
@@ -53,6 +56,12 @@ pièce du même dossier — chacune a son propre indicateur de chargement.
 
 ## Pièges courants
 
+- La vue "À traiter" regroupe les dossiers actifs **et** les dossiers finalisés dont le client n'a
+  pas tout payé (payé en partie ou pas du tout). Dès que le reste à payer atteint zéro, le dossier
+  finalisé quitte cette vue — il reste visible dans "Finalisés". Un dossier finalisé sans prix
+  défini, annulé ou rejeté n'y figure jamais. "Actifs", lui, ne montre que les dossiers en cours.
+- Le bouton "Filtres" affiche un chiffre dès que l'état choisi n'est plus "À traiter" : choisir
+  "Actifs" compte donc pour un filtre, et "Réinitialiser" ramène la vue à "À traiter".
 - Le filtre Agent du panneau "Filtres" n'est pas disponible pour tout le monde : un utilisateur
   sans accès complet ne peut filtrer que sur ses propres dossiers assignés, et le voit rappelé par
   le message "Vue limitée à vos dossiers assignés." — ce n'est pas un bug si l'option manque.
