@@ -69,6 +69,51 @@ ds-card.list-card {
   gap: var(--space-1);
 }
 
+// ---- Quick-preview drawer: "Facturation" section (money), set apart from the workflow rows above it. ----
+.preview-billing {
+  margin: var(--space-4) 0;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.preview-billing__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.preview-billing__title {
+  margin: 0;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+}
+
+// Always two columns: the shared .info-list--grid needs 160px per column and falls back to one on a 375px phone (335px of content).
+.preview-billing__grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.preview-billing__wide {
+  grid-column: 1 / -1;
+}
+
+.preview-billing__value--warning {
+  color: var(--color-warning-text);
+  font-weight: var(--font-weight-semibold);
+}
+
+.preview-billing__value--success {
+  color: var(--color-success-text);
+  font-weight: var(--font-weight-semibold);
+}
+
+.preview-billing__value--danger {
+  color: var(--color-danger-text);
+  font-weight: var(--font-weight-semibold);
+}
+
 .dossier-vehicle-cell {
   display: flex;
   flex-direction: column;

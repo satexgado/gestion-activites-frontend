@@ -1,7 +1,18 @@
 import { Dossier } from '../models/dossier/dossier.model';
 
 /** Money-related keys stripped from every Dossier-shaped object before it enters OfflineReadCacheService — see redactDossierFinancials(). */
-type DossierMoneyKeys = 'prix' | 'totalPaye' | 'resteDue' | 'statutFinancier' | 'montantBase' | 'tarifSpecifique' | 'paiements';
+type DossierMoneyKeys =
+  | 'prix'
+  | 'totalPaye'
+  | 'resteDue'
+  | 'statutFinancier'
+  | 'montantBase'
+  | 'tarifSpecifique'
+  | 'paiements'
+  // Internal agency figures — the most sensitive of all: expenses and the margin derived from them.
+  | 'totalFrais'
+  | 'marge'
+  | 'depenses';
 
 /**
  * Bloc 3 PWA — the shape persisted for offline dossier consultation (list rows and
@@ -19,7 +30,7 @@ export type OfflineDossier<T extends Dossier = Dossier> = Omit<T, DossierMoneyKe
 
 /** Strips every money-related field before a dossier (or a dossier-row subtype) is written to OfflineReadCacheService. */
 export function redactDossierFinancials<T extends Dossier>(dossier: T): OfflineDossier<T> {
-  const { prix, totalPaye, resteDue, statutFinancier, montantBase, tarifSpecifique, paiements, ...safe } = dossier;
+  const { prix, totalPaye, resteDue, statutFinancier, montantBase, tarifSpecifique, paiements, totalFrais, marge, depenses, ...safe } = dossier;
   return safe as OfflineDossier<T>;
 }
 

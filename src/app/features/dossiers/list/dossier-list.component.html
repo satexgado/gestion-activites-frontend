@@ -333,6 +333,47 @@
         </div>
       }
     </dl>
+
+    <!-- Money: absent for cancelled/rejected dossiers and for rows restored offline (no money in the snapshot). -->
+    @if (financialSummary(d); as f) {
+      <section class="preview-billing" aria-label="Facturation">
+        <div class="preview-billing__head">
+          <h3 class="text-sm preview-billing__title">Facturation</h3>
+          <ds-badge [variant]="f.badge.variant" [attr.title]="f.badge.title">{{ f.badge.label }}</ds-badge>
+        </div>
+        <dl class="info-list info-list--grid preview-billing__grid">
+          <div class="info-list__row">
+            <dt class="text-xs">Prix</dt>
+            <dd class="text-sm">{{ formatFcfa(f.prix) }}</dd>
+          </div>
+          <div class="info-list__row">
+            <dt class="text-xs">Payé</dt>
+            <dd class="text-sm">{{ formatFcfa(f.paye) }}</dd>
+          </div>
+          @if (f.reste !== null) {
+            <div class="info-list__row">
+              <dt class="text-xs">Reste dû</dt>
+              <dd class="text-sm" [class.preview-billing__value--warning]="f.reste > 0">{{ formatFcfa(f.reste) }}</dd>
+            </div>
+          }
+          @if (f.frais !== undefined) {
+            <div class="info-list__row">
+              <dt class="text-xs">Frais du dossier</dt>
+              <dd class="text-sm">{{ formatFcfa(f.frais) }}</dd>
+            </div>
+          }
+          @if (f.marge !== undefined && f.marge !== null) {
+            <div class="info-list__row preview-billing__wide">
+              <dt class="text-xs">Marge</dt>
+              <dd class="text-sm" [class.preview-billing__value--success]="f.marge > 0" [class.preview-billing__value--danger]="f.marge < 0">
+                {{ formatFcfa(f.marge) }}
+              </dd>
+            </div>
+          }
+        </dl>
+      </section>
+    }
+
     <a [routerLink]="['/dossiers', d.id]" class="preview-full-link" (click)="closePreview()">
       Voir le dossier complet <i class="fas fa-arrow-right"></i>
     </a>

@@ -49,8 +49,7 @@ export interface FinancialBadge {
 }
 
 /**
- * Financial badge of a dossier list row, or 
-ull when there is nothing honest to show:
+ * Financial badge of a dossier list row, or `null` when there is nothing honest to show:
  * - a cancelled/rejected dossier is not billed (same rule as the "reste à payer" elsewhere), so "Impayé" would mislead;
  * - an offline snapshot never stores money (see dossier-offline-redact.util.ts), so the fields are simply absent —
  *   showing a guessed status there would be worse than showing none.
@@ -75,4 +74,47 @@ export function dossierFinancialBadge(dossier: {
     status === PRIX_NON_DEFINI ? 'Aucun prix défini pour ce dossier' : reste > 0 ? `Reste à payer : ${formatFcfa(reste)}` : 'Aucun reste à payer';
 
   return { label: displayFinancialStatusLabel(status), variant: financialStatusVariant(status), title };
+}
+
+/** Figures of the "Facturation" section of the list's quick-preview drawer. */
+export interface FinancialSummary {
+  badge: FinancialBadge;
+  prix: number | null;
+  paye: number;
+  /** `null` while the price is not defined: nothing can be owed yet. */
+  reste: number | null;
+  /** `undefined` when the API did not send them (internal figures, accounts with dossiers:read only). */
+  frais: number | undefined;
+  /** `undefined` when not sent, `null` while the price is not defined (no margin to compute). */
+  marge: number | null | undefined;
+}
+
+/**
+ * What the quick-preview drawer shows about money, or `null` (no section at all) under the same rules as
+ * `dossierFinancialBadge`: cancelled/rejected dossiers are not billed, and an offline snapshot carries no money.
+ * `frais` / `marge` are shown only if the server sent them — the server is what decides who may see them.
+ */
+export function dossierFinancialSummary(dossier: {
+  statut: DossierStatus | string;
+  prix?: number | null;
+  totalPaye?: number;
+  resteDue?: number;
+  statutFinancier?: FinancialStatus;
+  totalFrais?: number;
+  marge?: number | null;
+}): FinancialSummary | null {
+  const badge = dossierFinancialBadge(dossier);
+  if (badge === null || dossier.prix === undefined) {
+    return null;
+  }
+
+  const priced = dossier.prix !== null;
+  return {
+    badge,
+    prix: dossier.prix,
+    paye: dossier.totalPaye ?? 0,
+    reste: priced ? (dossier.resteDue ?? 0) : null,
+    frais: dossier.totalFrais,
+    marge: priced ? dossier.marge : dossier.marge === undefined ? undefined : null,
+  };
 }

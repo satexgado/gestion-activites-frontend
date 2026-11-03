@@ -11,7 +11,14 @@ import { DossierService } from '../data/dossier.service';
 import { Dossier, DossierFilter, DossierStatus, FinancialStatus } from '../../../core/models/dossier/dossier.model';
 import { DOSSIER_STATUS_LABELS, AppRouteData } from '../../../core/config/route-data.types';
 import { dossierStatusVariant } from '../../../core/utils/status-variant.util';
-import { DisplayFinancialStatus, PRIX_NON_DEFINI, displayFinancialStatusLabel, dossierFinancialBadge } from '../../../core/utils/financial-status.util';
+import {
+  DisplayFinancialStatus,
+  PRIX_NON_DEFINI,
+  displayFinancialStatusLabel,
+  dossierFinancialBadge,
+  dossierFinancialSummary,
+} from '../../../core/utils/financial-status.util';
+import { formatFcfa } from '../../../core/utils/currency.util';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
@@ -114,6 +121,9 @@ export class DossierListComponent implements OnInit, OnDestroy {
   protected readonly statusVariant = dossierStatusVariant;
   /** Null for cancelled/rejected dossiers and for rows restored offline (no money in the snapshot) — then no badge is shown. */
   protected readonly financialBadge = dossierFinancialBadge;
+  /** "Facturation" section of the quick-preview drawer — null (no section) under the same rules as the badge. */
+  protected readonly financialSummary = dossierFinancialSummary;
+  protected readonly formatFcfa = formatFcfa;
 
   /** Fixed-length placeholder array for skeleton rows/cards while loading(). */
   protected readonly skeletonRows = Array.from({ length: 5 }, (_, i) => i);
@@ -148,7 +158,7 @@ export class DossierListComponent implements OnInit, OnDestroy {
   /** No fetch needed — the row already carries every field the preview shows (list response). */
   protected readonly previewOpen = signal(false);
   protected readonly exporting = signal(false);
-  protected readonly previewDossier = signal<OfflineDossier<DossierRow> | null>(null);
+  protected readonly previewDossier = signal<DossierRow | OfflineDossier<DossierRow> | null>(null);
 
   private filter: DossierFilter = { page: 1, per_page: 10 };
 
@@ -284,7 +294,7 @@ export class DossierListComponent implements OnInit, OnDestroy {
     this.filtersOpen.set(false);
   }
 
-  protected openDossierPreview(dossier: OfflineDossier<DossierRow>): void {
+  protected openDossierPreview(dossier: DossierRow | OfflineDossier<DossierRow>): void {
     this.previewDossier.set(dossier);
     this.previewOpen.set(true);
   }
