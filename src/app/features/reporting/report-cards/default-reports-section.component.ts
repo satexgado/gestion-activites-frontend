@@ -13,7 +13,7 @@ const DEFAULT_REPORT_ICONS: Record<string, string> = {
   vehicles_count: 'fas fa-car',
   dossiers_en_retard: 'fas fa-exclamation-triangle',
   clients_actifs_count: 'fas fa-user-check',
-  dossiers_chiffre_affaires: 'fas fa-sack-dollar',
+  dossiers_chiffre_affaires: 'fas fa-money-bill-wave',
   dossiers_montant_encaisse: 'fas fa-hand-holding-usd',
   dossiers_montant_restant_du: 'fas fa-file-invoice-dollar',
   dossiers_en_retard_paiement: 'fas fa-exclamation-triangle',

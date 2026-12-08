@@ -484,7 +484,7 @@ export class DashboardComponent implements OnInit {
 
   protected todaysActionIcon(type: string): string {
     return (
-      { 'dossier-bloque': 'fas fa-hourglass-half', 'tarif-a-revoir': 'fas fa-tags', 'document-manquant': 'fas fa-file-exclamation' }[
+      { 'dossier-bloque': 'fas fa-hourglass-half', 'tarif-a-revoir': 'fas fa-tags', 'document-manquant': 'fas fa-exclamation-circle' }[
         type
       ] ?? 'fas fa-exclamation-circle'
     );

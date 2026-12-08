@@ -42,3 +42,6 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# Third-party assets come from npm, never vendored here (Font Awesome Pro is commercially licensed)
+/public/vendor/

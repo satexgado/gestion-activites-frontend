@@ -296,13 +296,13 @@ export class DossierDetailContentComponent {
   protected pieceIcon(statut: DocumentStatus): string {
     switch (statut) {
       case DocumentStatus.Manquant:
-        return 'fas fa-file-exclamation';
+        return 'fas fa-exclamation-circle';
       case DocumentStatus.Rejete:
-        return 'fas fa-file-times';
+        return 'fas fa-times-circle';
       case DocumentStatus.EnAttente:
-        return 'fas fa-file-search';
+        return 'fas fa-hourglass-half';
       case DocumentStatus.Valide:
-        return 'fas fa-file-check';
+        return 'fas fa-check-circle';
     }
   }
 
